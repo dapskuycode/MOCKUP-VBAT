@@ -14,7 +14,8 @@ class PushNotificationItem {
   final String? targetUrl;
   final String? targetRoute;
   final String? imageUrl;
-  final String category; // 'promo', 'transaksi', 'forum', 'pengingat_belajar', 'sistem'
+  final String
+  category; // 'promo', 'transaksi', 'forum', 'pengingat_belajar', 'sistem'
   final DateTime receivedAt;
   bool isRead;
 
@@ -32,17 +33,17 @@ class PushNotificationItem {
   }) : receivedAt = receivedAt ?? DateTime.now();
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'title': title,
-        'body': body,
-        'sponsor_name': sponsorName,
-        'target_url': targetUrl,
-        'target_route': targetRoute,
-        'image_url': imageUrl,
-        'category': category,
-        'received_at': receivedAt.toIso8601String(),
-        'is_read': isRead,
-      };
+    'id': id,
+    'title': title,
+    'body': body,
+    'sponsor_name': sponsorName,
+    'target_url': targetUrl,
+    'target_route': targetRoute,
+    'image_url': imageUrl,
+    'category': category,
+    'received_at': receivedAt.toIso8601String(),
+    'is_read': isRead,
+  };
 
   factory PushNotificationItem.fromPayload(Map<String, dynamic> data) {
     DateTime parsedTime = DateTime.now();
@@ -52,11 +53,21 @@ class PushNotificationItem {
       } catch (_) {}
     }
     return PushNotificationItem(
-      id: data['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      id:
+          data['id']?.toString() ??
+          DateTime.now().millisecondsSinceEpoch.toString(),
       title: data['title'] ?? 'Promo Sponsor Baru',
-      body: data['body'] ?? data['message'] ?? 'Cek penawaran spesial sekarang juga!',
-      sponsorName: data['sponsor_name'] ?? data['sponsor'] ?? 'Sponsor VbatPonsel',
-      targetUrl: data['target_url'] ?? data['deep_link'] ?? data['link'] ?? 'https://shopee.co.id',
+      body:
+          data['body'] ??
+          data['message'] ??
+          'Cek penawaran spesial sekarang juga!',
+      sponsorName:
+          data['sponsor_name'] ?? data['sponsor'] ?? 'Sponsor VbatPonsel',
+      targetUrl:
+          data['target_url'] ??
+          data['deep_link'] ??
+          data['link'] ??
+          'https://shopee.co.id',
       targetRoute: data['target_route'],
       imageUrl: data['image_url'] ?? data['image'],
       category: (data['category'] ?? 'promo').toString().toLowerCase(),
@@ -69,7 +80,8 @@ class PushNotificationService {
   static const String _readStorageKey = 'read_notification_ids';
   static final Set<String> _readIds = {};
 
-  static final StreamController<PushNotificationItem> _notificationStreamController =
+  static final StreamController<PushNotificationItem>
+  _notificationStreamController =
       StreamController<PushNotificationItem>.broadcast();
 
   static Stream<PushNotificationItem> get onNotificationReceived =>
@@ -86,7 +98,8 @@ class PushNotificationService {
 
   static int get unreadCount => _history.where((n) => !n.isRead).length;
 
-  static String fcmToken = 'fcm_mock_token_${DateTime.now().millisecondsSinceEpoch}';
+  static String fcmToken =
+      'fcm_mock_token_${DateTime.now().millisecondsSinceEpoch}';
 
   /// Inisialisasi service saat aplikasi dibuka (main.dart)
   static Future<void> initialize() async {
@@ -105,20 +118,24 @@ class PushNotificationService {
       debugPrint('[PushNotificationService] Error loading read state: $e');
     }
 
-    debugPrint('[PushNotificationService] FCM Receiver initialized. Token: $fcmToken');
+    debugPrint(
+      '[PushNotificationService] FCM Receiver initialized. Token: $fcmToken',
+    );
     await fetchNotificationsFromBackend();
     syncHardwareUnlockNotification();
   }
 
-  /// Sinkronisasi notifikasi unlock Hardware Solution berdasarkan progress server (>= 90%)
+  /// Sinkronisasi notifikasi unlock Hardware Solution berdasarkan keputusan akses server
   static void syncHardwareUnlockNotification() {
     if (SessionManager.isHardwareSolutionUnlocked) {
-      final bool alreadyExists = _history.any((n) => n.id == 'hw-solution-unlocked');
+      final bool alreadyExists = _history.any(
+        (n) => n.id == 'hw-solution-unlocked',
+      );
       if (!alreadyExists) {
         final item = PushNotificationItem(
           id: 'hw-solution-unlocked',
           title: '🎉 Akses Hardware Solution Terbuka!',
-          body: 'Selamat! Progres belajar Anda telah mencapai 90%+. Fitur Skematik & Solusi Hardware resmi terbuka untuk akun Anda.',
+          body: 'Akses Hardware Solution telah diverifikasi oleh server.',
           category: 'pengingat_belajar',
           targetRoute: '/hardware-solution',
           receivedAt: DateTime.now(),
@@ -131,7 +148,10 @@ class PushNotificationService {
 
   /// Tandai notifikasi spesifik telah dibaca dan simpan secara persisten
   static Future<void> markAsRead(String id) async {
-    final item = _history.firstWhere((n) => n.id == id, orElse: () => _history.first);
+    final item = _history.firstWhere(
+      (n) => n.id == id,
+      orElse: () => _history.first,
+    );
     if (item.id == id) {
       item.isRead = true;
       _readIds.add(id);
@@ -173,7 +193,9 @@ class PushNotificationService {
         final List list = res.data['data'];
         final Set<String> existingIds = _history.map((e) => e.id).toSet();
         for (final raw in list.reversed) {
-          final item = PushNotificationItem.fromPayload(Map<String, dynamic>.from(raw));
+          final item = PushNotificationItem.fromPayload(
+            Map<String, dynamic>.from(raw),
+          );
           if (_readIds.contains(item.id)) {
             item.isRead = true;
           }
@@ -184,12 +206,17 @@ class PushNotificationService {
         }
       }
     } catch (e) {
-      debugPrint('[PushNotificationService] Notice: fetching notifications: $e');
+      debugPrint(
+        '[PushNotificationService] Notice: fetching notifications: $e',
+      );
     }
   }
 
   /// Handler saat pesan FCM masuk di foreground / background
-  static void handleIncomingMessage(Map<String, dynamic> payload, {BuildContext? context}) {
+  static void handleIncomingMessage(
+    Map<String, dynamic> payload, {
+    BuildContext? context,
+  }) {
     final item = PushNotificationItem.fromPayload(payload);
     if (_readIds.contains(item.id)) {
       item.isRead = true;
@@ -203,7 +230,10 @@ class PushNotificationService {
   }
 
   /// Menampilkan popup / snackbar interaktif saat ada pesan promosi masuk ketika app terbuka
-  static void showForegroundBanner(BuildContext context, PushNotificationItem item) {
+  static void showForegroundBanner(
+    BuildContext context,
+    PushNotificationItem item,
+  ) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         duration: const Duration(seconds: 4),
@@ -223,7 +253,10 @@ class PushNotificationService {
                     item.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
                   ),
                   Text(
                     item.body,
@@ -295,7 +328,10 @@ class PushNotificationService {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.notifications_active_rounded, color: Color(0xFF1B4F9B)),
+                          Icon(
+                            Icons.notifications_active_rounded,
+                            color: Color(0xFF1B4F9B),
+                          ),
                           SizedBox(width: 8),
                           Text(
                             "Pemberitahuan",
@@ -313,7 +349,10 @@ class PushNotificationService {
                           Navigator.pop(ctx);
                           await markAllAsRead();
                         },
-                        child: const Text("Tandai Semua Dibaca", style: TextStyle(fontSize: 12)),
+                        child: const Text(
+                          "Tandai Semua Dibaca",
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                     ],
                   ),
@@ -328,7 +367,9 @@ class PushNotificationService {
                               final notif = notifs[index];
                               return Card(
                                 margin: const EdgeInsets.only(bottom: 8),
-                                color: notif.isRead ? Colors.white : const Color(0xFFEFF6FF),
+                                color: notif.isRead
+                                    ? Colors.white
+                                    : const Color(0xFFEFF6FF),
                                 child: ListTile(
                                   leading: Icon(
                                     notif.targetRoute != null
@@ -350,7 +391,10 @@ class PushNotificationService {
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 11),
                                   ),
-                                  trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                                  trailing: const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 18,
+                                  ),
                                   onTap: () async {
                                     Navigator.pop(ctx);
                                     await openNotificationTarget(notif);

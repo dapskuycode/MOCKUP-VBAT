@@ -1,817 +1,452 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:vbat_ponsel/core/theme/theme_manager.dart';
-
-enum QuestionType { multipleChoice, shortAnswer, caseStudy }
-
-class Question {
-  final String questionText;
-  final QuestionType type;
-
-  // Pilihan Ganda
-  final List<String>? options;
-  final int? correctIndex;
-
-  // Jawaban Singkat & Studi Kasus
-  final List<String>? keywords;
-  final String? placeholder;
-
-  Question({
-    required this.questionText,
-    required this.type,
-    this.options,
-    this.correctIndex,
-    this.keywords,
-    this.placeholder,
-  });
-}
+import '../../../../core/network/api_client.dart';
+import '../../data/repositories/quiz_repository.dart';
+import '../bloc/quiz_controller.dart';
 
 class QuizPage extends StatefulWidget {
-  const QuizPage({super.key});
-
+  final int? quizId;
+  final QuizRepository? repository;
+  const QuizPage({super.key, this.quizId, this.repository});
   @override
   State<QuizPage> createState() => _QuizPageState();
 }
 
-class _QuizPageState extends State<QuizPage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-
-  bool get _isDark => ThemeManager.isDark(context);
-  Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
-  Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade300;
-
-  int _currentIndex = 0;
+class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
+  QuizController? _quiz;
   Timer? _timer;
-  int _remainingSeconds = 600; // 10 menit
-  bool _isFinished = false;
-
-  final TextEditingController _textAnswerController = TextEditingController();
-
-  final List<Question> _questions = [
-    Question(
-      questionText:
-          "Langkah paling tepat sebelum memisahkan layar (LCD/OLED) dari bingkai (bezel) pada ponsel modern adalah?",
-      type: QuestionType.multipleChoice,
-      options: [
-        "A. Membersihkan konektor dengan alkohol",
-        "B. Mengganti layar secara paksa tanpa pemanas",
-        "C. Memanaskan layar dengan separator suhu 80°C",
-        "D. Menekan layar dengan obeng",
-      ],
-      correctIndex: 2,
-    ),
-    Question(
-      questionText:
-          "Alat yang berfungsi mengukur tegangan, arus, dan hambatan pada komponen motherboard adalah?",
-      type: QuestionType.multipleChoice,
-      options: [
-        "A. Solder uap (Blower)",
-        "B. Multimeter",
-        "C. Osiloskop",
-        "D. Pinset presisi",
-      ],
-      correctIndex: 1,
-    ),
-    Question(
-      questionText:
-          "Standar Keselamatan (K3) mewajibkan penggunaan gelang anti-statis. Apa fungsinya?",
-      type: QuestionType.multipleChoice,
-      options: [
-        "A. Melindungi tangan dari panas solder",
-        "B. Mencegah kerusakan IC akibat listrik statis dari tubuh",
-        "C. Meningkatkan penerimaan sinyal WiFi saat servis",
-        "D. Mencegah tersengat listrik tegangan tinggi",
-      ],
-      correctIndex: 1,
-    ),
-    Question(
-      questionText:
-          "Jika ponsel mati total dan terdeteksi korsleting pada jalur VPH_PWR, langkah analisis awal adalah?",
-      type: QuestionType.multipleChoice,
-      options: [
-        "A. Langsung mengganti IC Power",
-        "B. Mengangkat CPU dan RAM",
-        "C. Melakukan injeksi tegangan (MBR) untuk mencari komponen panas",
-        "D. Mereset pabrik perangkat (Hard Reset)",
-      ],
-      correctIndex: 2,
-    ),
-    Question(
-      questionText:
-          "Suhu ideal solder uap (blower) saat mengangkat IC eMMC agar tidak merusak komponen sekitarnya biasanya berkisar antara?",
-      type: QuestionType.multipleChoice,
-      options: [
-        "A. 150°C - 200°C",
-        "B. 330°C - 380°C",
-        "C. 450°C - 500°C",
-        "D. 100°C - 150°C",
-      ],
-      correctIndex: 1,
-    ),
-    Question(
-      questionText: "Apa kepanjangan dari K3 dalam konteks pekerjaan teknisi?",
-      type: QuestionType.multipleChoice,
-      options: [
-        "A. Keselamatan, Kesehatan, dan Kesejahteraan",
-        "B. Keamanan, Keselamatan, dan Ketelitian Kerja",
-        "C. Keselamatan dan Kesehatan Kerja",
-        "D. Kebersihan, Keamanan, dan Kerapian",
-      ],
-      correctIndex: 2,
-    ),
-    Question(
-      questionText:
-          "Sebutkan nama cairan pelarut fluks dan sisa kotoran sisa solder yang paling umum digunakan teknisi ponsel saat membersihkan motherboard!",
-      type: QuestionType.shortAnswer,
-      placeholder: "Masukkan nama cairan (misal: Alkohol, Tiner, IPA)...",
-      keywords: ["alkohol", "tiner", "ipa", "thinner", "isopropyl"],
-    ),
-    Question(
-      questionText:
-          "Alat pemanas utama yang digunakan untuk melelehkan timah pada kaki komponen IC saat melakukan pencabutan (desoldering) atau reballing adalah?",
-      type: QuestionType.shortAnswer,
-      placeholder: "Masukkan nama alat (misal: Solder, Blower)...",
-      keywords: ["blower", "solder uap", "hot air", "hotair"],
-    ),
-    Question(
-      questionText:
-          "[Studi Kasus] Sebuah ponsel mengalami korsleting kecil (leakage/arus bocor) setelah terkena air, sehingga baterai cepat habis. Jelaskan langkah pembersihan awal menggunakan cairan pembersih dan alat bantu pengering sebelum melakukan pengukuran multimeter!",
-      type: QuestionType.caseStudy,
-      placeholder: "Jelaskan langkah-langkah pembersihan secara lengkap...",
-      keywords: [
-        "sikat",
-        "alkohol",
-        "tiner",
-        "ipa",
-        "keringkan",
-        "blower",
-        "bersihkan",
-      ],
-    ),
-    Question(
-      questionText:
-          "[Studi Kasus] Sebuah HP masuk dengan keluhan layar pecah setelah terjatuh, namun mesin masih bergetar saat dinyalakan. Jelaskan langkah-langkah pembongkaran casing belakang dan pelepasan soket baterai yang aman sesuai prosedur keselamatan K3!",
-      type: QuestionType.caseStudy,
-      placeholder:
-          "Jelaskan urutan pembongkaran dan penanganan soket baterai...",
-      keywords: [
-        "pemanas",
-        "soket",
-        "baterai",
-        "lepas",
-        "plastik",
-        "backdoor",
-        "casing",
-      ],
-    ),
-  ];
-
-  late List<dynamic> _userAnswers;
-  late List<bool> _isDoubtful;
+  int _index = 0;
+  int _accessTicks = 0;
+  bool _allowLeave = false;
 
   @override
   void initState() {
     super.initState();
-    ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
-    _userAnswers = List.filled(_questions.length, null);
-    _isDoubtful = List.filled(_questions.length, false);
-    _startTimer();
-    _updateTextController();
+    WidgetsBinding.instance.addObserver(this);
+    if (widget.quizId != null && widget.quizId! > 0) {
+      _quiz = QuizController(
+        widget.repository ?? QuizRepository(ApiClient(dio: Dio())),
+        widget.quizId!,
+      );
+      _quiz!.load();
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        _quiz?.checkDeadline();
+        if (++_accessTicks % 30 == 0) _quiz?.refreshAccess();
+        if (mounted && _quiz?.attempt?.active == true) setState(() {});
+      });
+    }
   }
 
-  void _onThemeChanged() {
-    if (mounted) setState(() {});
-  }
-
-  void _startTimer() {
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_remainingSeconds > 0) {
-        setState(() {
-          _remainingSeconds--;
-        });
-      } else {
-        _timer?.cancel();
-        _submitQuiz();
-      }
-    });
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.resumed) {
+      _quiz?.flush();
+      _quiz?.checkDeadline();
+      if (state == AppLifecycleState.resumed) _quiz?.refreshAccess();
+    }
   }
 
   @override
   void dispose() {
-    ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
-    _textAnswerController.dispose();
+    _quiz?.dispose();
     super.dispose();
   }
 
-  void _updateTextController() {
-    final currentQ = _questions[_currentIndex];
-    if (currentQ.type == QuestionType.shortAnswer ||
-        currentQ.type == QuestionType.caseStudy) {
-      _textAnswerController.text =
-          (_userAnswers[_currentIndex] as String?) ?? '';
-    }
-  }
-
-  String _formatTime(int seconds) {
-    int m = seconds ~/ 60;
-    int s = seconds % 60;
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
-
-  void _saveCurrentTextAnswer() {
-    final currentQ = _questions[_currentIndex];
-    if (currentQ.type == QuestionType.shortAnswer ||
-        currentQ.type == QuestionType.caseStudy) {
-      final val = _textAnswerController.text.trim();
-      _userAnswers[_currentIndex] = val.isEmpty ? null : val;
-    }
-  }
-
-  void _nextQuestion() {
-    _saveCurrentTextAnswer();
-    if (_currentIndex < _questions.length - 1) {
-      setState(() {
-        _currentIndex++;
-      });
-      _updateTextController();
-    } else {
-      _submitQuiz();
-    }
-  }
-
-  void _prevQuestion() {
-    _saveCurrentTextAnswer();
-    if (_currentIndex > 0) {
-      setState(() {
-        _currentIndex--;
-      });
-      _updateTextController();
-    }
-  }
-
-  void _submitQuiz() {
-    _saveCurrentTextAnswer();
-    if (_isFinished) return;
-
-    setState(() {
-      _isFinished = true;
-    });
-    _timer?.cancel();
-
-    int score = 0;
-    List<Map<String, dynamic>> resultsSummary = [];
-
-    for (int i = 0; i < _questions.length; i++) {
-      final q = _questions[i];
-      final ans = _userAnswers[i];
-      bool isCorrect = false;
-
-      if (q.type == QuestionType.multipleChoice) {
-        isCorrect = ans == q.correctIndex;
-      } else if (q.type == QuestionType.shortAnswer) {
-        if (ans != null && ans is String) {
-          final cleanAns = ans.toLowerCase();
-          isCorrect = q.keywords!.any((keyword) => cleanAns.contains(keyword));
-        }
-      } else if (q.type == QuestionType.caseStudy) {
-        if (ans != null && ans is String) {
-          final cleanAns = ans.toLowerCase();
-          // Evaluasi teks menggunakan mekanisme pencocokan kata kunci (keyword matching).
-          // Untuk studi kasus, setidaknya 2 keyword harus cocok agar dinilai benar
-          int matches = q.keywords!
-              .where((keyword) => cleanAns.contains(keyword))
-              .length;
-          isCorrect = matches >= 2;
-        }
-      }
-
-      if (isCorrect) {
-        score++;
-      }
-
-      resultsSummary.add({
-        "question": q.questionText,
-        "type": q.type.name,
-        "isCorrect": isCorrect,
-        "userAnswer": ans,
-      });
-    }
-
-    bool isPassed = score >= 7; // Minimal 70% lulus
-
-    showDialog(
+  Future<void> _confirmSubmit() async {
+    final quiz = _quiz!;
+    final count = quiz.selected.values.where((v) => v != null).length;
+    final confirmed = await showDialog<bool>(
       context: context,
-      barrierDismissible: false,
       builder: (context) => AlertDialog(
-        backgroundColor: _cardColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: _borderColor),
+        title: const Text('Kumpulkan jawaban?'),
+        content: Text(
+          '$count dari ${quiz.attempt!.questions.length} soal dijawab. Jawaban akan disimpan sebelum dikumpulkan. Soal kosong bernilai nol; hasil final tidak dapat diedit.',
         ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                isPassed ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                color: isPassed ? Colors.green : Colors.red,
-                size: 64,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                isPassed ? "Kuis Lulus!" : "Kuis Gagal",
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: _textDark,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                "Skor Anda: ${(score / _questions.length * 100).toInt()}",
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: isPassed ? Colors.green : Colors.red,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                "Cocok: $score / 10 Soal",
-                style: TextStyle(fontSize: 14, color: _textGray),
-              ),
-              Divider(height: 24, color: _borderColor),
-              Text(
-                isPassed
-                    ? "Selamat! Anda berhak melanjutkan ke materi berikutnya."
-                    : "Anda harus mendapatkan skor minimal 70 untuk lulus. Silakan ulangi materi dan coba lagi.",
-                textAlign: TextAlign.center,
-                style: TextStyle(color: _textDark),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(context); // Tutup dialog
-                    if (isPassed) {
-                      context.pop(true);
-                    } else {
-                      context.pop(false);
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isPassed ? Colors.green : Colors.red,
-                  ),
-                  child: Text(isPassed ? "Selesai" : "Tutup"),
-                ),
-              ),
-            ],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Periksa lagi'),
           ),
-        ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Kumpulkan'),
+          ),
+        ],
       ),
     );
+    if (confirmed == true && mounted) await quiz.submit();
+  }
+
+  Future<void> _confirmLeave() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Jawaban belum tersimpan'),
+        content: const Text(
+          'Keluar sekarang dapat menghilangkan perubahan terakhir. Attempt dan batas waktu server tetap berjalan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Tetap di kuis'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) {
+      setState(() {
+        _allowLeave = true;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).maybePop();
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    Question currentQ = _questions[_currentIndex];
-
-    return Scaffold(
-      backgroundColor: _bgLight,
-      appBar: AppBar(
-        backgroundColor: _cardColor,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: Icon(Icons.close_rounded, color: _textDark),
-          onPressed: () => context.pop(false),
-        ),
-        title: Text(
-          "Kuis Evaluasi",
-          style: TextStyle(
-            color: _textDark,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
+    final quiz = _quiz;
+    if (quiz == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Kuis')),
+        body: const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Tautan kuis belum memiliki ID yang valid. Buka kuis dari silabus kelas.',
           ),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: _remainingSeconds < 60
-                      ? (_isDark ? Colors.red.shade900.withValues(alpha: 0.3) : Colors.red.shade50)
-                      : (_isDark ? Colors.orange.shade900.withValues(alpha: 0.3) : Colors.orange.shade50),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.timer_outlined,
-                      size: 16,
-                      color: _remainingSeconds < 60
-                          ? (_isDark ? Colors.red.shade300 : Colors.red.shade700)
-                          : (_isDark ? Colors.orange.shade300 : Colors.orange.shade800),
+      );
+    }
+    return AnimatedBuilder(
+      animation: quiz,
+      builder: (context, _) {
+        final attempt = quiz.attempt;
+        final overview = quiz.overview;
+        final failure = quiz.failure;
+        final hasUnsaved = quiz.dirty || quiz.hasPending;
+        final title = attempt?.title ?? overview?.title ?? 'Kuis';
+        return PopScope(
+          canPop: _allowLeave || !hasUnsaved,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) _confirmLeave();
+          },
+          child: Scaffold(
+            appBar: AppBar(title: const Text('Kuis')),
+            body: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  Text(title, style: Theme.of(context).textTheme.headlineSmall),
+                  const SizedBox(height: 12),
+                  if (quiz.busy)
+                    const LinearProgressIndicator(
+                      semanticsLabel: 'Menyinkronkan kuis',
                     ),
-                    const SizedBox(width: 4),
+                  if (failure != null) ...[
+                    const SizedBox(height: 16),
                     Text(
-                      _formatTime(_remainingSeconds),
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: _remainingSeconds < 60
-                            ? (_isDark ? Colors.red.shade300 : Colors.red.shade700)
-                            : (_isDark ? Colors.orange.shade300 : Colors.orange.shade800),
+                      failure.message,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilledButton.icon(
+                        onPressed: quiz.busy
+                            ? null
+                            : !quiz.current
+                            ? () => Navigator.of(context).maybePop()
+                            : failure.retryable
+                            ? quiz.retry
+                            : quiz.load,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(
+                          !quiz.current
+                              ? 'Kembali'
+                              : failure.retryable
+                              ? 'Coba sinkronkan lagi'
+                              : 'Muat ulang kuis',
+                        ),
                       ),
                     ),
                   ],
-                ),
+                  if (attempt == null && overview != null) ...[
+                    Text(
+                      'Nilai lulus: ${overview.passingScore}/100 · nilai ${_policy(overview.gradingPolicy)}',
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      overview.timeLimitMinutes == null
+                          ? 'Tanpa batas waktu'
+                          : 'Waktu: ${overview.timeLimitMinutes} menit, dihitung server',
+                    ),
+                    Text(
+                      overview.remaining == null
+                          ? 'Percobaan tanpa batas'
+                          : 'Sisa percobaan: ${overview.remaining}',
+                    ),
+                  ],
+                  if (attempt?.active == true) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      'Nilai lulus: ${attempt!.passingScore}/100 · nilai ${_policy(attempt.gradingPolicy)}',
+                    ),
+                    Text(
+                      attempt.deadline == null
+                          ? 'Tanpa batas waktu'
+                          : 'Sisa waktu: ${_time(quiz.remainingSeconds!)}',
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      failure != null || quiz.dirty || quiz.hasPending
+                          ? 'Ada jawaban belum tersimpan'
+                          : 'Semua jawaban saat ini tersimpan di server',
+                    ),
+                    const SizedBox(height: 24),
+                    ..._question(quiz),
+                    const SizedBox(height: 20),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: quiz.busy || failure != null
+                              ? null
+                              : quiz.flush,
+                          icon: const Icon(Icons.save_outlined),
+                          label: const Text('Simpan sekarang'),
+                        ),
+                        FilledButton.icon(
+                          onPressed: quiz.busy || !quiz.canAnswer
+                              ? null
+                              : _confirmSubmit,
+                          icon: const Icon(Icons.check),
+                          label: const Text('Kumpulkan jawaban'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Jawaban disimpan otomatis setelah jeda mengetuk. Tunggu konfirmasi tersimpan sebelum menutup aplikasi. Jika waktu habis, server menilai jawaban yang sudah tersimpan.',
+                    ),
+                  ] else if (attempt != null) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      attempt.status == 'invalidated'
+                          ? 'Sumber materi berubah'
+                          : attempt.gradeStatus == 'pending_review'
+                          ? 'Menunggu penilaian'
+                          : attempt.passed
+                          ? 'Kuis lulus'
+                          : 'Kuis belum lulus',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    if (attempt.score != null)
+                      Text(
+                        'Nilai: ${_score(attempt.score!)}/100 · minimum ${attempt.passingScore}',
+                      ),
+                    if (attempt.gradeStatus == 'pending_review')
+                      const Text(
+                        'Jawaban menunggu review. Nilai dan feedback hanya tampil setelah dipublikasikan.',
+                      ),
+                    for (final feedback in attempt.feedback)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          'Soal ${attempt.questions.indexWhere((q) => q.id == feedback['question_id']) + 1}: ${feedback['points']} poin. ${feedback['feedback']}',
+                        ),
+                      ),
+                    if (attempt.status == 'expired')
+                      const Text(
+                        'Waktu habis. Hasil dihitung dari jawaban yang tersimpan sebelum deadline.',
+                      ),
+                    if (attempt.status == 'invalidated')
+                      const Text(
+                        'Attempt lama tidak dinilai. Buka ringkasan untuk memulai pada sumber terbaru.',
+                      ),
+                    const SizedBox(height: 12),
+                    if (overview == null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton(
+                          onPressed: quiz.busy ? null : quiz.load,
+                          child: const Text(
+                            'Lihat ringkasan dan percobaan tersisa',
+                          ),
+                        ),
+                      ),
+                    if (overview != null) ...[
+                      Text(
+                        'Nilai ${_policy(overview.gradingPolicy)}: ${overview.bestScore == null ? 'Belum ada' : _score(overview.bestScore!)}/100',
+                      ),
+                      Text(
+                        overview.remaining == null
+                            ? 'Percobaan tanpa batas'
+                            : 'Sisa percobaan: ${overview.remaining}',
+                      ),
+                    ],
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: const Text('Kembali ke silabus'),
+                    ),
+                  ],
+                  if (overview != null &&
+                      attempt?.active != true &&
+                      overview.canStart &&
+                      failure == null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilledButton.icon(
+                        onPressed: quiz.busy
+                            ? null
+                            : () {
+                                _index = 0;
+                                quiz.start();
+                              },
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(
+                          attempt == null ? 'Mulai kuis' : 'Coba lagi',
+                        ),
+                      ),
+                    ),
+                  if (overview != null && !overview.canStart && attempt == null)
+                    const Text(
+                      'Percobaan belum tersedia. Periksa batas percobaan dan hasil kuis.',
+                    ),
+                ],
               ),
             ),
           ),
-        ],
+        );
+      },
+    );
+  }
+
+  List<Widget> _question(QuizController quiz) {
+    final questions = quiz.attempt!.questions;
+    final index = _index.clamp(0, questions.length - 1);
+    final question = questions[index];
+    return [
+      Text(
+        'Soal ${index + 1} dari ${questions.length}',
+        style: Theme.of(context).textTheme.labelLarge,
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: const Text('Navigasi soal'),
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              // Grid Nomor Pertanyaan
-              SizedBox(
-                height: 48,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: _questions.length,
-                  itemBuilder: (context, index) {
-                    bool isAnswered = _userAnswers[index] != null;
-                    bool isDoubtful = _isDoubtful[index];
-                    bool isCurrent = _currentIndex == index;
-
-                    Color bgColor = _cardColor;
-                    Color borderColor = _borderColor;
-                    Color textColor = _textDark;
-
-                    if (isDoubtful) {
-                      bgColor = Colors.orange;
-                      borderColor = Colors.orange;
-                      textColor = Colors.white;
-                    } else if (isAnswered) {
-                      bgColor = _primaryBlue;
-                      borderColor = _primaryBlue;
-                      textColor = Colors.white;
-                    }
-
-                    return GestureDetector(
-                      onTap: () {
-                        _saveCurrentTextAnswer();
-                        setState(() {
-                          _currentIndex = index;
-                        });
-                        _updateTextController();
-                      },
-                      child: Container(
-                        width: 48,
-                        margin: const EdgeInsets.only(right: 8),
-                        decoration: BoxDecoration(
-                          color: bgColor,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isCurrent ? (_isDark ? const Color(0xFF60A5FA) : Colors.black87) : borderColor,
-                            width: isCurrent ? 2.5 : 1,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            "${index + 1}",
-                            style: TextStyle(
-                              color: textColor,
-                              fontWeight: isCurrent
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+              for (var i = 0; i < questions.length; i++)
+                ActionChip(
+                  label: Text(
+                    '${i + 1}${quiz.flagged.contains(questions[i].id) ? ' · ragu' : ''}',
+                  ),
+                  onPressed: () => setState(() {
+                    _index = i;
+                  }),
                 ),
-              ),
-              const SizedBox(height: 24),
-
-              Text(
-                currentQ.questionText,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: _textDark,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // RENDER QUESTION BASE ON TYPE
-              Expanded(
-                child: Builder(
-                  builder: (context) {
-                    if (currentQ.type == QuestionType.multipleChoice) {
-                      return ListView.builder(
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: currentQ.options!.length,
-                        itemBuilder: (context, index) {
-                          bool isSelected =
-                              _userAnswers[_currentIndex] == index;
-                          return GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _userAnswers[_currentIndex] = index;
-                              });
-                            },
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 16),
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? (_isDark
-                                        ? const Color(0xFF60A5FA).withValues(alpha: 0.15)
-                                        : _primaryBlue.withValues(alpha: 0.05))
-                                    : _cardColor,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue)
-                                      : _borderColor,
-                                  width: isSelected ? 2 : 1,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 24,
-                                    height: 24,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: isSelected
-                                            ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue)
-                                            : _borderColor,
-                                        width: 2,
-                                      ),
-                                    ),
-                                    child: isSelected
-                                        ? Center(
-                                            child: Container(
-                                              width: 12,
-                                              height: 12,
-                                              decoration: BoxDecoration(
-                                                color: _isDark ? const Color(0xFF60A5FA) : _primaryBlue,
-                                                shape: BoxShape.circle,
-                                              ),
-                                            ),
-                                          )
-                                        : null,
-                                  ),
-                                  const SizedBox(width: 16),
-                                  Expanded(
-                                    child: Text(
-                                      currentQ.options![index],
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: isSelected
-                                            ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue)
-                                            : _textDark,
-                                        fontWeight: isSelected
-                                            ? FontWeight.bold
-                                            : FontWeight.normal,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    } else {
-                      // Short Answer or Case Study
-                      return SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _isDark
-                                    ? const Color(0xFF60A5FA).withValues(alpha: 0.15)
-                                    : Colors.blue.shade50,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                currentQ.type == QuestionType.shortAnswer
-                                    ? "Jenis: JAWABAN SINGKAT"
-                                    : "Jenis: STUDI KASUS",
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: _isDark ? const Color(0xFF60A5FA) : Colors.blue.shade800,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            TextField(
-                              controller: _textAnswerController,
-                              style: TextStyle(color: _textDark),
-                              maxLines: currentQ.type == QuestionType.caseStudy
-                                  ? 6
-                                  : 1,
-                              decoration: InputDecoration(
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: _borderColor,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: _borderColor,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: _isDark ? const Color(0xFF60A5FA) : _primaryBlue,
-                                    width: 2,
-                                  ),
-                                ),
-                                fillColor: _cardColor,
-                                filled: true,
-                                hintText: currentQ.placeholder,
-                                hintStyle: TextStyle(color: _textGray),
-                                contentPadding: const EdgeInsets.all(16),
-                              ),
-                              onChanged: (val) {
-                                // Save locally
-                                _userAnswers[_currentIndex] = val.trim().isEmpty
-                                    ? null
-                                    : val.trim();
-                              },
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                  },
-                ),
-              ),
-
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Checkbox(
-                    value: _isDoubtful[_currentIndex],
-                    onChanged: (val) {
-                      setState(() {
-                        _isDoubtful[_currentIndex] = val ?? false;
-                      });
-                    },
-                    activeColor: Colors.orange,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  const Text(
-                    "Ragu-ragu",
-                    style: TextStyle(
-                      color: Colors.orange,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    "Dijawab: ${_userAnswers.where((e) => e != null).length}/${_questions.length}",
-                    style: TextStyle(color: _textGray, fontSize: 13),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  if (_currentIndex > 0)
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _prevQuestion,
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          side: BorderSide(
-                            color: _isDark ? const Color(0xFF60A5FA) : _primaryBlue,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          "SEBELUMNYA",
-                          style: TextStyle(
-                            color: _isDark ? const Color(0xFF60A5FA) : _primaryBlue,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (_currentIndex > 0) const SizedBox(width: 16),
-
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        if (_currentIndex == _questions.length - 1) {
-                          if (_userAnswers.contains(null)) {
-                            showDialog(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                backgroundColor: _cardColor,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                  side: BorderSide(color: _borderColor),
-                                ),
-                                title: Text(
-                                  "Peringatan",
-                                  style: TextStyle(color: _textDark, fontWeight: FontWeight.bold),
-                                ),
-                                content: Text(
-                                  "Masih ada pertanyaan yang belum dijawab. Yakin ingin mengumpulkan?",
-                                  style: TextStyle(color: _textDark),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx),
-                                    child: Text(
-                                      "Batal",
-                                      style: TextStyle(color: _textGray),
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: () {
-                                      Navigator.pop(ctx);
-                                      _submitQuiz();
-                                    },
-                                    child: Text(
-                                      "Kumpulkan",
-                                      style: TextStyle(
-                                        color: _isDark ? const Color(0xFF60A5FA) : _primaryBlue,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          } else {
-                            _submitQuiz();
-                          }
-                        } else {
-                          _nextQuestion();
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _primaryBlue,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        _currentIndex == _questions.length - 1
-                            ? "KUMPULKAN"
-                            : "SELANJUTNYA",
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
+        ],
+      ),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        title: const Text('Tandai ragu-ragu'),
+        value: quiz.flagged.contains(question.id),
+        onChanged: quiz.canAnswer ? (_) => quiz.toggleFlag(question.id) : null,
+      ),
+      const SizedBox(height: 12),
+      Text(question.text, style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      if (question.type == 'mcq')
+        RadioGroup<String>(
+          groupValue: quiz.selected[question.id],
+          onChanged: (v) => quiz.choose(question.id, v),
+          child: Column(
+            children: [
+              for (final option in question.options)
+                RadioListTile<String>(
+                  value: option.value,
+                  title: Text(option.label),
+                  enabled: quiz.canAnswer,
+                  contentPadding: EdgeInsets.zero,
+                ),
+            ],
+          ),
+        )
+      else
+        TextFormField(
+          key: ValueKey(
+            '${quiz.attempt!.id}:${question.id}:${quiz.answerEpoch}',
+          ),
+          initialValue: quiz.selected[question.id] ?? '',
+          enabled: quiz.canAnswer,
+          maxLength: 5000,
+          minLines: 3,
+          maxLines: 8,
+          decoration: InputDecoration(
+            labelText: question.type == 'case_study'
+                ? 'Analisis dan bukti Anda'
+                : 'Jawaban Anda',
+            border: const OutlineInputBorder(),
+          ),
+          onChanged: (value) => quiz.choose(question.id, value),
+        ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: quiz.canAnswer
+              ? () => quiz.choose(question.id, null)
+              : null,
+          child: const Text('Kosongkan jawaban'),
         ),
       ),
-    );
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          OutlinedButton(
+            onPressed: index > 0
+                ? () => setState(() {
+                    _index = index - 1;
+                  })
+                : null,
+            child: const Text('Sebelumnya'),
+          ),
+          OutlinedButton(
+            onPressed: index + 1 < questions.length
+                ? () => setState(() {
+                    _index = index + 1;
+                  })
+                : null,
+            child: const Text('Berikutnya'),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  String _score(double value) => value.toStringAsFixed(value % 1 == 0 ? 0 : 2);
+  String _policy(String value) => switch (value) {
+    'latest' => 'terakhir',
+    'average' => 'rata-rata',
+    _ => 'tertinggi',
+  };
+
+  String _time(int seconds) {
+    final safe = seconds < 0 ? 0 : seconds;
+    return '${safe ~/ 60}:${(safe % 60).toString().padLeft(2, '0')}';
   }
 }

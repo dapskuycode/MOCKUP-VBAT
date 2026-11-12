@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import '../../domain/entities/auth_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../../../core/error/failures.dart';
@@ -9,66 +10,49 @@ class AuthRepositoryImpl implements AuthRepository {
 
   AuthRepositoryImpl({required this.sharedPreferences});
 
+  AuthEntity _user() => AuthEntity(
+    id: SessionManager.userId.toString(),
+    name: SessionManager.userName,
+    email: SessionManager.userEmail,
+    token: SessionManager.currentToken!,
+  );
+
   @override
   Future<Either<Failure, AuthEntity>> login(
     String email,
     String password,
   ) async {
-    try {
-      // Simulasi delay jaringan (Mock API)
-      await Future.delayed(const Duration(seconds: 2));
-
-      // Mock validasi sederhana
-      if (email.isNotEmpty && password.length >= 6) {
-        final mockUser = AuthEntity(
-          id: 'usr_123',
-          name: 'Nawa User',
-          email: email,
-          token: 'mock_token_abc123',
-        );
-
-        // Simpan token ke lokal
-        await sharedPreferences.setString('cached_token', mockUser.token);
-
-        return Right(mockUser);
-      } else {
-        return const Left(ServerFailure('Email atau password tidak valid'));
-      }
-    } catch (e) {
-      return const Left(ServerFailure('Terjadi kesalahan koneksi'));
+    await sharedPreferences.remove('cached_token');
+    final result = await SessionManager.loginWithApi(email, password);
+    if (result['success'] != true) {
+      return Left(
+        ServerFailure(result['message']?.toString() ?? 'Login gagal'),
+      );
     }
+    return Right(_user());
   }
 
   @override
   Future<Either<Failure, void>> logout() async {
     try {
-      await Future.delayed(const Duration(milliseconds: 500));
-      await sharedPreferences.remove('cached_token');
+      await SessionManager.logout();
       return const Right(null);
-    } catch (e) {
-      return const Left(CacheFailure('Gagal menghapus sesi'));
+    } catch (_) {
+      return const Left(
+        CacheFailure('Penyimpanan sesi belum dapat dibersihkan'),
+      );
     }
   }
 
   @override
   Future<Either<Failure, AuthEntity>> checkAuthStatus() async {
-    try {
-      final token = sharedPreferences.getString('cached_token');
-      if (token != null) {
-        // Jika token ada, anggap user masih login (Mock)
-        return const Right(
-          AuthEntity(
-            id: 'usr_123',
-            name: 'Nawa User',
-            email: 'user@vbat.id',
-            token: 'mock_token_abc123',
-          ),
-        );
-      } else {
-        return const Left(CacheFailure('Sesi telah berakhir'));
-      }
-    } catch (e) {
-      return const Left(CacheFailure('Gagal memeriksa sesi'));
+    await sharedPreferences.remove('cached_token');
+    await SessionManager.initSession();
+    if (!SessionManager.isLoggedIn.value) {
+      return const Left(
+        CacheFailure('Sesi belum dapat diverifikasi. Silakan masuk kembali.'),
+      );
     }
+    return Right(_user());
   }
 }

@@ -15,9 +15,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
   bool get _isDark => ThemeManager.isDark(context);
   Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
   Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
+  Color get _textDark =>
+      _isDark ? ThemeManager.darkText : const Color(0xFF001944);
+  Color get _textGray =>
+      _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
+  Color get _borderColor =>
+      _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
   final Color _orangeCTA = const Color(0xFFF78B00);
   final Color _redWarning = const Color(0xFFEF4444);
   final Color _greenSuccess = const Color(0xFF10B981);
@@ -78,7 +81,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
     final now = DateTime.now();
     int age = now.year - _selectedBirthDate!.year;
     if (now.month < _selectedBirthDate!.month ||
-        (now.month == _selectedBirthDate!.month && now.day < _selectedBirthDate!.day)) {
+        (now.month == _selectedBirthDate!.month &&
+            now.day < _selectedBirthDate!.day)) {
       age--;
     }
     return age;
@@ -92,10 +96,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _emailController = TextEditingController(text: SessionManager.userEmail);
     _phoneController = TextEditingController(text: SessionManager.phone ?? "");
     _waController = TextEditingController(text: SessionManager.whatsapp ?? "");
-    _addressController = TextEditingController(text: SessionManager.address ?? "");
+    _addressController = TextEditingController(
+      text: SessionManager.address ?? "",
+    );
     _igController = TextEditingController(text: SessionManager.instagram ?? "");
     _fbController = TextEditingController(text: SessionManager.facebook ?? "");
-    _tiktokController = TextEditingController(text: SessionManager.tiktok ?? "");
+    _tiktokController = TextEditingController(
+      text: SessionManager.tiktok ?? "",
+    );
     _ytController = TextEditingController(text: SessionManager.youtube ?? "");
 
     _selectedBirthDate = SessionManager.birthDate;
@@ -155,16 +163,24 @@ class _EditProfilePageState extends State<EditProfilePage> {
               margin: const EdgeInsets.only(bottom: 24),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: _isDark ? Colors.orange.withValues(alpha: 0.15) : Colors.orange.shade50,
+                color: _isDark
+                    ? Colors.orange.withValues(alpha: 0.15)
+                    : Colors.orange.shade50,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: _isDark ? Colors.orange.withValues(alpha: 0.3) : Colors.orange.shade200),
+                border: Border.all(
+                  color: _isDark
+                      ? Colors.orange.withValues(alpha: 0.3)
+                      : Colors.orange.shade200,
+                ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
                     Icons.warning_amber_rounded,
-                    color: _isDark ? Colors.orange.shade300 : Colors.orange.shade800,
+                    color: _isDark
+                        ? Colors.orange.shade300
+                        : Colors.orange.shade800,
                     size: 20,
                   ),
                   const SizedBox(width: 8),
@@ -173,7 +189,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       "PENTING: Pastikan Nama Lengkap dan Data Diri sesuai KTP. Data ini akan dicetak permanen pada KTA Digital dan Sertifikat Kelulusan seumur hidup.",
                       style: TextStyle(
                         fontSize: 12,
-                        color: _isDark ? Colors.orange.shade200 : Colors.orange.shade900,
+                        color: _isDark
+                            ? Colors.orange.shade200
+                            : Colors.orange.shade900,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -222,7 +240,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
             const SizedBox(height: 32),
 
             // --- DATA PRIBADI ---
-            _buildSectionHeader(Icons.person_outline_rounded, "DATA PRIBADI & DEMOGRAFI"),
+            _buildSectionHeader(
+              Icons.person_outline_rounded,
+              "DATA PRIBADI & DEMOGRAFI",
+            ),
             const SizedBox(height: 16),
             _buildTextField("Nama Lengkap *", _nameController),
             const SizedBox(height: 16),
@@ -366,7 +387,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       _selectedKota = SessionManager.city;
                     });
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Data formulir berhasil diatur ulang")),
+                      const SnackBar(
+                        content: Text("Data formulir berhasil diatur ulang"),
+                      ),
                     );
                   },
                   child: Text(
@@ -399,34 +422,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     final tiktok = _tiktokController.text.trim();
                     final yt = _ytController.text.trim();
 
-                    // Simpan data ke SessionManager
-                    SessionManager.userName = updatedName;
-                    SessionManager.birthDate = _selectedBirthDate;
-                    SessionManager.gender = _selectedGender;
-                    SessionManager.phone = phone.isNotEmpty ? phone : null;
-                    SessionManager.whatsapp = wa.isNotEmpty ? wa : null;
-                    SessionManager.address = address.isNotEmpty ? address : null;
-                    SessionManager.province = _selectedProvinsi;
-                    SessionManager.city = _selectedKota;
-                    SessionManager.district = null;
-                    SessionManager.village = null;
-                    SessionManager.instagram = ig.isNotEmpty ? ig : null;
-                    SessionManager.facebook = fb.isNotEmpty ? fb : null;
-                    SessionManager.tiktok = tiktok.isNotEmpty ? tiktok : null;
-                    SessionManager.youtube = yt.isNotEmpty ? yt : null;
-                    SessionManager.checkAndNotifyProfileComplete();
-
                     // Loading indicator overlay
                     showDialog(
                       context: context,
                       barrierDismissible: false,
-                      builder: (ctx) => const Center(
-                        child: CircularProgressIndicator(),
-                      ),
+                      builder: (ctx) =>
+                          const Center(child: CircularProgressIndicator()),
                     );
 
                     // Sync secara real-time ke Database Web Laravel via REST API
-                    await SessionManager.syncProfileToBackend(
+                    final synced = await SessionManager.syncProfileToBackend(
                       name: updatedName,
                       birthDate: _selectedBirthDate,
                       gender: _selectedGender,
@@ -444,6 +449,17 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     if (!context.mounted) return;
                     Navigator.of(context).pop(); // dismiss loading dialog
 
+                    if (!synced) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Profil belum dapat dikonfirmasi tersimpan. Periksa koneksi dan coba kembali.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+
                     if (SessionManager.isProfileComplete) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
@@ -455,7 +471,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: const Text("Perubahan disimpan. Lengkapi semua kolom bertanda * agar profil lengkap!"),
+                          content: const Text(
+                            "Perubahan disimpan. Lengkapi semua kolom bertanda * agar profil lengkap!",
+                          ),
                           backgroundColor: Colors.orange.shade800,
                           behavior: SnackBarBehavior.floating,
                         ),
@@ -583,7 +601,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
             hintText: hintText,
             hintStyle: TextStyle(color: _textGray.withValues(alpha: 0.6)),
             filled: true,
-            fillColor: isReadOnly ? (_isDark ? Colors.black26 : Colors.grey.shade100) : _cardColor,
+            fillColor: isReadOnly
+                ? (_isDark ? Colors.black26 : Colors.grey.shade100)
+                : _cardColor,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 12,
@@ -620,7 +640,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
     ValueChanged<String?> onChanged,
   ) {
     final effectiveItems = List<String>.from(items);
-    if (selectedItem != null && selectedItem.isNotEmpty && !effectiveItems.contains(selectedItem)) {
+    if (selectedItem != null &&
+        selectedItem.isNotEmpty &&
+        !effectiveItems.contains(selectedItem)) {
       effectiveItems.insert(0, selectedItem);
     }
 
@@ -647,12 +669,17 @@ class _EditProfilePageState extends State<EditProfilePage> {
             child: DropdownButton<String>(
               dropdownColor: _cardColor,
               isExpanded: true,
-              value: (selectedItem != null && effectiveItems.contains(selectedItem))
+              value:
+                  (selectedItem != null &&
+                      effectiveItems.contains(selectedItem))
                   ? selectedItem
                   : null,
               hint: Text(
                 "Pilih $label".replaceAll(" *", ""),
-                style: TextStyle(color: _textGray.withValues(alpha: 0.6), fontSize: 14),
+                style: TextStyle(
+                  color: _textGray.withValues(alpha: 0.6),
+                  fontSize: 14,
+                ),
               ),
               icon: Icon(Icons.keyboard_arrow_down_rounded, color: _textGray),
               items: effectiveItems.map((String item) {
@@ -698,7 +725,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 decoration: BoxDecoration(
                   color: _primaryBlue.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _primaryBlue.withValues(alpha: 0.2)),
+                  border: Border.all(
+                    color: _primaryBlue.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Text(
                   "Usia: $age Tahun",
@@ -753,10 +782,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   dateStr,
                   style: TextStyle(
                     fontSize: 14,
-                    color: _selectedBirthDate != null ? _textDark : _textGray.withValues(alpha: 0.6),
+                    color: _selectedBirthDate != null
+                        ? _textDark
+                        : _textGray.withValues(alpha: 0.6),
                   ),
                 ),
-                Icon(Icons.calendar_month_rounded, color: _isDark ? Colors.blue.shade300 : _primaryBlue, size: 20),
+                Icon(
+                  Icons.calendar_month_rounded,
+                  color: _isDark ? Colors.blue.shade300 : _primaryBlue,
+                  size: 20,
+                ),
               ],
             ),
           ),

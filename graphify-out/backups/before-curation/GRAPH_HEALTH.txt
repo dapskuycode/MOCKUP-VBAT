@@ -1,0 +1,39 @@
+[graphify] MultiDiGraph edge-collapse diagnostic
+input: <in-memory>
+input_stage: provided JSON (normal graph.json is post-build)
+effective_directed: <direct-call>
+nodes: 2102
+unverified_code_nodes: 0
+raw_edges: 2867
+valid_candidate_edges: 2822
+missing_endpoint_edges: 0
+dangling_endpoint_edges: 45
+external_reference_edges: 0
+self_loop_edges: 0
+exact_duplicate_edges: 0
+directed_unique_endpoint_pairs: 2819
+directed_same_endpoint_collapsed_edges: 3
+undirected_unique_endpoint_pairs: 2816
+undirected_same_endpoint_collapsed_edges: 6
+same_endpoint_group_count: 3
+relation_variant_groups: 1
+source_file_variant_groups: 0
+source_location_variant_groups: 2
+context_variant_groups: 2
+post_build_graph_type: Graph
+post_build_edges: 2847
+producer_suppression_sites: 12
+producer_suppression_examples:
+  - L1886 seen_ids arity=unknown
+  - L2581 seen_ids arity=unknown
+  - L2583 seen_doc_refs arity=unknown
+  - L3250 seen_ids arity=unknown
+  - L3397 seen_ids arity=unknown
+  - L4811 seen_keys arity=unknown
+  - L4997 seen_keys arity=unknown
+  - L8958 seen_ids arity=unknown
+examples:
+  - lib_features_belajar_presentation_pages_course_detail_page -> color edges=2 relations=['references'] locations=['L29', 'L322'] contexts=['type_lookup', 'variable_type']
+  - lib_features_belajar_presentation_pages_quiz_page -> lib_features_belajar_presentation_pages_quiz_page_questiontype edges=2 relations=['defines', 'references'] locations=['L10', 'L6'] contexts=['', 'variable_type']
+  - lib_features_shop_presentation_pages_product_detail_page -> color edges=2 relations=['references'] locations=['L20', 'L272'] contexts=['type_lookup', 'variable_type']
+note: normal graph.json is post-build; raw producer loss must be measured earlier.

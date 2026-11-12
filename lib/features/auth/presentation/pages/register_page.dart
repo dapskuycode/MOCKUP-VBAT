@@ -488,7 +488,15 @@ class _RegisterPageState extends State<RegisterPage> {
       width: double.infinity,
       height: 52,
       child: OutlinedButton(
-        onPressed: () {},
+        onPressed: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Pendaftaran SSO belum tersedia. Gunakan email dan kata sandi.',
+              ),
+            ),
+          );
+        },
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white,
           side: BorderSide(color: Colors.grey.shade300),

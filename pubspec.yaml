@@ -48,8 +48,12 @@ dependencies:
   visibility_detector: ^0.4.0+2
   qr_flutter: ^4.1.0
   flutter_svg: ^2.3.0
+  flutter_secure_storage: ^11.2.0
+  crypto: ^3.0.7
+  pdfrx: ^2.4.8
 
 dev_dependencies:
+  pdfrx_engine: ^0.4.7
   flutter_test:
     sdk: flutter
 

@@ -23,9 +23,12 @@ class _PricelistPageState extends State<PricelistPage>
   bool get _isDark => ThemeManager.isDark(context);
   Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
   Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
+  Color get _textDark =>
+      _isDark ? ThemeManager.darkText : const Color(0xFF001944);
+  Color get _textGray =>
+      _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
+  Color get _borderColor =>
+      _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
 
   @override
   void initState() {
@@ -54,7 +57,8 @@ class _PricelistPageState extends State<PricelistPage>
   }
 
   void _simulatePayment(String package, String price) {
-    final orderId = "VBAT-ORD-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}";
+    final orderId =
+        "VBAT-ORD-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}";
 
     showModalBottomSheet(
       context: context,
@@ -76,7 +80,9 @@ class _PricelistPageState extends State<PricelistPage>
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: _isDark ? const Color(0xFF2D3748) : Colors.grey.shade300,
+                      color: _isDark
+                          ? const Color(0xFF2D3748)
+                          : Colors.grey.shade300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -90,7 +96,9 @@ class _PricelistPageState extends State<PricelistPage>
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1B4F9B).withValues(alpha: 0.1),
+                            color: const Color(
+                              0xFF1B4F9B,
+                            ).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(
@@ -120,7 +128,10 @@ class _PricelistPageState extends State<PricelistPage>
                       ],
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: _isDark
                             ? Colors.amber.shade900.withValues(alpha: 0.3)
@@ -132,7 +143,9 @@ class _PricelistPageState extends State<PricelistPage>
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: _isDark ? Colors.amber.shade300 : Colors.amber.shade900,
+                          color: _isDark
+                              ? Colors.amber.shade300
+                              : Colors.amber.shade900,
                         ),
                       ),
                     ),
@@ -142,7 +155,9 @@ class _PricelistPageState extends State<PricelistPage>
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA),
+                    color: _isDark
+                        ? ThemeManager.darkBg
+                        : const Color(0xFFF5F7FA),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: _borderColor),
                   ),
@@ -151,29 +166,54 @@ class _PricelistPageState extends State<PricelistPage>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text("No. Referensi", style: TextStyle(color: _textGray, fontSize: 13)),
-                          Text(orderId, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: _textDark)),
+                          Text(
+                            "No. Referensi",
+                            style: TextStyle(color: _textGray, fontSize: 13),
+                          ),
+                          Text(
+                            orderId,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: _textDark,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text("Paket Pembelajaran", style: TextStyle(color: _textGray, fontSize: 13)),
-                          Text(package, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: _textDark)),
+                          Text(
+                            "Paket Pembelajaran",
+                            style: TextStyle(color: _textGray, fontSize: 13),
+                          ),
+                          Text(
+                            package,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: _textDark,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text("Total Tagihan", style: TextStyle(color: _textGray, fontSize: 13)),
+                          Text(
+                            "Total Tagihan",
+                            style: TextStyle(color: _textGray, fontSize: 13),
+                          ),
                           Text(
                             price,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
-                              color: _isDark ? const Color(0xFF60A5FA) : const Color(0xFF1B4F9B),
+                              color: _isDark
+                                  ? const Color(0xFF60A5FA)
+                                  : const Color(0xFF1B4F9B),
                             ),
                           ),
                         ],
@@ -184,7 +224,11 @@ class _PricelistPageState extends State<PricelistPage>
                 const SizedBox(height: 20),
                 Text(
                   "Pilih Hasil Transaksi (Testing Sandbox):",
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGray),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: _textGray,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
@@ -197,7 +241,9 @@ class _PricelistPageState extends State<PricelistPage>
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF10B981),
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     child: const Row(
@@ -205,7 +251,10 @@ class _PricelistPageState extends State<PricelistPage>
                       children: [
                         Icon(Icons.check_circle_rounded, size: 18),
                         SizedBox(width: 8),
-                        Text("Bayar Sekarang (Konfirmasi Sukses)", style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text(
+                          "Periksa ketersediaan pembelian",
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ],
                     ),
                   ),
@@ -218,7 +267,9 @@ class _PricelistPageState extends State<PricelistPage>
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text("Transaksi berstatus Pending / Batal. Akses kelas tetap terkunci."),
+                          content: Text(
+                            "Transaksi berstatus Pending / Batal. Akses kelas tetap terkunci.",
+                          ),
                           backgroundColor: Colors.redAccent,
                           behavior: SnackBarBehavior.floating,
                         ),
@@ -227,10 +278,12 @@ class _PricelistPageState extends State<PricelistPage>
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.redAccent,
                       side: const BorderSide(color: Colors.redAccent),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                    child: const Text("Simulasi Pending / Batalkan"),
+                    child: const Text("Batalkan"),
                   ),
                 ),
               ],
@@ -245,25 +298,30 @@ class _PricelistPageState extends State<PricelistPage>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator(color: Colors.white)),
+      builder: (context) =>
+          const Center(child: CircularProgressIndicator(color: Colors.white)),
     );
 
     final pkg = package.toLowerCase();
     // Sinkronisasi aktivasi membership KTA dan hak akses ke Laravel backend
-    await SessionManager.activateMembershipOnBackend(pkg);
+    final activated = await SessionManager.activateMembershipOnBackend(pkg);
 
     if (!mounted) return;
     Navigator.pop(context); // close loader
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text("Pembayaran Berhasil! Hak akses $package dan KTA Digital telah aktif."),
+        content: Text(
+          activated
+              ? "Akses paket telah diperbarui dari server."
+              : "Pembelian belum tersedia. Aktivasi menunggu verifikasi transaksi server.",
+        ),
         backgroundColor: const Color(0xFF10B981),
         behavior: SnackBarBehavior.floating,
       ),
     );
 
-    context.pop(true);
+    if (activated) context.pop(true);
   }
 
   @override
@@ -311,7 +369,9 @@ class _PricelistPageState extends State<PricelistPage>
                         child: Icon(
                           Icons.rocket_launch_rounded,
                           size: 48,
-                          color: _isDark ? const Color(0xFF60A5FA) : _primaryBlue,
+                          color: _isDark
+                              ? const Color(0xFF60A5FA)
+                              : _primaryBlue,
                         ),
                       ),
                       const SizedBox(height: 24),
@@ -346,7 +406,7 @@ class _PricelistPageState extends State<PricelistPage>
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     _buildPricingCard(
-                       title: "Kelas Android",
+                      title: "Kelas Android",
                       subtitle: "Materi Android + Hardware Solution Android",
                       normalPrice: "Rp 1.500.000",
                       promoPrice: "Rp 800.000",
@@ -358,7 +418,8 @@ class _PricelistPageState extends State<PricelistPage>
                       ],
                       icon: Icons.android_rounded,
                       color: const Color(0xFF3DDC84), // Android Green
-                      onTap: () => _simulatePayment("Kelas Android", "Rp 800.000"),
+                      onTap: () =>
+                          _simulatePayment("Kelas Android", "Rp 800.000"),
                     ),
                     const SizedBox(height: 16),
                     _buildPricingCard(
@@ -373,8 +434,11 @@ class _PricelistPageState extends State<PricelistPage>
                         "Grup Diskusi iPhone",
                       ],
                       icon: Icons.apple_rounded,
-                      color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF555555), // Apple Gray
-                      onTap: () => _simulatePayment("Kelas iPhone", "Rp 2.000.000"),
+                      color: _isDark
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFF555555), // Apple Gray
+                      onTap: () =>
+                          _simulatePayment("Kelas iPhone", "Rp 2.000.000"),
                     ),
                     const SizedBox(height: 16),
                     _buildPricingCard(
@@ -391,7 +455,8 @@ class _PricelistPageState extends State<PricelistPage>
                       icon: Icons.workspace_premium_rounded,
                       color: _accentOrange,
                       isBestValue: true,
-                      onTap: () => _simulatePayment("Paket Bundling", "Rp 2.500.000"),
+                      onTap: () =>
+                          _simulatePayment("Paket Bundling", "Rp 2.500.000"),
                     ),
                     const SizedBox(height: 48),
                   ]),
@@ -415,7 +480,8 @@ class _PricelistPageState extends State<PricelistPage>
     required VoidCallback onTap,
     bool isBestValue = false,
   }) {
-    final bool isRequestedHighlight = widget.highlightPackage != null &&
+    final bool isRequestedHighlight =
+        widget.highlightPackage != null &&
         title.toLowerCase().contains(widget.highlightPackage!.toLowerCase());
     final bool effectiveHighlight = isBestValue || isRequestedHighlight;
 
@@ -469,10 +535,7 @@ class _PricelistPageState extends State<PricelistPage>
                           const SizedBox(height: 4),
                           Text(
                             subtitle,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: _textGray,
-                            ),
+                            style: TextStyle(fontSize: 12, color: _textGray),
                           ),
                         ],
                       ),
@@ -520,10 +583,7 @@ class _PricelistPageState extends State<PricelistPage>
                         Expanded(
                           child: Text(
                             feat,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: _textDark,
-                            ),
+                            style: TextStyle(fontSize: 13, color: _textDark),
                           ),
                         ),
                       ],

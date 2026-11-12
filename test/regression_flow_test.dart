@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/utils/bookmark_helper.dart';
 import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
@@ -10,14 +11,14 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() async {
+    FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
     await WishlistHelper.init();
     await BookmarkHelper.init();
     await OfflineMediaManager.init();
-    await PushNotificationService.initialize();
 
     // Reset default session
-    SessionManager.logout();
+    await SessionManager.logout();
   });
 
   group('Regression Test Suite 1: Entitlement & Access Matrix Gating', () {
@@ -28,30 +29,20 @@ void main() {
       expect(SessionManager.isHardwareSolutionUnlocked, isFalse);
     });
 
-    test('TC-ENT-02: Purchasing Android unlocks Android and preserves iPhone lock', () {
-      SessionManager.grantEntitlement('android');
-      expect(SessionManager.canAccessCourse('android'), isTrue);
-      expect(SessionManager.canAccessCourse('iphone'), isFalse);
-      expect(SessionManager.hasPermanentMembership, isTrue);
-    });
-
-    test('TC-ENT-03: Purchasing Bundling unlocks both Android & iPhone', () {
-      SessionManager.grantEntitlement('bundling');
-      expect(SessionManager.canAccessCourse('android'), isTrue);
-      expect(SessionManager.canAccessCourse('iphone'), isTrue);
-      expect(SessionManager.canAccessCourse('bundling'), isTrue);
-    });
-
-    test('TC-ENT-04: Hardware Solution unlocked strictly at 90% progress', () {
-      SessionManager.learningProgress.value = 0.89;
-      expect(SessionManager.isHardwareSolutionUnlocked, isFalse);
-
-      SessionManager.learningProgress.value = 0.90;
-      expect(SessionManager.isHardwareSolutionUnlocked, isTrue);
-
-      SessionManager.learningProgress.value = 1.0;
-      expect(SessionManager.isHardwareSolutionUnlocked, isTrue);
-    });
+    test(
+      'TC-ENT-02: Local flags cannot grant paid access or Hardware Solution',
+      () {
+        SessionManager.activeEntitlements.value = {
+          'bundling',
+          'android',
+          'iphone',
+        };
+        SessionManager.learningProgress.value = 1;
+        expect(SessionManager.canAccessCourse('android'), isFalse);
+        expect(SessionManager.canAccessCourse('iphone'), isFalse);
+        expect(SessionManager.isHardwareSolutionUnlocked, isFalse);
+      },
+    );
   });
 
   group('Regression Test Suite 2: Wishlist vs Bookmark Isolation', () {
@@ -60,7 +51,10 @@ void main() {
       final initialBookmarkCount = BookmarkHelper.items.length;
 
       // Check Wishlist
-      expect(WishlistHelper.isWishlisted('Test Sparepart Nonexistent'), isFalse);
+      expect(
+        WishlistHelper.isWishlisted('Test Sparepart Nonexistent'),
+        isFalse,
+      );
 
       // Check Bookmark
       expect(BookmarkHelper.isBookmarked('unique_test_module_99'), isFalse);
@@ -85,59 +79,58 @@ void main() {
       expect(OfflineMediaManager.canPlayOffline('mat-android-101'), isFalse);
     });
 
-    test('TC-SEC-02: Authorized download succeeds and revocation triggers on logout', () async {
-      // 1. Grant access
-      SessionManager.grantEntitlement('android');
-
-      // 2. Download offline lesson
+    test('TC-SEC-02: A stored source URL is not an offline download', () async {
+      SessionManager.activeEntitlements.value = {'android'};
       final result = await OfflineMediaManager.downloadLesson(
         materialId: 'mat-android-102',
-        title: 'Dasar Jalur Power IC',
+        title: 'Fixture',
         courseType: 'android',
-        videoUrl: 'https://vbat.id/secure/power.mp4',
+        videoUrl: 'https://youtu.be/dQw4w9WgXcQ',
         duration: '12:30',
       );
-
-      expect(result, isTrue);
-      expect(OfflineMediaManager.canPlayOffline('mat-android-102'), isTrue);
-
-      // Decrypted URL should match original
-      final decrypted = OfflineMediaManager.getDecryptedOfflineUrl('mat-android-102');
-      expect(decrypted, equals('https://vbat.id/secure/power.mp4'));
-
-      // 3. User logs out or subscription revoked
-      SessionManager.logout();
-      await OfflineMediaManager.auditOfflineEntitlements();
-
-      // 4. Offline playback must be blocked
+      expect(result, isFalse);
+      expect(OfflineMediaManager.isDownloaded('mat-android-102'), isFalse);
       expect(OfflineMediaManager.canPlayOffline('mat-android-102'), isFalse);
-      expect(OfflineMediaManager.getDecryptedOfflineUrl('mat-android-102'), isNull);
+      expect(
+        OfflineMediaManager.getDecryptedOfflineUrl('mat-android-102'),
+        isNull,
+      );
     });
   });
 
   group('Regression Test Suite 4: Push Notification & Read Persistence', () {
-    test('TC-NOTIF-01: Marking notification as read updates unread counter', () async {
-      final notifs = PushNotificationService.notifications;
-      expect(notifs.isNotEmpty, isTrue);
+    test(
+      'TC-NOTIF-01: Marking notification as read updates unread counter',
+      () async {
+        PushNotificationService.handleIncomingMessage({
+          'id': 'read-fixture',
+          'title': 'Fixture',
+          'body': 'Test',
+        });
+        final notifs = PushNotificationService.notifications;
+        expect(notifs.isNotEmpty, isTrue);
 
-      final firstItem = notifs.first;
-      final initialUnread = PushNotificationService.unreadCount;
+        final firstItem = notifs.first;
+        final initialUnread = PushNotificationService.unreadCount;
 
-      await PushNotificationService.markAsRead(firstItem.id);
-      expect(firstItem.isRead, isTrue);
-      expect(PushNotificationService.unreadCount, lessThanOrEqualTo(initialUnread));
-    });
+        await PushNotificationService.markAsRead(firstItem.id);
+        expect(firstItem.isRead, isTrue);
+        expect(
+          PushNotificationService.unreadCount,
+          lessThanOrEqualTo(initialUnread),
+        );
+      },
+    );
 
-    test('TC-NOTIF-02: Hardware Solution unlock notification generates at 90%', () {
-      SessionManager.learningProgress.value = 0.95;
+    test('TC-NOTIF-02: Local progress cannot manufacture an HS unlock', () {
+      SessionManager.learningProgress.value = 1;
       PushNotificationService.syncHardwareUnlockNotification();
-
-      final notifs = PushNotificationService.notifications;
-      final hasUnlockNotif = notifs.any((n) => n.id == 'hw-solution-unlocked');
-      expect(hasUnlockNotif, isTrue);
-
-      final unlockNotif = notifs.firstWhere((n) => n.id == 'hw-solution-unlocked');
-      expect(unlockNotif.targetRoute, equals('/hardware-solution'));
+      expect(
+        PushNotificationService.notifications.any(
+          (n) => n.id == 'hw-solution-unlocked',
+        ),
+        isFalse,
+      );
     });
   });
 }

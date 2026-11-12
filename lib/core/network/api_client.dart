@@ -13,6 +13,8 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
+          options.headers.remove('Authorization');
+          options.headers['Accept'] = 'application/json';
           final token = SessionManager.currentToken;
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';

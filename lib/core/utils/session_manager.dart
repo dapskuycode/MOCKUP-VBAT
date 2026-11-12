@@ -1,12 +1,38 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:vbat_ponsel/core/utils/bookmark_helper.dart';
+import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
 import 'package:vbat_ponsel/core/config/app_config.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 
 class SessionManager {
   static final ValueNotifier<bool> isLoggedIn = ValueNotifier<bool>(false);
-  static final ValueNotifier<bool> isPremium = ValueNotifier<bool>(true);
+  static final ValueNotifier<bool> isPremium = ValueNotifier<bool>(false);
+  static const _secureStorage = FlutterSecureStorage();
+  static int _sessionVersion = 0;
+  static int get sessionVersion => _sessionVersion;
+  static Future<void> _storageWrites = Future.value();
+
+  static Future<void> _writeToken(String? token, int version) {
+    final operation = _storageWrites.then((_) async {
+      if (version != _sessionVersion) return;
+      if (token == null) {
+        await _secureStorage.delete(key: _tokenKey);
+      } else {
+        await _secureStorage.write(key: _tokenKey, value: token);
+      }
+    });
+    _storageWrites = operation.catchError((_) {});
+    return operation;
+  }
+
+  @visibleForTesting
+  static Dio Function(BaseOptions)? dioFactoryOverride;
+
+  static Dio _client(BaseOptions options) =>
+      dioFactoryOverride?.call(options) ?? Dio(options);
   static final ValueNotifier<int> currentTabIndex = ValueNotifier<int>(0);
 
   // Storage Keys for persistent auth
@@ -16,18 +42,36 @@ class SessionManager {
   static const String _userIdKey = 'vbat_user_id';
   static const String _userRoleKey = 'vbat_user_role';
 
+  static Future<void> _removeLegacyCredentials(SharedPreferences prefs) async {
+    for (final key in [
+      _tokenKey,
+      _userNameKey,
+      _userEmailKey,
+      _userIdKey,
+      _userRoleKey,
+      'cached_token',
+    ]) {
+      await prefs.remove(key);
+    }
+  }
+
   // In-memory active session tokens & details
   static String? currentToken;
-  static final ValueNotifier<String> userEmailNotifier = ValueNotifier<String>("");
+  static final ValueNotifier<String> userEmailNotifier = ValueNotifier<String>(
+    "",
+  );
   static String get userEmail => userEmailNotifier.value;
   static set userEmail(String? val) {
     userEmailNotifier.value = val ?? "";
   }
+
   static int? userId;
   static String? userRole;
 
   // Demographic & Profile state for admin analytics
-  static final ValueNotifier<String> userNameNotifier = ValueNotifier<String>("Andi Teknisi");
+  static final ValueNotifier<String> userNameNotifier = ValueNotifier<String>(
+    "Andi Teknisi",
+  );
   static String get userName => userNameNotifier.value;
   static set userName(String? val) {
     if (val != null && val.isNotEmpty) {
@@ -49,7 +93,8 @@ class SessionManager {
   static String? tiktok;
   static String? youtube;
 
-  static final ValueNotifier<bool> isProfileCompleteNotifier = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> isProfileCompleteNotifier =
+      ValueNotifier<bool>(false);
 
   static bool get isProfileComplete {
     final hasName = userName.trim().isNotEmpty;
@@ -98,96 +143,121 @@ class SessionManager {
       ValueNotifier<Set<String>>({'free_class'});
 
   // Progress belajar keseluruhan (0.0 s/d 1.0) untuk unlock Hardware Solution (90%)
-  static final ValueNotifier<double> learningProgress = ValueNotifier<double>(0.0);
+  static final ValueNotifier<double> learningProgress = ValueNotifier<double>(
+    0.0,
+  );
 
   // Membership & KTA state (Permanent upon purchasing Android/iPhone/Bundling)
   static final ValueNotifier<String> membershipNumberNotifier =
       ValueNotifier<String>('');
   static String get membershipNumber => membershipNumberNotifier.value;
-  static bool get hasPermanentMembership => activeEntitlements.value.any(
-      (e) => ['android', 'iphone', 'bundling'].contains(e.toLowerCase()));
+  static bool get hasPermanentMembership =>
+      isLoggedIn.value && membershipNumber.isNotEmpty;
 
   // Gamification: Streak & Badges
   static final ValueNotifier<int> streakDaysNotifier = ValueNotifier<int>(5);
   static final ValueNotifier<Set<String>> unlockedBadgeCodes =
-      ValueNotifier<Set<String>>({'first_login', 'lesson_complete', 'streak_7'});
+      ValueNotifier<Set<String>>({
+        'first_login',
+        'lesson_complete',
+        'streak_7',
+      });
 
   /// Inisialisasi sesi saat aplikasi startup (dari SharedPreferences / localStorage di Chrome)
   static Future<void> initSession() async {
+    _sessionVersion++;
+    final version = _sessionVersion;
+    _clearMemory();
     try {
       final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString(_tokenKey);
-      if (token != null && token.isNotEmpty) {
-        currentToken = token;
-        userEmail = prefs.getString(_userEmailKey);
-        final savedName = prefs.getString(_userNameKey);
-        if (savedName != null && savedName.isNotEmpty) {
-          userName = savedName;
-        }
-        userId = prefs.getInt(_userIdKey);
-        userRole = prefs.getString(_userRoleKey);
-        isLoggedIn.value = true;
-        debugPrint("[SessionManager] Sesi aktif ditemukan! User: $userName, Token tersimpan.");
-        await fetchProfileFromBackend();
-      } else {
-        isLoggedIn.value = false;
-        debugPrint("[SessionManager] Belum ada sesi login yang tersimpan.");
+      final legacyToken = prefs.getString(_tokenKey);
+      final token = await _secureStorage.read(key: _tokenKey) ?? legacyToken;
+      if (version != _sessionVersion) return;
+      if (token == null || token.isEmpty) {
+        await _removeLegacyCredentials(prefs);
+        return;
       }
-    } catch (e) {
-      debugPrint("[SessionManager] Error reading saved session: $e");
+      await _writeToken(token, version);
+      await _removeLegacyCredentials(prefs);
+      if (version != _sessionVersion) return;
+      currentToken = token;
+      await fetchProfileFromBackend();
+    } catch (_) {
+      if (version == _sessionVersion) _clearMemory();
     }
   }
 
-  /// Simpan sesi secara permanen ke SharedPreferences / Chrome localStorage
-  static Future<void> saveSession({
+  static Future<bool> saveSession({
     required String token,
     required String name,
     required String email,
     int? id,
     String? role,
   }) async {
+    _sessionVersion++;
+    final version = _sessionVersion;
+    _clearMemory();
     currentToken = token;
-    userEmail = email;
-    userId = id;
-    userRole = role;
-    userName = name;
-    isLoggedIn.value = true;
-
-    // Reset fields to ensure fresh load from backend
-    birthDate = null;
-    gender = null;
-    phone = null;
-    whatsapp = null;
-    address = null;
-    province = null;
-    city = null;
-    district = null;
-    village = null;
-    instagram = null;
-    facebook = null;
-    tiktok = null;
-    youtube = null;
-    checkAndNotifyProfileComplete();
-
     try {
+      await _writeToken(null, version);
+      if (version != _sessionVersion) return false;
+      if (token.trim().isEmpty || !await fetchProfileFromBackend()) {
+        return false;
+      }
+      if (version != _sessionVersion) return false;
+      await _writeToken(token, version);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_tokenKey, token);
-      await prefs.setString(_userNameKey, name);
-      await prefs.setString(_userEmailKey, email);
-      if (id != null) await prefs.setInt(_userIdKey, id);
-      if (role != null) await prefs.setString(_userRoleKey, role);
-      debugPrint("[SessionManager] Token dan profil berhasil disimpan ke storage.");
-      await WishlistHelper.loadForCurrentUser();
-      await fetchProfileFromBackend();
-    } catch (e) {
-      debugPrint("[SessionManager] Error saving session to storage: $e");
+      await prefs.remove(_tokenKey);
+      await prefs.remove('cached_token');
+      await prefs.remove(_userNameKey);
+      await prefs.remove(_userEmailKey);
+      await prefs.remove(_userIdKey);
+      await prefs.remove(_userRoleKey);
+      await BookmarkHelper.resetForSession();
+      await OfflineMediaManager.clearForSession();
+      return version == _sessionVersion && isLoggedIn.value;
+    } catch (_) {
+      if (version == _sessionVersion) {
+        _clearMemory();
+        await _writeToken(null, version);
+      }
+      return false;
     }
   }
 
+  static void _clearMemory() {
+    currentToken = null;
+    _verifiedAccess.clear();
+    _accessRequest++;
+    isLoggedIn.value = false;
+    isPremium.value = false;
+    userEmail = null;
+    userId = null;
+    userRole = null;
+    userNameNotifier.value = '';
+    activeEntitlements.value = {'free_class'};
+    membershipNumberNotifier.value = '';
+    learningProgress.value = 0;
+    streakDaysNotifier.value = 0;
+    unlockedBadgeCodes.value = {};
+    WishlistHelper.clear();
+    BookmarkHelper.clearMemory();
+    OfflineMediaManager.clearMemory();
+    birthDate = null;
+    gender = phone = whatsapp = address = province = city = district = village =
+        null;
+    instagram = facebook = tiktok = youtube = null;
+    checkAndNotifyProfileComplete();
+  }
+
   /// Login resmi menembak REST API Laravel (POST /api/v1/auth/login)
-  static Future<Map<String, dynamic>> loginWithApi(String email, String password) async {
+  static Future<Map<String, dynamic>> loginWithApi(
+    String email,
+    String password,
+  ) async {
+    final version = _sessionVersion;
     try {
-      final dio = Dio(
+      final dio = _client(
         BaseOptions(
           baseUrl: apiBaseUrl,
           connectTimeout: const Duration(seconds: 8),
@@ -199,10 +269,17 @@ class SessionManager {
         ),
       );
 
-      final response = await dio.post('/auth/login', data: {
-        'email': email.trim(),
-        'password': password,
-      });
+      final response = await dio.post(
+        '/auth/login',
+        data: {'email': email.trim(), 'password': password},
+      );
+
+      if (version != _sessionVersion) {
+        return {
+          'success': false,
+          'message': 'Permintaan masuk telah dibatalkan.',
+        };
+      }
 
       if (response.statusCode == 200 && response.data['success'] == true) {
         final data = response.data['data'];
@@ -212,7 +289,7 @@ class SessionManager {
         final int? id = user['id'];
         final String? role = user['role'];
 
-        await saveSession(
+        final saved = await saveSession(
           token: token,
           name: name,
           email: email,
@@ -221,7 +298,10 @@ class SessionManager {
         );
 
         return {
-          'success': true,
+          'success': saved,
+          'message': saved
+              ? null
+              : 'Sesi belum dapat diverifikasi. Coba masuk kembali.',
           'name': name,
           'token': token,
         };
@@ -244,15 +324,9 @@ class SessionManager {
               : errors.values.first.toString();
         }
       }
-      return {
-        'success': false,
-        'message': errorMsg,
-      };
+      return {'success': false, 'message': errorMsg};
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Terjadi kesalahan: $e',
-      };
+      return {'success': false, 'message': 'Terjadi kesalahan: $e'};
     }
   }
 
@@ -263,8 +337,9 @@ class SessionManager {
     required String password,
     required String passwordConfirmation,
   }) async {
+    final version = _sessionVersion;
     try {
-      final dio = Dio(
+      final dio = _client(
         BaseOptions(
           baseUrl: apiBaseUrl,
           connectTimeout: const Duration(seconds: 8),
@@ -276,12 +351,22 @@ class SessionManager {
         ),
       );
 
-      final response = await dio.post('/auth/register', data: {
-        'name': name.trim(),
-        'email': email.trim(),
-        'password': password,
-        'password_confirmation': passwordConfirmation,
-      });
+      final response = await dio.post(
+        '/auth/register',
+        data: {
+          'name': name.trim(),
+          'email': email.trim(),
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        },
+      );
+
+      if (version != _sessionVersion) {
+        return {
+          'success': false,
+          'message': 'Permintaan sesi telah dibatalkan.',
+        };
+      }
 
       if ((response.statusCode == 200 || response.statusCode == 201) &&
           response.data['success'] == true) {
@@ -292,7 +377,7 @@ class SessionManager {
         final int? id = user['id'];
         final String? role = user['role'];
 
-        await saveSession(
+        final saved = await saveSession(
           token: token,
           name: registeredName,
           email: email,
@@ -301,7 +386,10 @@ class SessionManager {
         );
 
         return {
-          'success': true,
+          'success': saved,
+          'message': saved
+              ? null
+              : 'Akun dibuat, tetapi sesi belum dapat diverifikasi. Silakan masuk kembali.',
           'name': registeredName,
           'token': token,
         };
@@ -324,149 +412,218 @@ class SessionManager {
               : errors.values.first.toString();
         }
       }
-      return {
-        'success': false,
-        'message': errorMsg,
-      };
+      return {'success': false, 'message': errorMsg};
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Terjadi kesalahan: $e',
-      };
+      return {'success': false, 'message': 'Terjadi kesalahan: $e'};
     }
   }
+
+  static final Map<String, DateTime> _verifiedAccess = {};
+  static int _accessRequest = 0;
 
   static bool canAccessCourse(String courseType) {
-    final type = courseType.toLowerCase().trim();
-    if (type == 'free_class' || type.contains('free')) return true;
-    final entitlements = activeEntitlements.value;
-    if (entitlements.contains('bundling')) return true;
-    if (type.contains('android') && entitlements.contains('android')) return true;
-    if (type.contains('iphone') && entitlements.contains('iphone')) return true;
-    return false;
+    if (courseType == 'free_class') return true;
+    final until = _verifiedAccess[courseType];
+    return isLoggedIn.value && until != null && DateTime.now().isBefore(until);
   }
 
-  static bool get isHardwareSolutionUnlocked => learningProgress.value >= 0.90;
+  static bool get isHardwareSolutionUnlocked =>
+      canAccessCourse('hardware_solution');
 
-  static void grantEntitlement(String type) {
-    final updated = Set<String>.from(activeEntitlements.value)..add(type.toLowerCase());
-    activeEntitlements.value = updated;
-    if (type != 'free_class') {
-      isPremium.value = true;
+  static Dio _authorizedClient(String token) => _client(
+    BaseOptions(
+      baseUrl: apiBaseUrl,
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 8),
+      followRedirects: false,
+      headers: {'Accept': 'application/json', 'Authorization': 'Bearer $token'},
+    ),
+  );
+
+  static Future<bool> refreshAccess() async {
+    final token = currentToken;
+    final version = _sessionVersion;
+    final request = ++_accessRequest;
+    if (token == null || !isLoggedIn.value) return false;
+    try {
+      final response = await _authorizedClient(
+        token,
+      ).get('/entitlements/access');
+      if (version != _sessionVersion ||
+          token != currentToken ||
+          request != _accessRequest) {
+        return false;
+      }
+      final data = response.data['data'] as Map;
+      final serverTime = DateTime.parse(data['server_time'] as String);
+      final access = data['access'] as Map;
+      final grants = <String, DateTime>{};
+      final localNow = DateTime.now();
+      for (final type in ['android', 'iphone', 'hardware_solution']) {
+        final value = access[type];
+        if (value is! Map || value['has_access'] != true) continue;
+        var ttl = const Duration(minutes: 5);
+        if (value['expires_at'] != null) {
+          final remaining = DateTime.parse(
+            value['expires_at'] as String,
+          ).difference(serverTime);
+          if (remaining < ttl) ttl = remaining;
+        }
+        if (ttl > Duration.zero) grants[type] = localNow.add(ttl);
+      }
+      _verifiedAccess
+        ..clear()
+        ..addAll(grants);
+      activeEntitlements.value = {'free_class', ...grants.keys};
+      return true;
+    } catch (_) {
+      if (version == _sessionVersion &&
+          token == currentToken &&
+          request == _accessRequest) {
+        _verifiedAccess.clear();
+        activeEntitlements.value = {'free_class'};
+      }
+      return false;
     }
   }
 
-  static void login() {
-    isLoggedIn.value = true;
+  static Future<String?> authorizedVideoId(int materialId) async {
+    final token = currentToken;
+    final version = _sessionVersion;
+    if (token == null || !isLoggedIn.value || materialId <= 0) return null;
+    try {
+      final client = _authorizedClient(token);
+      final check = await client.post(
+        '/media/access-check',
+        data: {
+          'material_ids': [materialId],
+        },
+      );
+      if (version != _sessionVersion || token != currentToken) return null;
+      final result = check.data['results'][materialId.toString()];
+      if (result['access'] != true || result['media_url'] is! String) {
+        return null;
+      }
+      final url = Uri.parse(result['media_url'] as String);
+      final base = Uri.parse(apiBaseUrl);
+      if (url.origin != base.origin ||
+          url.path != '${base.path}/media/serve/video/$materialId' ||
+          !url.queryParameters.containsKey('signature')) {
+        return null;
+      }
+      final response = await client.getUri(url);
+      if (version != _sessionVersion || token != currentToken) return null;
+      final id = response.data['video_id'];
+      return id is String && RegExp(r'^[a-zA-Z0-9_-]{11}$').hasMatch(id)
+          ? id
+          : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Logout: hapus token dari SharedPreferences dan reset status login
-  static Future<void> logout() async {
-    // Panggil endpoint logout Laravel jika token ada
-    if (currentToken != null) {
+  static Future<void> logout({bool revoke = true}) async {
+    final token = currentToken;
+    _sessionVersion++;
+    final version = _sessionVersion;
+    _clearMemory();
+    final prefs = await SharedPreferences.getInstance();
+    await _writeToken(null, version);
+    for (final key in [
+      _tokenKey,
+      _userNameKey,
+      _userEmailKey,
+      _userIdKey,
+      _userRoleKey,
+      'cached_token',
+    ]) {
+      await prefs.remove(key);
+    }
+    await BookmarkHelper.resetForSession();
+    await OfflineMediaManager.clearForSession();
+    if (revoke && token != null) {
       try {
-        final dio = Dio(
+        await _client(
           BaseOptions(
             baseUrl: apiBaseUrl,
             connectTimeout: const Duration(seconds: 3),
+            receiveTimeout: const Duration(seconds: 3),
             headers: {
               'Accept': 'application/json',
-              'Authorization': 'Bearer $currentToken',
+              'Authorization': 'Bearer $token',
             },
           ),
-        );
-        await dio.post('/auth/logout');
-      } catch (_) {}
-    }
-
-    currentToken = null;
-    userEmail = null;
-    userId = null;
-    userRole = null;
-    isLoggedIn.value = false;
-    activeEntitlements.value = {'free_class'};
-    membershipNumberNotifier.value = '';
-    WishlistHelper.clear();
-    learningProgress.value = 0.0;
-    birthDate = null;
-    gender = null;
-    phone = null;
-    whatsapp = null;
-    address = null;
-    province = null;
-    city = null;
-    district = null;
-    village = null;
-    instagram = null;
-    facebook = null;
-    tiktok = null;
-    youtube = null;
-    checkAndNotifyProfileComplete();
-
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_tokenKey);
-      await prefs.remove(_userNameKey);
-      await prefs.remove(_userEmailKey);
-      await prefs.remove(_userIdKey);
-      await prefs.remove(_userRoleKey);
-      debugPrint("[SessionManager] Sesi dan token berhasil dihapus dari storage.");
-    } catch (e) {
-      debugPrint("[SessionManager] Error clearing storage: $e");
+        ).post('/auth/logout');
+      } catch (_) {
+        // Local logout remains effective when server revocation is unreachable.
+      }
     }
   }
 
-  /// Ambil data profil lengkap terkini dari backend (GET /api/v1/auth/me)
-  static Future<void> fetchProfileFromBackend() async {
-    if (currentToken == null) return;
+  static Future<bool> fetchProfileFromBackend() async {
+    final token = currentToken;
+    final version = _sessionVersion;
+    if (token == null || token.isEmpty) return false;
     try {
-      final dio = Dio(
+      final res = await _client(
         BaseOptions(
           baseUrl: apiBaseUrl,
           connectTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
           headers: {
             'Accept': 'application/json',
-            'Authorization': 'Bearer $currentToken',
+            'Authorization': 'Bearer $token',
           },
         ),
-      );
-
-      final res = await dio.get('/auth/me');
-      if (res.statusCode == 200 && res.data['success'] == true) {
-        final data = res.data['data'] as Map<String, dynamic>;
-        userName = data['name'] ?? userName;
-        userEmail = data['email'] ?? userEmail;
-        if (data['birth_date'] != null) {
-          birthDate = DateTime.tryParse(data['birth_date']);
-        }
-        gender = data['gender'];
-        phone = data['phone'];
-        whatsapp = data['whatsapp'];
-        address = data['address'];
-        province = data['province'];
-        city = data['city'];
-        district = data['district'];
-        village = data['village'];
-        instagram = data['instagram'];
-        facebook = data['facebook'];
-        tiktok = data['tiktok'];
-        youtube = data['youtube'];
-
-        // Sinkronisasi data KTA Membership dari database backend
-        if (data['membership'] != null && data['membership'].toString().isNotEmpty) {
-          membershipNumberNotifier.value = data['membership'].toString();
-          if (data['is_active_member'] == true) {
-            grantEntitlement('android');
-          }
-        } else {
-          membershipNumberNotifier.value = '';
-        }
-
-        checkAndNotifyProfileComplete();
-        debugPrint("[SessionManager] Profil berhasil dimuat dari database! Lengkap: $isProfileComplete");
+      ).get('/auth/me');
+      if (version != _sessionVersion || currentToken != token) return false;
+      if (res.statusCode != 200 ||
+          res.data is! Map ||
+          res.data['success'] != true) {
+        _clearMemory();
+        return false;
       }
-    } catch (e) {
-      debugPrint("[SessionManager] Gagal mengambil profil dari server: $e");
+      final data = Map<String, dynamic>.from(res.data['data'] as Map);
+      if (data['id'] is! int || data['email'] is! String) {
+        _clearMemory();
+        return false;
+      }
+      userId = data['id'] as int;
+      userRole = data['role'] as String?;
+      userName = data['name'] as String?;
+      userEmail = data['email'] as String;
+      birthDate = DateTime.tryParse(data['birth_date']?.toString() ?? '');
+      gender = data['gender'] as String?;
+      phone = data['phone'] as String?;
+      whatsapp = data['whatsapp'] as String?;
+      address = data['address'] as String?;
+      province = data['province'] as String?;
+      city = data['city'] as String?;
+      district = data['district'] as String?;
+      village = data['village'] as String?;
+      instagram = data['instagram'] as String?;
+      facebook = data['facebook'] as String?;
+      tiktok = data['tiktok'] as String?;
+      youtube = data['youtube'] as String?;
+      membershipNumberNotifier.value = data['membership']?.toString() ?? '';
+      // Membership identity does not imply a purchased Android entitlement.
+      isLoggedIn.value = true;
+      checkAndNotifyProfileComplete();
+      await refreshAccess();
+      return version == _sessionVersion && currentToken == token;
+    } on DioException catch (e) {
+      if (version != _sessionVersion || currentToken != token) return false;
+      _clearMemory();
+      if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_tokenKey);
+        await _writeToken(null, version);
+      }
+      return false;
+    } catch (_) {
+      if (version == _sessionVersion && currentToken == token) _clearMemory();
+      return false;
     }
   }
 
@@ -488,7 +645,7 @@ class SessionManager {
     String? youtube,
   }) async {
     try {
-      final dio = Dio(
+      final dio = _client(
         BaseOptions(
           baseUrl: apiBaseUrl,
           connectTimeout: const Duration(seconds: 8),
@@ -507,7 +664,6 @@ class SessionManager {
 
       final Map<String, dynamic> payload = {
         'name': name ?? userName,
-        if (userEmail.isNotEmpty) 'email': userEmail,
         'birth_date': dateStr,
         'gender': gender,
         'phone': phone,
@@ -522,81 +678,17 @@ class SessionManager {
         'tiktok': tiktok,
         'youtube': youtube,
       };
-      if (userId != null) {
-        payload['user_id'] = userId;
-      }
 
       final res = await dio.post('/user/demographics', data: payload);
-      checkAndNotifyProfileComplete();
-      debugPrint("[SessionManager] Profil berhasil disinkronkan ke backend: ${res.data}");
-      return true;
+      if (res.data is! Map || res.data['status'] != 'success') return false;
+      return await fetchProfileFromBackend();
     } catch (e) {
       debugPrint("[SessionManager] Profile sync notice: $e");
       return false;
     }
   }
 
-  /// Aktivasi Membership KTA ke Database Backend Laravel (POST /api/v1/membership/activate)
-  static Future<bool> activateMembershipOnBackend(String package) async {
-    try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: apiBaseUrl,
-          connectTimeout: const Duration(seconds: 8),
-          receiveTimeout: const Duration(seconds: 8),
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            if (currentToken != null) 'Authorization': 'Bearer $currentToken',
-          },
-        ),
-      );
-
-      final payload = {
-        'package': package.toLowerCase(),
-        if (userEmail.isNotEmpty) 'email': userEmail,
-        if (userId != null) 'user_id': userId,
-      };
-
-      final res = await dio.post('/membership/activate', data: payload);
-      if (res.statusCode == 200 && res.data['success'] == true) {
-        final memberData = res.data['data'];
-        if (memberData != null && memberData['membership_number'] != null) {
-          membershipNumberNotifier.value = memberData['membership_number'].toString();
-        }
-        final pkg = package.toLowerCase();
-        if (pkg.contains('bundling')) {
-          grantEntitlement('bundling');
-          grantEntitlement('android');
-          grantEntitlement('iphone');
-        } else if (pkg.contains('android')) {
-          grantEntitlement('android');
-        } else if (pkg.contains('iphone')) {
-          grantEntitlement('iphone');
-        } else {
-          grantEntitlement(pkg);
-        }
-        debugPrint("[SessionManager] Membership KTA berhasil diaktifkan di server backend: ${memberData?['membership_number']}");
-        return true;
-      }
-    } catch (e) {
-      debugPrint("[SessionManager] Error activating membership on backend: $e");
-    }
-
-    // Fallback lokal jika offline
-    final pkg = package.toLowerCase();
-    if (pkg.contains('bundling')) {
-      grantEntitlement('bundling');
-      grantEntitlement('android');
-      grantEntitlement('iphone');
-    } else if (pkg.contains('android')) {
-      grantEntitlement('android');
-    } else if (pkg.contains('iphone')) {
-      grantEntitlement('iphone');
-    } else {
-      grantEntitlement(pkg);
-    }
-    return false;
-  }
+  // Checkout remains unavailable until the server verifies payment transactions.
+  static Future<bool> activateMembershipOnBackend(String package) async =>
+      false;
 }
-

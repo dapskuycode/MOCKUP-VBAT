@@ -110,25 +110,72 @@ class AppRouter {
         },
       ),
       GoRoute(
+        path: '/courses/:courseId',
+        builder: (context, state) => CourseSyllabusPage(
+          courseId:
+              (int.tryParse(state.pathParameters['courseId'] ?? '') ?? -1),
+        ),
+      ),
+      GoRoute(
+        path: '/courses/:courseId/modules/:moduleId',
+        builder: (context, state) => CourseSyllabusPage(
+          courseId:
+              (int.tryParse(state.pathParameters['courseId'] ?? '') ?? -1),
+          moduleId:
+              (int.tryParse(state.pathParameters['moduleId'] ?? '') ?? -1),
+        ),
+      ),
+      GoRoute(
+        path: '/courses/:courseId/modules/:moduleId/materials/:materialId',
+        builder: (context, state) => CourseSyllabusPage(
+          courseId:
+              (int.tryParse(state.pathParameters['courseId'] ?? '') ?? -1),
+          moduleId:
+              (int.tryParse(state.pathParameters['moduleId'] ?? '') ?? -1),
+          materialId:
+              (int.tryParse(state.pathParameters['materialId'] ?? '') ?? -1),
+        ),
+      ),
+      GoRoute(
+        path: '/courses/:courseId/modules/:moduleId/quizzes/:quizId',
+        builder: (context, state) => CourseSyllabusPage(
+          courseId: int.tryParse(state.pathParameters['courseId'] ?? '') ?? -1,
+          moduleId: int.tryParse(state.pathParameters['moduleId'] ?? '') ?? -1,
+          quizId: int.tryParse(state.pathParameters['quizId'] ?? '') ?? -1,
+        ),
+      ),
+      GoRoute(
         path: '/course-syllabus',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          return CourseSyllabusPage(category: extra?['category'] ?? 'Course');
+          final extra = state.extra is Map<String, dynamic>
+              ? state.extra as Map<String, dynamic>
+              : null;
+          return CourseSyllabusPage(
+            courseId: (extra?['courseId'] is int
+                ? extra!['courseId'] as int
+                : null),
+          );
         },
       ),
       GoRoute(
         path: '/hardware-solution',
-        builder: (context, state) => const HardwareSolutionPage(),
+        builder: (context, state) => HardwareSolutionPage(
+          courseId: int.tryParse(state.uri.queryParameters['courseId'] ?? ''),
+        ),
       ),
       GoRoute(
         path: '/course-detail',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = state.extra is Map<String, dynamic>
+              ? state.extra as Map<String, dynamic>
+              : null;
           return CourseDetailPage(
-            module: extra?['module'] ?? 'Modul',
-            category: extra?['category'] ?? 'Category',
-            lessonId: extra?['lessonId'] as int?,
-            courseId: extra?['courseId'] as int?,
+            lessonId: (extra?['lessonId'] is int
+                ? extra!['lessonId'] as int
+                : null),
+            courseId: (extra?['courseId'] is int
+                ? extra!['courseId'] as int
+                : null),
           );
         },
       ),
@@ -137,9 +184,7 @@ class AppRouter {
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>?;
           final title =
-              extra?['title'] ??
-              extra?['name'] ??
-              "Mastering iPhone 13 Screen Repair";
+              extra?['title'] ?? extra?['name'] ?? "Video pembelajaran";
           final playlist =
               extra?['playlist'] as List<Map<String, dynamic>>? ?? const [];
           final currentIndex = extra?['currentIndex'] as int? ?? 0;
@@ -233,16 +278,8 @@ class AppRouter {
         builder: (context, state) => const SubscriptionPage(),
       ),
       GoRoute(
-        path: '/learning-dashboard',
-        builder: (context, state) => const LearningDashboardPage(),
-      ),
-      GoRoute(
         path: '/learning-history',
         builder: (context, state) => const LearningHistoryPage(),
-      ),
-      GoRoute(
-        path: '/certificate',
-        builder: (context, state) => const CertificatePage(),
       ),
       GoRoute(
         path: '/transaction-history',

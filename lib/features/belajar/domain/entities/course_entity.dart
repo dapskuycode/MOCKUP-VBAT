@@ -1,32 +1,109 @@
 import 'package:equatable/equatable.dart';
 
+class CourseAccess extends Equatable {
+  final bool hasAccess;
+  final String state;
+  final String reason;
+  final DateTime? expiresAt;
+  const CourseAccess(this.hasAccess, this.state, this.reason, this.expiresAt);
+  @override
+  List<Object?> get props => [hasAccess, state, reason, expiresAt];
+}
+
 class CourseEntity extends Equatable {
-  final String id;
+  final int id;
   final String title;
   final String description;
-  final String imageUrl;
+  final String type;
+  final String? imageUrl;
   final int totalModules;
-  final String duration;
-  final double rating;
-
+  final int totalMaterials;
+  final int revision;
+  final CourseAccess access;
+  final bool progressAvailable;
+  final double? progressPercent;
   const CourseEntity({
     required this.id,
     required this.title,
     required this.description,
+    required this.type,
     required this.imageUrl,
     required this.totalModules,
-    required this.duration,
-    required this.rating,
+    required this.totalMaterials,
+    required this.revision,
+    required this.access,
+    required this.progressAvailable,
+    required this.progressPercent,
   });
-
   @override
   List<Object?> get props => [
     id,
     title,
     description,
+    type,
     imageUrl,
     totalModules,
-    duration,
-    rating,
+    totalMaterials,
+    revision,
+    access,
+    progressAvailable,
+    progressPercent,
   ];
+}
+
+class CoursePage {
+  final List<CourseEntity> courses;
+  final String scope;
+  final int page;
+  final int lastPage;
+  const CoursePage(this.courses, this.scope, this.page, this.lastPage);
+}
+
+class CourseActivity {
+  final int id;
+  final int courseId;
+  final int moduleId;
+  final String kind;
+  final String title;
+  final String? materialType;
+  final bool canOpen;
+  final String reason;
+  final bool required;
+  final double? progressPercent;
+  final bool completed;
+  const CourseActivity({
+    required this.id,
+    required this.courseId,
+    required this.moduleId,
+    required this.kind,
+    required this.title,
+    required this.materialType,
+    required this.canOpen,
+    required this.reason,
+    required this.required,
+    this.progressPercent,
+    this.completed = false,
+  });
+}
+
+class CourseModule {
+  final int id;
+  final String title;
+  final String description;
+  final List<CourseActivity> activities;
+  final double? progressPercent;
+  const CourseModule(
+    this.id,
+    this.title,
+    this.description,
+    this.activities, {
+    this.progressPercent,
+  });
+}
+
+class CourseSyllabus {
+  final CourseEntity course;
+  final List<CourseModule> modules;
+  final CourseActivity? nextUnit;
+  const CourseSyllabus(this.course, this.modules, {this.nextUnit});
 }
