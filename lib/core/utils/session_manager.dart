@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:vbat_ponsel/core/utils/bookmark_helper.dart';
 import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
+import 'package:vbat_ponsel/core/utils/push_notification_service.dart';
 import 'package:vbat_ponsel/core/config/app_config.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 
@@ -243,6 +244,7 @@ class SessionManager {
     WishlistHelper.clear();
     BookmarkHelper.clearMemory();
     OfflineMediaManager.clearMemory();
+    PushNotificationService.clearMemory();
     birthDate = null;
     gender = phone = whatsapp = address = province = city = district = village =
         null;

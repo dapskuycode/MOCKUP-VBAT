@@ -329,10 +329,40 @@ class _NotificationPageState extends State<NotificationPage> {
         await PushNotificationService.markAsRead(item.id);
         if (mounted) setState(() {});
 
+        // Guard deep-link LMS dengan verifikasi server (LMS-28 / D14)
+        if (item.isLmsNotification) {
+          final resolution = await PushNotificationService.resolveLmsDeepLink(
+            item,
+          );
+          if (!mounted) return;
+          if (!resolution.allowed) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(resolution.message),
+                backgroundColor: Colors.red.shade700,
+              ),
+            );
+            return;
+          }
+          final route = resolution.route ?? targetRoute;
+          if (route != null && route.isNotEmpty) {
+            if (GoRouter.maybeOf(context) != null) {
+              context.push(route);
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Membuka halaman: $route')),
+              );
+            }
+          }
+          return;
+        }
+
         // Deep Link ke Route aplikasi (misal: /hardware-solution)
         if (targetRoute != null && targetRoute.isNotEmpty) {
           if (mounted) {
-            context.push(targetRoute);
+            if (GoRouter.maybeOf(context) != null) {
+              context.push(targetRoute);
+            }
           }
           return;
         }

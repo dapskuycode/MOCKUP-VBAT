@@ -3,16 +3,50 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+
+class LmsDeepLinkResolution {
+  final bool allowed;
+  final String? errorCode;
+  final String message;
+  final String? targetType;
+  final int? courseId;
+  final int? targetId;
+  final String? route;
+
+  const LmsDeepLinkResolution({
+    required this.allowed,
+    this.errorCode,
+    required this.message,
+    this.targetType,
+    this.courseId,
+    this.targetId,
+    this.route,
+  });
+}
 
 /// Item Notifikasi aplikasi (Promo sponsor, transaksi, forum, pengingat belajar, sistem)
 class PushNotificationItem {
+  static const Set<String> lmsEventTypes = {
+    'quiz_grade_published',
+    'quiz_grade_revised',
+    'assignment_grade_published',
+    'assignment_grade_revised',
+    'assignment_returned',
+    'assignment_deadline_reminder',
+  };
+
   final String id;
   final String title;
   final String body;
   final String? sponsorName;
   final String? targetUrl;
   final String? targetRoute;
+  final String? deepLink;
+  final String? eventType;
+  final int? courseId;
+  final int? targetId;
   final String? imageUrl;
   final String
   category; // 'promo', 'transaksi', 'forum', 'pengingat_belajar', 'sistem'
@@ -26,11 +60,19 @@ class PushNotificationItem {
     this.sponsorName,
     this.targetUrl,
     this.targetRoute,
+    this.deepLink,
+    this.eventType,
+    this.courseId,
+    this.targetId,
     this.imageUrl,
     this.category = 'promo',
     DateTime? receivedAt,
     this.isRead = false,
   }) : receivedAt = receivedAt ?? DateTime.now();
+
+  bool get isLmsNotification =>
+      (deepLink != null && deepLink!.startsWith('vbat://lms/')) ||
+      (eventType != null && lmsEventTypes.contains(eventType));
 
   Map<String, dynamic> toMap() => {
     'id': id,
@@ -39,6 +81,10 @@ class PushNotificationItem {
     'sponsor_name': sponsorName,
     'target_url': targetUrl,
     'target_route': targetRoute,
+    'deep_link': deepLink,
+    'event_type': eventType,
+    'course_id': courseId,
+    'target_id': targetId,
     'image_url': imageUrl,
     'category': category,
     'received_at': receivedAt.toIso8601String(),
@@ -47,31 +93,62 @@ class PushNotificationItem {
 
   factory PushNotificationItem.fromPayload(Map<String, dynamic> data) {
     DateTime parsedTime = DateTime.now();
-    if (data['sent_at'] != null) {
+    final timeRaw = data['sent_at'] ?? data['created_at'];
+    if (timeRaw != null) {
       try {
-        parsedTime = DateTime.parse(data['sent_at']);
+        parsedTime = DateTime.parse(timeRaw.toString());
       } catch (_) {}
     }
+
+    final eventType =
+        (data['event_type'] ?? data['type'])?.toString().trim().toLowerCase();
+    final deepLink = data['deep_link']?.toString();
+    final isLms =
+        (eventType != null && lmsEventTypes.contains(eventType)) ||
+        (deepLink != null && deepLink.startsWith('vbat://lms/'));
+
+    String resolvedCategory =
+        (data['category'] ?? (isLms ? 'pengingat_belajar' : 'promo'))
+            .toString()
+            .toLowerCase();
+    if (isLms) {
+      resolvedCategory = 'pengingat_belajar';
+    }
+
+    final courseId = data['course_id'] is int
+        ? data['course_id'] as int
+        : int.tryParse(data['course_id']?.toString() ?? '');
+    final targetId = data['target_id'] is int
+        ? data['target_id'] as int
+        : int.tryParse(data['target_id']?.toString() ?? '');
+
     return PushNotificationItem(
       id:
           data['id']?.toString() ??
           DateTime.now().millisecondsSinceEpoch.toString(),
-      title: data['title'] ?? 'Promo Sponsor Baru',
+      title: data['title']?.toString() ?? 'Pemberitahuan VBAT',
       body:
-          data['body'] ??
-          data['message'] ??
-          'Cek penawaran spesial sekarang juga!',
-      sponsorName:
-          data['sponsor_name'] ?? data['sponsor'] ?? 'Sponsor VbatPonsel',
-      targetUrl:
-          data['target_url'] ??
-          data['deep_link'] ??
-          data['link'] ??
-          'https://shopee.co.id',
-      targetRoute: data['target_route'],
-      imageUrl: data['image_url'] ?? data['image'],
-      category: (data['category'] ?? 'promo').toString().toLowerCase(),
+          (data['body'] ??
+                  data['message'] ??
+                  'Buka aplikasi untuk melihat pembaruan.')
+              .toString(),
+      sponsorName: isLms
+          ? null
+          : (data['sponsor_name'] ?? data['sponsor'] ?? 'Sponsor VbatPonsel')
+                ?.toString(),
+      targetUrl: isLms
+          ? null
+          : (data['target_url'] ?? data['link'] ?? 'https://shopee.co.id')
+                ?.toString(),
+      targetRoute: data['target_route']?.toString() ?? (isLms ? deepLink : null),
+      deepLink: deepLink,
+      eventType: eventType,
+      courseId: courseId,
+      targetId: targetId,
+      imageUrl: (data['image_url'] ?? data['image'])?.toString(),
+      category: resolvedCategory,
       receivedAt: parsedTime,
+      isRead: data['is_read'] == true || data['read_at'] != null,
     );
   }
 }
@@ -79,6 +156,9 @@ class PushNotificationItem {
 class PushNotificationService {
   static const String _readStorageKey = 'read_notification_ids';
   static final Set<String> _readIds = {};
+
+  @visibleForTesting
+  static Dio? dioOverride;
 
   static final StreamController<PushNotificationItem>
   _notificationStreamController =
@@ -100,6 +180,31 @@ class PushNotificationService {
 
   static String fcmToken =
       'fcm_mock_token_${DateTime.now().millisecondsSinceEpoch}';
+
+  static Dio _client() {
+    if (dioOverride != null) return dioOverride!;
+    final token = SessionManager.currentToken;
+    final options = BaseOptions(
+      baseUrl: SessionManager.apiBaseUrl,
+      connectTimeout: const Duration(seconds: 4),
+      receiveTimeout: const Duration(seconds: 4),
+      headers: {
+        'Accept': 'application/json',
+        'X-Request-Id': ApiClient.nextRequestId(),
+        if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+      },
+    );
+    return Dio(options);
+  }
+
+  static void clearMemory() {
+    _history.removeWhere((n) => n.isLmsNotification || n.id == 'hw-solution-unlocked');
+  }
+
+  static void clearAllForTesting() {
+    _history.clear();
+    _readIds.clear();
+  }
 
   /// Inisialisasi service saat aplikasi dibuka (main.dart)
   static Future<void> initialize() async {
@@ -148,6 +253,7 @@ class PushNotificationService {
 
   /// Tandai notifikasi spesifik telah dibaca dan simpan secara persisten
   static Future<void> markAsRead(String id) async {
+    if (_history.isEmpty) return;
     final item = _history.firstWhere(
       (n) => n.id == id,
       orElse: () => _history.first,
@@ -178,37 +284,170 @@ class PushNotificationService {
     }
   }
 
+  /// Registrasi token push perangkat ke backend LMS (LMS-28)
+  static Future<bool> registerPushToken({
+    required String deviceId,
+    String? pushToken,
+    String platform = 'flutter',
+    String appVersion = '1.0.0',
+  }) async {
+    if (!SessionManager.isLoggedIn.value ||
+        SessionManager.currentToken == null) {
+      return false;
+    }
+    try {
+      final res = await _client().post(
+        '/lms/notifications/push-token',
+        data: {
+          'device_id': deviceId,
+          'push_token': pushToken ?? fcmToken,
+          'platform': platform,
+          'app_version': appVersion,
+        },
+      );
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Cabut token push perangkat saat logout atau dinonaktifkan (LMS-28)
+  static Future<bool> revokePushToken({required String deviceId}) async {
+    if (SessionManager.currentToken == null) return false;
+    try {
+      final res = await _client().post(
+        '/lms/notifications/push-token/revoke',
+        data: {'device_id': deviceId},
+      );
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Verifikasi deep-link LMS ke server sebelum membuka layar tujuan (LMS-28 / D14)
+  static Future<LmsDeepLinkResolution> resolveLmsDeepLink(
+    PushNotificationItem item,
+  ) async {
+    final link = item.deepLink ?? item.targetRoute ?? '';
+    if (!SessionManager.isLoggedIn.value ||
+        SessionManager.currentToken == null ||
+        SessionManager.currentToken!.isEmpty) {
+      return const LmsDeepLinkResolution(
+        allowed: false,
+        errorCode: 'unauthenticated',
+        message: 'Silakan masuk terlebih dahulu untuk membuka materi belajar.',
+      );
+    }
+
+    try {
+      final res = await _client().post(
+        '/lms/notifications/resolve-deep-link',
+        data: {'deep_link': link},
+      );
+      final data = Map<String, dynamic>.from(
+        (res.data is Map && res.data['data'] is Map)
+            ? res.data['data'] as Map
+            : (res.data as Map? ?? const {}),
+      );
+      final allowed = data['allowed'] == true;
+      final targetType = data['target_type']?.toString();
+      final courseId = data['course_id'] is int
+          ? data['course_id'] as int
+          : int.tryParse(data['course_id']?.toString() ?? '');
+      final targetId = data['target_id'] is int
+          ? data['target_id'] as int
+          : int.tryParse(data['target_id']?.toString() ?? '');
+
+      String? route = data['route']?.toString();
+      if (route == null && courseId != null) {
+        if (targetType == 'quiz_result' && targetId != null) {
+          route = '/belajar/courses/$courseId/quizzes/$targetId/result';
+        } else if (targetType == 'assignment_result' && targetId != null) {
+          route = '/belajar/courses/$courseId/assignments/$targetId/result';
+        } else if (targetType == 'assignment_detail' && targetId != null) {
+          route = '/belajar/courses/$courseId/assignments/$targetId';
+        }
+      }
+
+      return LmsDeepLinkResolution(
+        allowed: allowed,
+        message: 'Akses terverifikasi.',
+        targetType: targetType,
+        courseId: courseId,
+        targetId: targetId,
+        route: route,
+      );
+    } on DioException catch (e) {
+      final raw = e.response?.data;
+      final code = raw is Map
+          ? (raw['error_code']?.toString() ?? 'access_denied')
+          : 'access_denied';
+      final msg = raw is Map
+          ? (raw['message']?.toString() ??
+                'Anda tidak memiliki akses ke halaman LMS ini.')
+          : 'Anda tidak memiliki akses ke halaman LMS ini.';
+      return LmsDeepLinkResolution(
+        allowed: false,
+        errorCode: code,
+        message: msg,
+      );
+    } catch (_) {
+      return const LmsDeepLinkResolution(
+        allowed: false,
+        errorCode: 'network_error',
+        message: 'Tidak dapat memverifikasi akses LMS saat ini.',
+      );
+    }
+  }
+
   /// Sinkronisasi notifikasi langsung dari Backend Laravel API
   static Future<void> fetchNotificationsFromBackend() async {
-    try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: SessionManager.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
-      );
-      final res = await dio.get('/notifications');
-      if (res.data != null && res.data['data'] != null) {
-        final List list = res.data['data'];
-        final Set<String> existingIds = _history.map((e) => e.id).toSet();
-        for (final raw in list.reversed) {
-          final item = PushNotificationItem.fromPayload(
-            Map<String, dynamic>.from(raw),
-          );
-          if (_readIds.contains(item.id)) {
-            item.isRead = true;
-          }
-          if (!existingIds.contains(item.id)) {
-            _history.insert(0, item);
-            existingIds.add(item.id);
-          }
+    final dio = _client();
+
+    // 1. Jika pengguna sedang login, ambil inbox notifikasi autentikasi (/user/notifications)
+    if (SessionManager.isLoggedIn.value &&
+        SessionManager.currentToken != null &&
+        SessionManager.currentToken!.isNotEmpty) {
+      try {
+        final userRes = await dio.get('/user/notifications');
+        if (userRes.data != null && userRes.data['data'] is List) {
+          _mergeNotifications(userRes.data['data'] as List);
         }
+      } catch (e) {
+        debugPrint(
+          '[PushNotificationService] Notice: fetching user notifications: $e',
+        );
+      }
+    }
+
+    // 2. Ambil broadcast notifikasi umum (/notifications)
+    try {
+      final res = await dio.get('/notifications');
+      if (res.data != null && res.data['data'] is List) {
+        _mergeNotifications(res.data['data'] as List);
       }
     } catch (e) {
       debugPrint(
         '[PushNotificationService] Notice: fetching notifications: $e',
       );
+    }
+  }
+
+  static void _mergeNotifications(List list) {
+    final Set<String> existingIds = _history.map((e) => e.id).toSet();
+    for (final raw in list.reversed) {
+      if (raw is! Map) continue;
+      final item = PushNotificationItem.fromPayload(
+        Map<String, dynamic>.from(raw),
+      );
+      if (_readIds.contains(item.id)) {
+        item.isRead = true;
+      }
+      if (!existingIds.contains(item.id)) {
+        _history.insert(0, item);
+        existingIds.add(item.id);
+      }
     }
   }
 
@@ -272,15 +511,27 @@ class PushNotificationService {
         action: SnackBarAction(
           label: 'BUKA',
           textColor: Colors.amber,
-          onPressed: () => openNotificationTarget(item),
+          onPressed: () => openNotificationTarget(item, context: context),
         ),
       ),
     );
   }
 
   /// Melakukan deep-link / eksternal redirect saat user menekan notifikasi
-  static Future<void> openNotificationTarget(PushNotificationItem item) async {
+  static Future<LmsDeepLinkResolution?> openNotificationTarget(
+    PushNotificationItem item, {
+    BuildContext? context,
+  }) async {
     await markAsRead(item.id);
+    if (item.isLmsNotification) {
+      final resolution = await resolveLmsDeepLink(item);
+      if (context != null && context.mounted && !resolution.allowed) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(resolution.message)));
+      }
+      return resolution;
+    }
     if (item.targetUrl != null && item.targetUrl!.isNotEmpty) {
       try {
         final uri = Uri.parse(item.targetUrl!);
@@ -291,6 +542,7 @@ class PushNotificationService {
         debugPrint('[PushNotificationService] Failed to open URL: $e');
       }
     }
+    return null;
   }
 
   /// Dialog riwayat notifikasi untuk pengguna
@@ -397,7 +649,10 @@ class PushNotificationService {
                                   ),
                                   onTap: () async {
                                     Navigator.pop(ctx);
-                                    await openNotificationTarget(notif);
+                                    await openNotificationTarget(
+                                      notif,
+                                      context: context,
+                                    );
                                   },
                                 ),
                               );

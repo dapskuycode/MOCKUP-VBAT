@@ -71,6 +71,8 @@ class CourseActivity {
   final bool required;
   final double? progressPercent;
   final bool completed;
+  final bool pendingReview;
+  final bool returned;
   const CourseActivity({
     required this.id,
     required this.courseId,
@@ -83,6 +85,8 @@ class CourseActivity {
     required this.required,
     this.progressPercent,
     this.completed = false,
+    this.pendingReview = false,
+    this.returned = false,
   });
 }
 

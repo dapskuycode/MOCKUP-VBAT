@@ -7,6 +7,7 @@ import '../../domain/repositories/course_repository.dart';
 import '../bloc/course_cubit.dart';
 import '../bloc/course_state.dart';
 import '../widgets/course_widgets.dart';
+import 'assignment_page.dart';
 import 'video_player_page.dart';
 import 'quiz_page.dart';
 import 'ebook_page.dart';
@@ -16,6 +17,7 @@ class CourseSyllabusPage extends StatefulWidget {
   final int? moduleId;
   final int? materialId;
   final int? quizId;
+  final int? assignmentId;
   final CourseRepository? repository;
   const CourseSyllabusPage({
     super.key,
@@ -23,6 +25,7 @@ class CourseSyllabusPage extends StatefulWidget {
     this.moduleId,
     this.materialId,
     this.quizId,
+    this.assignmentId,
     this.repository,
   });
   @override
@@ -102,6 +105,30 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
               return QuizPage(
                 key: ValueKey('quiz:${matches.single.id}'),
                 quizId: matches.single.id,
+              );
+            }
+          } else if (widget.assignmentId != null) {
+            final matches = modules
+                .expand((m) => m.activities)
+                .where(
+                  (a) =>
+                      a.kind == 'assignment' && a.id == widget.assignmentId,
+                )
+                .toList();
+            if (widget.moduleId == null ||
+                widget.materialId != null ||
+                widget.quizId != null ||
+                matches.length != 1) {
+              body = const CourseNotice(
+                message: 'Tugas tidak tersedia dalam modul ini.',
+              );
+            } else if (!matches.single.canOpen) {
+              body = CourseNotice(message: _activityMessage(matches.single));
+            } else {
+              return AssignmentPage(
+                key: ValueKey('assignment:${matches.single.id}'),
+                assignmentId: matches.single.id,
+                courseId: data.course.id,
               );
             }
           } else if (widget.materialId != null) {
@@ -206,6 +233,8 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                               activity.canOpen
                                   ? (activity.kind == 'quiz'
                                         ? Icons.quiz_outlined
+                                        : activity.kind == 'assignment'
+                                        ? Icons.assignment_outlined
                                         : Icons.play_circle_outline)
                                   : Icons.lock_outline,
                             ),
@@ -232,10 +261,30 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
     );
   }
 
-  String _path(CourseActivity activity) =>
-      '/courses/${activity.courseId}/modules/${activity.moduleId}/${activity.kind == 'quiz' ? 'quizzes' : 'materials'}/${activity.id}';
+  String _path(CourseActivity activity) {
+    final segment = switch (activity.kind) {
+      'quiz' => 'quizzes',
+      'assignment' => 'assignments',
+      _ => 'materials',
+    };
+    return '/courses/${activity.courseId}/modules/${activity.moduleId}/$segment/${activity.id}';
+  }
 
   String _activityMessage(CourseActivity activity) {
+    if (activity.kind == 'assignment' && activity.canOpen) {
+      if (activity.completed) {
+        return 'Tugas lulus · lihat hasil penilaian';
+      }
+      if (activity.returned) {
+        return 'Tugas dikembalikan · perlu revisi dan kirim ulang';
+      }
+      if (activity.pendingReview) {
+        return 'Tugas terkirim · menunggu review instruktur';
+      }
+      return activity.required
+          ? 'Tugas praktik · wajib'
+          : 'Tugas praktik · opsional';
+    }
     if (activity.kind == 'quiz' && activity.canOpen) {
       return activity.completed
           ? 'Kuis lulus · lihat hasil'

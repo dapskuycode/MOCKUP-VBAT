@@ -145,6 +145,15 @@ class AppRouter {
         ),
       ),
       GoRoute(
+        path: '/courses/:courseId/modules/:moduleId/assignments/:assignmentId',
+        builder: (context, state) => CourseSyllabusPage(
+          courseId: int.tryParse(state.pathParameters['courseId'] ?? '') ?? -1,
+          moduleId: int.tryParse(state.pathParameters['moduleId'] ?? '') ?? -1,
+          assignmentId:
+              int.tryParse(state.pathParameters['assignmentId'] ?? '') ?? -1,
+        ),
+      ),
+      GoRoute(
         path: '/course-syllabus',
         builder: (context, state) {
           final extra = state.extra is Map<String, dynamic>

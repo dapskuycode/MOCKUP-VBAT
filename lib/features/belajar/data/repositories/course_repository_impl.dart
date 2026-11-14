@@ -101,7 +101,7 @@ class CourseRepositoryImpl implements CourseRepository {
           final a = _map(rawActivity);
           final kind = _string(a['kind']);
           final activityId = _int(a['id']);
-          if (!['material', 'quiz'].contains(kind) ||
+          if (!['material', 'quiz', 'assignment'].contains(kind) ||
               !keys.add('$kind:$activityId') ||
               _int(a['course_id']) != courseId ||
               _int(a['module_id']) != id ||
@@ -131,7 +131,8 @@ class CourseRepositoryImpl implements CourseRepository {
                   course.access.hasAccess &&
                   ((kind == 'material' &&
                           ['youtube_video', 'pdf_document'].contains(type)) ||
-                      kind == 'quiz'),
+                      kind == 'quiz' ||
+                      kind == 'assignment'),
               reason: _string(a['reason']),
               required: a['is_required'] == true,
               progressPercent:
@@ -140,6 +141,11 @@ class CourseRepositoryImpl implements CourseRepository {
                   : null,
               completed:
                   a['progress'] is Map && a['progress']['completed'] == true,
+              pendingReview:
+                  a['progress'] is Map &&
+                  a['progress']['pending_review'] == true,
+              returned:
+                  a['progress'] is Map && a['progress']['returned'] == true,
             ),
           );
         }
