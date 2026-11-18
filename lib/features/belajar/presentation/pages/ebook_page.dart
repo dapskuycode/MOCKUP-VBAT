@@ -1,3 +1,4 @@
+import '../../../../core/utils/offline_media_manager.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
@@ -39,6 +40,27 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
   ReadingController? _reader;
   Timer? _timer;
   int _initialPage = 1;
+  bool _downloading = false;
+  Future<void> _download() async {
+    setState(() => _downloading = true);
+    String message;
+    try {
+      await OfflineMediaManager.downloadLicensedPdf(
+        materialId: widget.materialId!,
+        title: widget.title ?? 'Bacaan PDF',
+      );
+      message = 'PDF tersimpan. Buka melalui Bacaan offline.';
+    } catch (_) {
+      message = 'Unduhan belum berhasil. Periksa akses, koneksi dan lisensi.';
+    }
+    if (mounted) {
+      setState(() => _downloading = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -108,10 +130,25 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
         final doc = reader.snapshot;
         final error = reader.failure;
         return Scaffold(
-          appBar: AppBar(title: Text(widget.title ?? 'Bacaan PDF')),
+          appBar: AppBar(
+            title: Text(widget.title ?? 'Bacaan PDF'),
+            actions: [
+              IconButton(
+                tooltip: 'Simpan offline',
+                onPressed: reader.snapshot == null || _downloading
+                    ? null
+                    : _download,
+                icon: const Icon(Icons.download_outlined),
+              ),
+            ],
+          ),
           body: SafeArea(
             child: Column(
               children: [
+                if (_downloading)
+                  const LinearProgressIndicator(
+                    semanticsLabel: 'Mengunduh PDF',
+                  ),
                 if (reader.busy)
                   const LinearProgressIndicator(
                     semanticsLabel: 'Menyinkronkan bacaan',

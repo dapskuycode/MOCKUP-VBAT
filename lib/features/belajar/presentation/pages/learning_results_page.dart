@@ -117,7 +117,16 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
       _ => 'Hasil belajar',
     };
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          IconButton(
+            tooltip: 'Bacaan offline',
+            onPressed: () => context.push('/offline-library'),
+            icon: const Icon(Icons.download_done_outlined),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _load,

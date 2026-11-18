@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+import 'firebase_push_bridge.dart';
+import 'offline_media_manager.dart';
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -100,8 +103,10 @@ class PushNotificationItem {
       } catch (_) {}
     }
 
-    final eventType =
-        (data['event_type'] ?? data['type'])?.toString().trim().toLowerCase();
+    final eventType = (data['event_type'] ?? data['type'])
+        ?.toString()
+        .trim()
+        .toLowerCase();
     final deepLink = data['deep_link']?.toString();
     final isLms =
         (eventType != null && lmsEventTypes.contains(eventType)) ||
@@ -140,7 +145,8 @@ class PushNotificationItem {
           ? null
           : (data['target_url'] ?? data['link'] ?? 'https://shopee.co.id')
                 ?.toString(),
-      targetRoute: data['target_route']?.toString() ?? (isLms ? deepLink : null),
+      targetRoute:
+          data['target_route']?.toString() ?? (isLms ? deepLink : null),
       deepLink: deepLink,
       eventType: eventType,
       courseId: courseId,
@@ -178,8 +184,19 @@ class PushNotificationService {
 
   static int get unreadCount => _history.where((n) => !n.isRead).length;
 
-  static String fcmToken =
-      'fcm_mock_token_${DateTime.now().millisecondsSinceEpoch}';
+  static String? fcmToken;
+  static bool get pushConfigured => FirebasePushBridge.ready;
+  static Future<bool> _registerRealToken(String token) async {
+    fcmToken = token;
+    return await registerPushToken(
+      deviceId: OfflineMediaManager.currentDeviceId,
+      pushToken: token,
+      platform: defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
+    );
+  }
+
+  static Future<bool> enablePush() =>
+      FirebasePushBridge.currentToken(_registerRealToken, askPermission: true);
 
   static Dio _client() {
     if (dioOverride != null) return dioOverride!;
@@ -197,8 +214,13 @@ class PushNotificationService {
     return Dio(options);
   }
 
+  static Future<void> removeDeviceToken() => FirebasePushBridge.removeToken();
+
   static void clearMemory() {
-    _history.removeWhere((n) => n.isLmsNotification || n.id == 'hw-solution-unlocked');
+    fcmToken = null;
+    _history.removeWhere(
+      (n) => n.isLmsNotification || n.id == 'hw-solution-unlocked',
+    );
   }
 
   static void clearAllForTesting() {
@@ -223,9 +245,12 @@ class PushNotificationService {
       debugPrint('[PushNotificationService] Error loading read state: $e');
     }
 
-    debugPrint(
-      '[PushNotificationService] FCM Receiver initialized. Token: $fcmToken',
+    await FirebasePushBridge.init(
+      _registerRealToken,
+      fetchNotificationsFromBackend,
     );
+    SessionManager.isLoggedIn.removeListener(_sessionPushChanged);
+    SessionManager.isLoggedIn.addListener(_sessionPushChanged);
     await fetchNotificationsFromBackend();
     syncHardwareUnlockNotification();
   }
@@ -248,6 +273,12 @@ class PushNotificationService {
         );
         _history.insert(0, item);
       }
+    }
+  }
+
+  static void _sessionPushChanged() {
+    if (SessionManager.isLoggedIn.value) {
+      FirebasePushBridge.currentToken(_registerRealToken);
     }
   }
 
@@ -288,10 +319,11 @@ class PushNotificationService {
   static Future<bool> registerPushToken({
     required String deviceId,
     String? pushToken,
-    String platform = 'flutter',
+    String platform = 'android',
     String appVersion = '1.0.0',
   }) async {
-    if (!SessionManager.isLoggedIn.value ||
+    if ((pushToken ?? fcmToken)?.isNotEmpty != true ||
+        !SessionManager.isLoggedIn.value ||
         SessionManager.currentToken == null) {
       return false;
     }

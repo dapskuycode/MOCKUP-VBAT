@@ -70,6 +70,10 @@ class _LearningPageState extends State<LearningPage> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
+                    ActionChip(
+                      label: const Text('Bacaan offline'),
+                      onPressed: () => context.push('/offline-library'),
+                    ),
                     ChoiceChip(
                       label: const Text('Kelas Saya'),
                       selected: _scope == 'mine',

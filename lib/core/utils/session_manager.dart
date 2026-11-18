@@ -527,6 +527,12 @@ class SessionManager {
   /// Logout: hapus token dari SharedPreferences dan reset status login
   static Future<void> logout({bool revoke = true}) async {
     final token = currentToken;
+    final tokenRemoval = PushNotificationService.removeDeviceToken();
+    final pushRevocation = token == null
+        ? null
+        : PushNotificationService.revokePushToken(
+            deviceId: OfflineMediaManager.currentDeviceId,
+          );
     _sessionVersion++;
     final version = _sessionVersion;
     _clearMemory();
@@ -544,6 +550,14 @@ class SessionManager {
     }
     await BookmarkHelper.resetForSession();
     await OfflineMediaManager.clearForSession();
+    try {
+      await tokenRemoval.timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    if (pushRevocation != null) {
+      try {
+        await pushRevocation.timeout(const Duration(seconds: 3));
+      } catch (_) {}
+    }
     if (revoke && token != null) {
       try {
         await _client(

@@ -109,13 +109,13 @@ void main() {
             return _jsonResponse({
               'status': 'success',
               'data': {
-                'license_id': 'lic-501-alpha',
+                'license_id': '00000000-0000-4000-8000-000000000501',
                 'user_id': 101,
                 'device_id': 'device-alpha',
                 'material_id': 501,
                 'course_id': 10,
-                'content_revision': 3,
-                'sha256': expectedSha,
+                'material_revision': 3,
+                'source_hash': expectedSha,
                 'size_bytes': pdfBytes.length,
                 'issued_at': serverNow.toIso8601String(),
                 'expires_at': serverNow
@@ -124,12 +124,12 @@ void main() {
                 'server_time': serverNow.toIso8601String(),
                 'status': 'active',
                 'download_url':
-                    'https://api.vbat.test/api/v1/lms/offline/licenses/lic-501-alpha/download',
+                    'https://api.vbat.test/api/v1/lms/offline/licenses/00000000-0000-4000-8000-000000000501/file',
               },
             });
           }
           if (options.path ==
-              '/lms/offline/licenses/lic-501-alpha/download') {
+              '/lms/offline/licenses/00000000-0000-4000-8000-000000000501/file') {
             return ResponseBody.fromBytes(
               pdfBytes,
               200,
@@ -147,7 +147,7 @@ void main() {
         final license = await OfflineMediaManager.downloadLicensedPdf(
           materialId: 501,
         );
-        expect(license.licenseId, 'lic-501-alpha');
+        expect(license.licenseId, '00000000-0000-4000-8000-000000000501');
         expect(license.contentRevision, 3);
         expect(license.localFilePath, isNotNull);
         expect(File(license.localFilePath!).existsSync(), isTrue);
@@ -197,8 +197,8 @@ void main() {
                 'user_id': 101,
                 'device_id': 'device-alpha',
                 'material_id': 503,
-                'content_revision': 1,
-                'sha256': expectedSha,
+                'material_revision': 1,
+                'source_hash': expectedSha,
                 'size_bytes': pdfBytes.length,
                 'issued_at': serverNow.toIso8601String(),
                 'expires_at': serverNow
@@ -244,13 +244,13 @@ void main() {
             return _jsonResponse({
               'status': 'success',
               'data': {
-                'license_id': 'lic-601',
+                'license_id': '00000000-0000-4000-8000-000000000601',
                 'user_id': 101,
                 'device_id': 'device-alpha',
                 'material_id': 601,
                 'course_id': 12,
-                'content_revision': 2,
-                'sha256': expectedSha,
+                'material_revision': 2,
+                'source_hash': expectedSha,
                 'size_bytes': pdfBytes.length,
                 'issued_at': serverNow.toIso8601String(),
                 'expires_at': serverNow
@@ -260,7 +260,8 @@ void main() {
               },
             });
           }
-          if (options.path == '/lms/offline/licenses/lic-601/download') {
+          if (options.path ==
+              '/lms/offline/licenses/00000000-0000-4000-8000-000000000601/file') {
             return ResponseBody.fromBytes(pdfBytes, 200);
           }
           if (options.path == '/lms/offline/sync' && options.method == 'POST') {
@@ -347,12 +348,12 @@ void main() {
             return _jsonResponse({
               'status': 'success',
               'data': {
-                'license_id': 'lic-701',
+                'license_id': '00000000-0000-4000-8000-000000000701',
                 'user_id': 101,
                 'device_id': 'device-alpha',
                 'material_id': 701,
-                'content_revision': 1,
-                'sha256': expectedSha,
+                'material_revision': 1,
+                'source_hash': expectedSha,
                 'size_bytes': pdfBytes.length,
                 'issued_at': serverNow.toIso8601String(),
                 'expires_at': serverNow
@@ -363,7 +364,8 @@ void main() {
               },
             });
           }
-          if (options.path == '/lms/offline/licenses/lic-701/download') {
+          if (options.path ==
+              '/lms/offline/licenses/00000000-0000-4000-8000-000000000701/file') {
             return ResponseBody.fromBytes(pdfBytes, 200);
           }
           return _jsonResponse({'status': 'success'});
@@ -563,4 +565,3 @@ void main() {
     );
   });
 }
-

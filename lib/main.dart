@@ -1,3 +1,4 @@
+import 'package:vbat_ponsel/core/utils/firebase_push_bridge.dart';
 import 'package:flutter/material.dart';
 import 'package:vbat_ponsel/core/config/app_config.dart';
 import 'package:vbat_ponsel/core/routes/app_router.dart';
@@ -22,6 +23,15 @@ void main() async {
   // supaya aplikasi tetap cepat terbuka saat server lambat atau tidak tersedia.
   SponsorTierStore.load();
   runApp(const MyApp());
+  void openInbox() {
+    if (FirebasePushBridge.inboxRequested.value) {
+      FirebasePushBridge.inboxRequested.value = false;
+      AppRouter.router.push('/notification');
+    }
+  }
+
+  FirebasePushBridge.inboxRequested.addListener(openInbox);
+  WidgetsBinding.instance.addPostFrameCallback((_) => openInbox());
 }
 
 class MyApp extends StatelessWidget {

@@ -52,6 +52,10 @@ dependencies:
   crypto: ^3.0.7
   pdfrx: ^2.4.8
   file_picker: ^13.3.3
+  firebase_core: ^4.0.0
+  firebase_messaging: ^16.0.0
+  path_provider: ^2.1.6
+  cryptography: ^2.9.0
 
 dev_dependencies:
   pdfrx_engine: ^0.4.7

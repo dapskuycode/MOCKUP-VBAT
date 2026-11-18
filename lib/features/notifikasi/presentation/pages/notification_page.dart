@@ -110,6 +110,28 @@ class _NotificationPageState extends State<NotificationPage> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Aktifkan notifikasi push',
+            icon: Icon(
+              Icons.notifications_active_outlined,
+              color: _isDark ? Colors.blue.shade300 : Colors.white,
+            ),
+            onPressed: () async {
+              final ok = await PushNotificationService.enablePush();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      ok
+                          ? 'Registrasi push diminta. Pengiriman perlu diuji pada perangkat.'
+                          : 'Push belum tersedia. Periksa konfigurasi Firebase, sesi dan izin notifikasi.',
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+
           if (unreadCount > 0)
             TextButton.icon(
               onPressed: () async {

@@ -1,3 +1,4 @@
+import 'package:vbat_ponsel/features/belajar/presentation/pages/offline_library_page.dart';
 import 'package:go_router/go_router.dart';
 
 // Pages Import
@@ -94,6 +95,10 @@ class AppRouter {
       GoRoute(
         path: '/reset-password',
         builder: (context, state) => const ResetPasswordPage(),
+      ),
+      GoRoute(
+        path: '/offline-library',
+        builder: (context, state) => const OfflineLibraryPage(),
       ),
       GoRoute(path: '/main', builder: (context, state) => const MainScaffold()),
       GoRoute(

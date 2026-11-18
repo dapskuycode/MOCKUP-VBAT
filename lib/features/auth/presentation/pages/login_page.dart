@@ -95,6 +95,11 @@ class _LoginPageState extends State<LoginPage> {
         centerTitle: true,
         actions: [
           IconButton(
+            tooltip: 'Bacaan offline',
+            onPressed: () => context.push('/offline-library'),
+            icon: const Icon(Icons.download_done_outlined),
+          ),
+          IconButton(
             icon: Icon(Icons.help_outline_rounded, color: _textDark),
             onPressed: () {},
           ),
