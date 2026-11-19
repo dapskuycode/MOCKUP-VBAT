@@ -19,6 +19,7 @@ class MainScaffold extends StatefulWidget {
 
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
+  bool _openingLogin = false;
   final Color _primaryBlue = const Color(0xFF1B4F9B);
 
   @override
@@ -26,12 +27,14 @@ class _MainScaffoldState extends State<MainScaffold> {
     super.initState();
     _currentIndex = SessionManager.currentTabIndex.value;
     SessionManager.currentTabIndex.addListener(_onTabChangedExternally);
+    SessionManager.isLoggedIn.addListener(_onSessionChanged);
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
   }
 
   @override
   void dispose() {
     SessionManager.currentTabIndex.removeListener(_onTabChangedExternally);
+    SessionManager.isLoggedIn.removeListener(_onSessionChanged);
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
     super.dispose();
   }
@@ -40,11 +43,33 @@ class _MainScaffoldState extends State<MainScaffold> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _openLogin() async {
+    if (_openingLogin || !mounted || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    _openingLogin = true;
+    try {
+      await context.push<void>('/login');
+    } finally {
+      _openingLogin = false;
+    }
+  }
+
+  void _onSessionChanged() {
+    if (!SessionManager.isLoggedIn.value && _currentIndex == 4) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !SessionManager.isLoggedIn.value && _currentIndex == 4) {
+          _openLogin();
+        }
+      });
+    }
+  }
+
   void _onTabChangedExternally() {
     if (mounted) {
       final target = SessionManager.currentTabIndex.value;
       if (target == 4 && !SessionManager.isLoggedIn.value) {
-        context.push('/login');
+        _openLogin();
         return;
       }
       setState(() {
@@ -63,11 +88,6 @@ class _MainScaffoldState extends State<MainScaffold> {
       valueListenable: SessionManager.isLoggedIn,
       builder: (context, isLoggedIn, child) {
         if (!isLoggedIn) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!SessionManager.isLoggedIn.value && mounted) {
-              context.push('/login');
-            }
-          });
           return const GuestProfilePage();
         }
         return const ProfilePage();
@@ -195,7 +215,7 @@ class _MainScaffoldState extends State<MainScaffold> {
               child: GestureDetector(
                 onTap: () {
                   if (!SessionManager.isLoggedIn.value) {
-                    context.push('/login');
+                    _openLogin();
                   } else {
                     SessionManager.currentTabIndex.value = 2;
                   }
@@ -231,7 +251,7 @@ class _MainScaffoldState extends State<MainScaffold> {
     return GestureDetector(
       onTap: () {
         if (!SessionManager.isLoggedIn.value) {
-          context.push('/login');
+          _openLogin();
         } else {
           SessionManager.currentTabIndex.value = 2;
         }
@@ -290,7 +310,7 @@ class _MainScaffoldState extends State<MainScaffold> {
       onTap: () {
         if ((index == 4 || index == 3) && !SessionManager.isLoggedIn.value) {
           // Tab Akun (4) dan Forum (3) berkaitan dengan identitas/anggota -> langsung ke /login
-          context.push('/login');
+          _openLogin();
         } else {
           SessionManager.currentTabIndex.value = index;
         }

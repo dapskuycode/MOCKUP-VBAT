@@ -14,14 +14,6 @@ class GuestProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!SessionManager.isLoggedIn.value) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!SessionManager.isLoggedIn.value && context.mounted) {
-          context.push('/login');
-        }
-      });
-    }
-
     final bool isDark = ThemeManager.isDark(context);
     final Color cardColor = isDark ? ThemeManager.darkCard : Colors.white;
     final Color textColor = isDark ? Colors.white : _textDark;

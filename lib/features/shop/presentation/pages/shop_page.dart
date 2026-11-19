@@ -1,3 +1,5 @@
+import 'package:vbat_ponsel/core/widgets/catalog_product_card.dart';
+import 'package:vbat_ponsel/features/shop/presentation/widgets/sponsor_shop_summary.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:dio/dio.dart';
@@ -27,14 +29,15 @@ class _ShopPageState extends State<ShopPage> {
   bool get _isDark => ThemeManager.isDark(context);
   Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
   Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
+  Color get _textDark =>
+      _isDark ? ThemeManager.darkText : const Color(0xFF001944);
+  Color get _textGray =>
+      _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
+  Color get _borderColor =>
+      _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
 
   // Active Discount Event from Web Database (Synced dynamically with Laravel Web)
-  Map<String, dynamic>? _activeEvent = {
-    "has_active": false,
-  };
+  Map<String, dynamic>? _activeEvent = {"has_active": false};
   List<Map<String, dynamic>> _activeEvents = [];
 
   final ScrollController _scrollController = ScrollController();
@@ -134,7 +137,6 @@ class _ShopPageState extends State<ShopPage> {
   late Timer _flashSaleTimer;
   Duration _flashSaleTime = const Duration(hours: 2, minutes: 48, seconds: 15);
 
-
   // Mapping kategori
   final Map<String, String> _categoryMap = {
     "Semua": "Semua",
@@ -146,7 +148,9 @@ class _ShopPageState extends State<ShopPage> {
   };
 
   List<Map<String, String>> get _availableFilteredProducts {
-    final sourceList = _catalogProducts.isNotEmpty ? _catalogProducts : _bestDeals;
+    final sourceList = _catalogProducts.isNotEmpty
+        ? _catalogProducts
+        : _bestDeals;
     final list = sourceList.map((p) {
       final origPrice = _formatRupiah(p['price'] ?? 0);
       final discPrice = _formatRupiah(p['discount_price'] ?? p['price'] ?? 0);
@@ -160,14 +164,26 @@ class _ShopPageState extends State<ShopPage> {
         "sold": (p['sold'] ?? '250+').toString(),
         "category": (p['category'] ?? 'Tools').toString(),
         "image": (p['image'] ?? 'assets/images/product_1.png').toString(),
-        "link": (p['shopee_url'] ?? p['link'] ?? 'https://shopee.co.id/brader_parts').toString(),
-        "partner": (p['sponsor'] != null && p['sponsor']['name'] != null ? p['sponsor']['name'] : (p['partner'] ?? 'Mitra VBAT')).toString(),
+        "link":
+            (p['shopee_url'] ??
+                    p['link'] ??
+                    'https://shopee.co.id/brader_parts')
+                .toString(),
+        "partner":
+            (p['sponsor'] != null && p['sponsor']['name'] != null
+                    ? p['sponsor']['name']
+                    : (p['partner'] ?? 'Mitra VBAT'))
+                .toString(),
       };
     }).toList();
 
     if (_selectedCategory == "Semua") return list;
     return list
-        .where((p) => (p["category"] ?? '').toLowerCase().contains(_selectedCategory.toLowerCase()))
+        .where(
+          (p) => (p["category"] ?? '').toLowerCase().contains(
+            _selectedCategory.toLowerCase(),
+          ),
+        )
         .toList();
   }
 
@@ -234,8 +250,12 @@ class _ShopPageState extends State<ShopPage> {
       );
       final res = await dio.get('/shop/events/active');
       if (res.data != null && res.data['has_active_event'] == true) {
-        final List rawEvents = res.data['events'] ?? (res.data['data'] != null ? [res.data['data']] : []);
-        final parsedEvents = rawEvents.map((e) => Map<String, dynamic>.from(e)).toList();
+        final List rawEvents =
+            res.data['events'] ??
+            (res.data['data'] != null ? [res.data['data']] : []);
+        final parsedEvents = rawEvents
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
         if (mounted) {
           setState(() {
             _activeEvents = parsedEvents;
@@ -265,7 +285,9 @@ class _ShopPageState extends State<ShopPage> {
         final List list = dealsRes.data['data'];
         if (list.isNotEmpty && mounted) {
           setState(() {
-            _bestDeals = list.map((item) => Map<String, dynamic>.from(item)).toList();
+            _bestDeals = list
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList();
           });
         }
       }
@@ -277,7 +299,9 @@ class _ShopPageState extends State<ShopPage> {
           final List list = prodsRes.data['data'];
           if (list.isNotEmpty && mounted) {
             setState(() {
-              _catalogProducts = list.map((item) => Map<String, dynamic>.from(item)).toList();
+              _catalogProducts = list
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList();
               _resetAndPopulateDisplayedProducts();
             });
           }
@@ -297,9 +321,17 @@ class _ShopPageState extends State<ShopPage> {
                 return {
                   "id": item['id'],
                   "title": item['title'] ?? '',
-                  "sponsor": item['sponsor_name'] ?? item['sponsor']?['name'] ?? 'Sponsor',
-                  "tier": (item['tier'] ?? item['sponsor']?['tier'] ?? 'PARTNER').toString().toUpperCase(),
-                  "image": item['media_path'] ?? 'assets/images/banner_braderparts.png',
+                  "sponsor":
+                      item['sponsor_name'] ??
+                      item['sponsor']?['name'] ??
+                      'Sponsor',
+                  "tier":
+                      (item['tier'] ?? item['sponsor']?['tier'] ?? 'PARTNER')
+                          .toString()
+                          .toUpperCase(),
+                  "image":
+                      item['media_path'] ??
+                      'assets/images/banner_braderparts.png',
                   "media_type": item['media_type'] ?? 'image',
                   "link": item['target_url'] ?? 'https://shopee.co.id',
                 };
@@ -319,7 +351,7 @@ class _ShopPageState extends State<ShopPage> {
         setState(() {
           _nextShopCursor = initialFeed.nextCursor;
           _hasMoreShopItems = initialFeed.hasMore;
-          
+
           final existingNames = _catalogProducts.map((p) => p['name']).toSet();
           for (final item in initialFeed.items) {
             if (!existingNames.contains(item['name'])) {
@@ -400,343 +432,360 @@ class _ShopPageState extends State<ShopPage> {
         color: _primaryBlue,
         child: CustomScrollView(
           controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
           slivers: [
-          // --- 1. Header ---
-          const HomeHeaderSliver(),
+            // --- 1. Header ---
+            const HomeHeaderSliver(),
 
-          // --- 1.1 Promo Event Ticker & Carousel (Disinkronkan langsung dari DB Web Event - EVENT-02) ---
-          if (_activeEvents.isNotEmpty)
+            // --- 1.1 Promo Event Ticker & Carousel (Disinkronkan langsung dari DB Web Event - EVENT-02) ---
+            if (_activeEvents.isNotEmpty)
+              SliverToBoxAdapter(
+                child: EventPromoCarousel(
+                  events: _activeEvents,
+                  margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                ),
+              ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+            // --- 2. Quick Filter Row ---
             SliverToBoxAdapter(
-              child: EventPromoCarousel(
-                events: _activeEvents,
-                margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SizedBox(
+                height: 56,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  physics: const BouncingScrollPhysics(),
+                  children: [
+                    _buildQuickFilter(
+                      Icons.build_rounded,
+                      _primaryBlue,
+                      "Semua Alat",
+                      "200+ produk",
+                      isActive: _selectedCategory == "Semua",
+                      onTap: () {
+                        _selectCategory("Semua");
+                        _scrollController.animateTo(
+                          400,
+                          duration: const Duration(milliseconds: 500),
+                          curve: Curves.easeInOut,
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _buildQuickFilter(
+                      Icons.workspace_premium_rounded,
+                      Colors.orange.shade800,
+                      "Best Deal",
+                      "Diskon terbaik",
+                      isHot: true,
+                      isActive: false,
+                      onTap: () {
+                        context.push('/best-deals');
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _buildQuickFilter(
+                      Icons.storefront_rounded,
+                      Colors.green,
+                      "Mitra Resmi",
+                      "Produk Terjamin",
+                      isActive: false,
+                      onTap: () {
+                        _scrollController.animateTo(
+                          250,
+                          duration: const Duration(milliseconds: 500),
+                          curve: Curves.easeInOut,
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
 
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-          // --- 2. Quick Filter Row ---
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 56,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  _buildQuickFilter(
-                    Icons.build_rounded,
-                    _primaryBlue,
-                    "Semua Alat",
-                    "200+ produk",
-                    isActive: _selectedCategory == "Semua",
-                    onTap: () {
-                      _selectCategory("Semua");
-                      _scrollController.animateTo(
-                        400,
-                        duration: const Duration(milliseconds: 500),
-                        curve: Curves.easeInOut,
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  _buildQuickFilter(
-                    Icons.workspace_premium_rounded,
-                    Colors.orange.shade800,
-                    "Best Deal",
-                    "Diskon terbaik",
-                    isHot: true,
-                    isActive: false,
-                    onTap: () {
-                      context.push('/best-deals');
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  _buildQuickFilter(
-                    Icons.storefront_rounded,
-                    Colors.green,
-                    "Mitra Resmi",
-                    "Produk Terjamin",
-                    isActive: false,
-                    onTap: () {
-                      _scrollController.animateTo(
-                        250,
-                        duration: const Duration(milliseconds: 500),
-                        curve: Curves.easeInOut,
-                      );
-                    },
-                  ),
-                ],
+            // --- 3. Kategori Icon Grid ---
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _buildCategoryIcon(
+                      Icons.phone_iphone_rounded,
+                      "LCD & Layar",
+                    ),
+                    _buildCategoryIcon(
+                      Icons.battery_charging_full_rounded,
+                      "Baterai",
+                    ),
+                    _buildCategoryIcon(
+                      Icons.electrical_services_rounded,
+                      "Konektor\nCharging",
+                    ),
+                    _buildCategoryIcon(Icons.handyman_rounded, "Tools & Alat"),
+                    _buildCategoryIcon(Icons.headphones_rounded, "Aksesoris"),
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // --- 3. Kategori Icon Grid ---
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildCategoryIcon(Icons.phone_iphone_rounded, "LCD & Layar"),
-                  _buildCategoryIcon(
-                    Icons.battery_charging_full_rounded,
-                    "Baterai",
-                  ),
-                  _buildCategoryIcon(
-                    Icons.electrical_services_rounded,
-                    "Konektor\nCharging",
-                  ),
-                  _buildCategoryIcon(Icons.handyman_rounded, "Tools & Alat"),
-                  _buildCategoryIcon(Icons.headphones_rounded, "Aksesoris"),
-                ],
-              ),
-            ),
-          ),
+            // --- 4. Brand & Partner Resmi (Urut Tingkat Tertinggi, Deskripsi & Semua Produk) ---
+            const SliverToBoxAdapter(child: _BrandPartnerShowcase()),
 
-          // --- 4. Brand & Partner Resmi (Urut Tingkat Tertinggi, Deskripsi & Semua Produk) ---
-          const SliverToBoxAdapter(
-            child: _BrandPartnerShowcase(),
-          ),
-
-          // --- 5. Flash Sale (Harmonisasi dengan Beranda) ---
-          SliverToBoxAdapter(
-            child: Container(
-              color: _cardColor,
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [_orangeSale, const Color(0xFFFF9800)],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: [
-                            BoxShadow(
-                              color: _orangeSale.withValues(alpha: 0.3),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: const [
-                            Icon(
-                              Icons.workspace_premium_rounded,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              "BEST DEAL",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_activeEvent != null && _activeEvent!['has_active'] == true) ...[
-                        const SizedBox(width: 12),
+            // --- 5. Flash Sale (Harmonisasi dengan Beranda) ---
+            SliverToBoxAdapter(
+              child: Container(
+                color: _cardColor,
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
+                            horizontal: 10,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.red.shade50,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: Colors.red.shade100),
-                          ),
-                          child: Text(
-                            _formatDuration(_flashSaleTime),
-                            style: TextStyle(
-                              color: Colors.red.shade700,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                              fontFamily: 'monospace',
+                            gradient: LinearGradient(
+                              colors: [_orangeSale, const Color(0xFFFF9800)],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
                             ),
-                          ),
-                        ),
-                      ],
-                      const Spacer(),
-                      InkWell(
-                        onTap: () {
-                          context.push('/best-deals');
-                        },
-                        borderRadius: BorderRadius.circular(6),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                "Lihat Semua",
-                                style: TextStyle(
-                                  color: _primaryBlue,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _orangeSale.withValues(alpha: 0.3),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
                               ),
+                            ],
+                          ),
+                          child: Row(
+                            children: const [
                               Icon(
-                                Icons.chevron_right_rounded,
-                                color: _primaryBlue,
+                                Icons.workspace_premium_rounded,
+                                color: Colors.white,
                                 size: 16,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                "BEST DEAL",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                  letterSpacing: 0.5,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    height: 170,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: _bestDeals.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
-                      itemBuilder: (context, idx) {
-                        final item = _bestDeals[idx];
-                        final origPrice = _formatRupiah(item['price'] ?? 0);
-                        final discPrice = _formatRupiah(item['discount_price'] ?? item['price'] ?? 0);
-                        final discPercent = "${item['discount_percentage'] ?? 15}%";
-                        return _buildFlashSaleCard(
-                          item['name'] ?? '',
-                          discPrice,
-                          origPrice,
-                          discPercent,
-                          item['image'] ?? 'assets/images/product_battery.png',
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // --- 6. Rekomendasi Header ---
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Row(
-                children: [
-                  Text(
-                    "Rekomendasi Untukmu",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: _textDark,
-                    ),
-                  ),
-                  if (_selectedCategory != "Semua") ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _primaryBlue.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _selectedCategory,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: _primaryBlue,
+                        if (_activeEvent != null &&
+                            _activeEvent!['has_active'] == true) ...[
+                          const SizedBox(width: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          GestureDetector(
-                            onTap: () => _selectCategory("Semua"),
-                            child: Icon(
-                              Icons.close_rounded,
-                              size: 14,
-                              color: _primaryBlue,
+                            decoration: BoxDecoration(
+                              color: Colors.red.shade50,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: Colors.red.shade100),
+                            ),
+                            child: Text(
+                              _formatDuration(_flashSaleTime),
+                              style: TextStyle(
+                                color: Colors.red.shade700,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                fontFamily: 'monospace',
+                              ),
                             ),
                           ),
                         ],
+                        const Spacer(),
+                        InkWell(
+                          onTap: () {
+                            context.push('/best-deals');
+                          },
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  "Lihat Semua",
+                                  style: TextStyle(
+                                    color: _primaryBlue,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: _primaryBlue,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 170,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: _bestDeals.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        itemBuilder: (context, idx) {
+                          final item = _bestDeals[idx];
+                          final origPrice = _formatRupiah(item['price'] ?? 0);
+                          final discPrice = _formatRupiah(
+                            item['discount_price'] ?? item['price'] ?? 0,
+                          );
+                          final discPercent =
+                              "${item['discount_percentage'] ?? 15}%";
+                          return _buildFlashSaleCard(
+                            item['name'] ?? '',
+                            discPrice,
+                            origPrice,
+                            discPercent,
+                            item['image'] ??
+                                'assets/images/product_battery.png',
+                          );
+                        },
                       ),
                     ),
                   ],
-                ],
+                ),
               ),
             ),
-          ),
 
-          // --- 7. Grid Rekomendasi with sponsor banners (Acak & Infinity Scroll) ---
-          ..._buildRecommendationSlivers(_displayedProducts),
-
-          // Empty state jika kategori terpilih belum memiliki produk
-          if (_displayedProducts.isEmpty && !_isLoadingMore)
+            // --- 6. Rekomendasi Header ---
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 40),
-                child: Center(
-                  child: Column(
-                    children: [
-                      Icon(Icons.inventory_2_outlined, size: 48, color: _textGray.withValues(alpha: 0.5)),
-                      const SizedBox(height: 12),
-                      Text(
-                        "Belum ada produk untuk kategori ini",
-                        style: TextStyle(color: _textGray, fontSize: 13, fontWeight: FontWeight.w600),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Row(
+                  children: [
+                    Text(
+                      "Rekomendasi Untukmu",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: _textDark,
+                      ),
+                    ),
+                    if (_selectedCategory != "Semua") ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _primaryBlue.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _selectedCategory,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: _primaryBlue,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            GestureDetector(
+                              onTap: () => _selectCategory("Semua"),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 14,
+                                color: _primaryBlue,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
+                  ],
+                ),
+              ),
+            ),
+
+            // --- 7. Grid Rekomendasi with sponsor banners (Acak & Infinity Scroll) ---
+            ..._buildRecommendationSlivers(_displayedProducts),
+
+            // Empty state jika kategori terpilih belum memiliki produk
+            if (_displayedProducts.isEmpty && !_isLoadingMore)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 40),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 48,
+                          color: _textGray.withValues(alpha: 0.5),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          "Belum ada produk untuk kategori ini",
+                          style: TextStyle(
+                            color: _textGray,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
 
-          // Skeleton loading placeholder (2 kolom, 4 card shimmer)
-          if (_isLoadingMore)
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 6,
-                  crossAxisSpacing: 6,
-                  childAspectRatio: 0.68,
-                ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => const _ShimmerProductCard(),
-                  childCount: 4,
+            // Skeleton loading placeholder (2 kolom, 4 card shimmer)
+            if (_isLoadingMore)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 6,
+                    crossAxisSpacing: 6,
+                    childAspectRatio: 0.68,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => const _ShimmerProductCard(),
+                    childCount: 4,
+                  ),
                 ),
               ),
-            ),
-          const SliverToBoxAdapter(child: SizedBox(height: 100)),
-        ],
-      ),
+            const SliverToBoxAdapter(child: SizedBox(height: 100)),
+          ],
+        ),
       ),
     );
   }
 
   // --- Build Recommendation Slivers with sparse sponsor banners ---
-  List<Widget> _buildRecommendationSlivers(
-    List<Map<String, String>> products,
-  ) {
+  List<Widget> _buildRecommendationSlivers(List<Map<String, String>> products) {
     List<Widget> slivers = [];
     int groupSize = 6;
     int groupIndex = 0;
@@ -745,23 +794,29 @@ class _ShopPageState extends State<ShopPage> {
 
     while (i < totalCount) {
       final int startIndex = i;
-      final int end = (startIndex + groupSize < totalCount) ? startIndex + groupSize : totalCount;
+      final int end = (startIndex + groupSize < totalCount)
+          ? startIndex + groupSize
+          : totalCount;
       final int count = end - startIndex;
 
       slivers.add(
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
           sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
               mainAxisSpacing: 6,
               crossAxisSpacing: 6,
-              childAspectRatio: 0.68,
+              mainAxisExtent: CatalogProductCard.extent(
+                context,
+                (MediaQuery.sizeOf(context).width - 14) / 2,
+              ),
             ),
             delegate: SliverChildBuilderDelegate((context, index) {
               final productIndex = (startIndex + index) % products.length;
               final product = products[productIndex];
-              final int? promoDiscount = (_activeEvent != null && _activeEvent!['has_active'] == true)
+              final int? promoDiscount =
+                  (_activeEvent != null && _activeEvent!['has_active'] == true)
                   ? (_activeEvent!['value'] as num?)?.toInt()
                   : null;
               return _buildProductCard(
@@ -775,7 +830,9 @@ class _ShopPageState extends State<ShopPage> {
       );
 
       // Sisipkan sponsor banner setiap 2 grup (kelipatan 12 produk)
-      if (end < totalCount && groupIndex % 2 == 1 && _horizontalSponsorBanners.isNotEmpty) {
+      if (end < totalCount &&
+          groupIndex % 2 == 1 &&
+          _horizontalSponsorBanners.isNotEmpty) {
         slivers.add(SliverToBoxAdapter(child: _buildSponsorBanner(groupIndex)));
       }
 
@@ -808,7 +865,8 @@ class _ShopPageState extends State<ShopPage> {
     return HorizontalSponsorSlider(
       banners: _horizontalSponsorBanners,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      aspectRatio: 2.7, // Disesuaikan persis dengan ukuran horizontal slider di Beranda
+      aspectRatio:
+          2.7, // Disesuaikan persis dengan ukuran horizontal slider di Beranda
       borderRadius: 12,
     );
   }
@@ -852,7 +910,9 @@ class _ShopPageState extends State<ShopPage> {
                   Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: _isDark ? const Color(0xFF1E2430) : Colors.grey.shade50,
+                      color: _isDark
+                          ? const Color(0xFF1E2430)
+                          : Colors.grey.shade50,
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(12),
                       ),
@@ -973,8 +1033,8 @@ class _ShopPageState extends State<ShopPage> {
         width: 140,
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: isActive 
-              ? _primaryBlue.withValues(alpha: 0.15) 
+          color: isActive
+              ? _primaryBlue.withValues(alpha: 0.15)
               : (_isDark ? const Color(0xFF243042) : Colors.white),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
@@ -1006,7 +1066,11 @@ class _ShopPageState extends State<ShopPage> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: isActive ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue) : _textDark,
+                          color: isActive
+                              ? (_isDark
+                                    ? const Color(0xFF60A5FA)
+                                    : _primaryBlue)
+                              : _textDark,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1076,7 +1140,9 @@ class _ShopPageState extends State<ShopPage> {
                     : (_isDark ? const Color(0xFF243042) : Colors.white),
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isActive ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue) : _borderColor,
+                  color: isActive
+                      ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue)
+                      : _borderColor,
                   width: isActive ? 2.5 : 1,
                 ),
                 boxShadow: isActive
@@ -1095,10 +1161,10 @@ class _ShopPageState extends State<ShopPage> {
                       ],
               ),
               child: Icon(
-                icon, 
-                color: isActive 
-                    ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue) 
-                    : (_isDark ? const Color(0xFF90CDF4) : _primaryBlue), 
+                icon,
+                color: isActive
+                    ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue)
+                    : (_isDark ? const Color(0xFF90CDF4) : _primaryBlue),
                 size: 26,
               ),
             ),
@@ -1109,7 +1175,9 @@ class _ShopPageState extends State<ShopPage> {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue) : _textDark,
+                color: isActive
+                    ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue)
+                    : _textDark,
                 height: 1.2,
               ),
             ),
@@ -1124,233 +1192,30 @@ class _ShopPageState extends State<ShopPage> {
     Map<String, dynamic> product, {
     int? promoDiscount,
   }) {
-    final bool isPromoXtra = promoDiscount != null && promoDiscount > 0;
-    final String title = product["name"]!;
-    final String price = product["price"]!;
-    final String rating = product["rating"]!;
-    final String sold = product["sold"]!;
-    final String image = product["image"]!;
-
-    return GestureDetector(
+    final title = product['name']?.toString() ?? '';
+    final price = product['price']?.toString() ?? '';
+    final image = product['image']?.toString() ?? '';
+    return CatalogProductCard(
+      name: title,
+      price: price,
+      image: image,
+      sponsor: product['partner']?.toString() ?? '',
+      rating: product['rating']?.toString() ?? '',
+      sold: product['sold']?.toString() ?? '',
+      promotion: promoDiscount != null && promoDiscount > 0
+          ? 'HEMAT $promoDiscount%'
+          : null,
       onTap: () => context.push('/product-detail', extra: product),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: Colors.grey.shade200, // placeholder background
-        ),
-        clipBehavior: Clip.antiAlias, // ensure image respects border radius
-        child: Stack(
-          children: [
-            // 1. Background Image Full Card
-            Positioned.fill(
-              child: image.startsWith('http')
-                  ? Image.network(
-                      image,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const Center(child: Icon(Icons.image, color: Colors.grey)),
-                    )
-                  : Image.asset(
-                      image,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const Center(child: Icon(Icons.image, color: Colors.grey)),
-                    ),
-            ),
-            // 2. Gradient Overlay for text readability
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.2),
-                      Colors.black.withValues(alpha: 0.8),
-                    ],
-                    stops: const [0.3, 0.6, 1.0],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-              ),
-            ),
-            // 3. Badges at top & Wishlist Toggle (Backlog 2.3 & 2.4)
-            Positioned(
-              top: 8,
-              left: 8,
-              right: 8,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _primaryBlue,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          "PRODUK",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      if (isPromoXtra) ...[
-                        const SizedBox(width: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _orangeSale,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            "HEMAT $promoDiscount%",
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  // Wishlist Toggle Heart Button (Backlog 2.3)
-                  GestureDetector(
-                    onTap: () {
-                      WishlistHelper.toggleWishlist(context, {
-                        "name": title,
-                        "price": price,
-                        "image": image,
-                        "link": product["link"] ?? "https://shopee.co.id/brader_parts",
-                      });
-                      setState(() {});
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.45),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        WishlistHelper.isWishlisted(title)
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        color: WishlistHelper.isWishlisted(title)
-                            ? Colors.red
-                            : Colors.white,
-                        size: 16,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // 4. Info Area at bottom
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: 12,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Store/Brand Name (using a generic yellow store title for now as mockup)
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.storefront_rounded,
-                        color: Colors.amber,
-                        size: 12,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        "TITAN Tools", // Mocked store name
-                        style: const TextStyle(
-                          color: Colors.amber,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  // Product Name
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  // Rating & Sold
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        color: Colors.amber,
-                        size: 12,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        "$rating • $sold terjual",
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  // Price with Strike-through on Active Event (Backlog 2.4)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        price,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      if (isPromoXtra) ...[
-                        const SizedBox(width: 6),
-                          Text(
-                            "Rp${((int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 100000) / (1.0 - (promoDiscount / 100.0))).round()}"
-                                .replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.'),
-                          style: const TextStyle(
-                            color: Colors.white60,
-                            fontSize: 11,
-                            decoration: TextDecoration.lineThrough,
-                            decorationColor: Colors.white70,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+      isWishlisted: WishlistHelper.isWishlisted(title),
+      onWishlist: () {
+        WishlistHelper.toggleWishlist(context, {
+          'name': title,
+          'price': price,
+          'image': image,
+          'link': product['link']?.toString() ?? '',
+        });
+        setState(() {});
+      },
     );
   }
 }
@@ -1368,9 +1233,10 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
 
   bool get _isDark => ThemeManager.isDark(context);
   Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : Colors.grey.shade600;
+  Color get _borderColor =>
+      _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
+  Color get _textDark =>
+      _isDark ? ThemeManager.darkText : const Color(0xFF001944);
 
   /// Daftar mitra. Selalu diisi dari API /sponsors/partners.
   ///
@@ -1462,7 +1328,8 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
               return {
                 "id": item['id'],
                 "name": item['name'] ?? '',
-                "short_name": item['short_name'] ??
+                "short_name":
+                    item['short_name'] ??
                     (item['name'] ?? '').toString().split(' ').first,
                 "tier": tier,
                 "tier_label": item['tier_label'] ?? tier,
@@ -1509,8 +1376,10 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
   Widget build(BuildContext context) {
     if (_partners.isEmpty) return const SizedBox.shrink();
 
-    final selected = _partners[_selectedBrandIndex.clamp(0, _partners.length - 1)];
-    final Color brandColor = (selected["color"] as Color?) ?? const Color(0xFF1B4F9B);
+    final selected =
+        _partners[_selectedBrandIndex.clamp(0, _partners.length - 1)];
+    final Color brandColor =
+        (selected["color"] as Color?) ?? const Color(0xFF1B4F9B);
     final String tier = (selected["tier"] ?? "PARTNER").toString();
     final List products = (selected["products"] as List?) ?? [];
 
@@ -1528,28 +1397,36 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.verified_rounded,
-                      color: const Color(0xFF1B4F9B),
-                      size: 20,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      // CW-01: judul baru, tanpa teks penjelas internal.
-                      "BRAND PILIHAN UNTUKMU",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: _textDark,
-                        letterSpacing: 0.3,
+                Expanded(
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.verified_rounded,
+                        color: const Color(0xFF1B4F9B),
+                        size: 20,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          // CW-01: judul baru, tanpa teks penjelas internal.
+                          "BRAND PILIHAN UNTUKMU",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: _textDark,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF1B4F9B).withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(6),
@@ -1572,7 +1449,7 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
 
           // 2. Horizontal Selector Cards — UI-02: bergeser otomatis.
           SizedBox(
-            height: 110,
+            height: 128 + (MediaQuery.textScalerOf(context).scale(11) - 11) * 2,
             child: ListView.builder(
               controller: _partnerScrollController,
               scrollDirection: Axis.horizontal,
@@ -1582,7 +1459,8 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
               itemBuilder: (context, index) {
                 final p = _partners[index];
                 final bool isSelected = _selectedBrandIndex == index;
-                final Color pColor = (p["color"] as Color?) ?? const Color(0xFF1B4F9B);
+                final Color pColor =
+                    (p["color"] as Color?) ?? const Color(0xFF1B4F9B);
                 final String pTier = (p["tier"] ?? "PARTNER").toString();
 
                 return GestureDetector(
@@ -1597,11 +1475,17 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     width: 104,
-                    margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 4,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
-                      color: isSelected 
-                          ? pColor.withValues(alpha: 0.15) 
+                      color: isSelected
+                          ? pColor.withValues(alpha: 0.15)
                           : (_isDark ? const Color(0xFF243042) : Colors.white),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
@@ -1635,23 +1519,46 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                               height: 40,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: _isDark ? const Color(0xFF1E2430) : Colors.white,
+                                color: _isDark
+                                    ? const Color(0xFF1E2430)
+                                    : Colors.white,
                                 border: Border.all(
-                                  color: isSelected ? pColor : (_isDark ? _borderColor : Colors.grey.shade300),
+                                  color: isSelected
+                                      ? pColor
+                                      : (_isDark
+                                            ? _borderColor
+                                            : Colors.grey.shade300),
                                   width: 1.5,
                                 ),
                               ),
                               child: ClipOval(
-                                child: (p["logo"] != null && (p["logo"] as String).startsWith('http'))
+                                child:
+                                    (p["logo"] != null &&
+                                        (p["logo"] as String).startsWith(
+                                          'http',
+                                        ))
                                     ? Image.network(
                                         p["logo"],
                                         fit: BoxFit.cover,
-                                        errorBuilder: (context, error, stackTrace) => Icon(Icons.store, size: 20, color: pColor),
+                                        errorBuilder:
+                                            (context, error, stackTrace) =>
+                                                Icon(
+                                                  Icons.store,
+                                                  size: 20,
+                                                  color: pColor,
+                                                ),
                                       )
                                     : Image.asset(
-                                        p["logo"] ?? 'assets/images/logo_braderparts.png',
+                                        p["logo"] ??
+                                            'assets/images/logo_braderparts.png',
                                         fit: BoxFit.cover,
-                                        errorBuilder: (context, error, stackTrace) => Icon(Icons.store, size: 20, color: pColor),
+                                        errorBuilder:
+                                            (context, error, stackTrace) =>
+                                                Icon(
+                                                  Icons.store,
+                                                  size: 20,
+                                                  color: pColor,
+                                                ),
                                       ),
                               ),
                             ),
@@ -1663,9 +1570,16 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                                 decoration: BoxDecoration(
                                   color: Colors.green,
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 1.2),
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1.2,
+                                  ),
                                 ),
-                                child: const Icon(Icons.check, size: 7, color: Colors.white),
+                                child: const Icon(
+                                  Icons.check,
+                                  size: 7,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ],
@@ -1678,20 +1592,32 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                            color: isSelected 
-                                ? (_isDark ? Colors.white : const Color(0xFF001944)) 
-                                : (_isDark ? Colors.grey.shade300 : Colors.grey.shade800),
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.w600,
+                            color: isSelected
+                                ? (_isDark
+                                      ? Colors.white
+                                      : const Color(0xFF001944))
+                                : (_isDark
+                                      ? Colors.grey.shade300
+                                      : Colors.grey.shade800),
                           ),
                         ),
                         const SizedBox(height: 3),
                         // Badge Tingkat/Tier Ringkas & Ber-ikon (APP-02)
-                        SponsorTierBadge(
-                          rawTier: pTier,
-                          fontSize: 8,
-                          iconSize: 10,
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                          iconSource: SponsorTierStore.iconFor(pTier),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: SponsorTierBadge(
+                            rawTier: pTier,
+                            fontSize: 8,
+                            iconSize: 10,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1.5,
+                            ),
+                            iconSource: SponsorTierStore.iconFor(pTier),
+                          ),
                         ),
                       ],
                     ),
@@ -1712,7 +1638,10 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                 context.push('/sponsor-detail', extra: selected);
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
@@ -1723,7 +1652,10 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: brandColor.withValues(alpha: 0.3), width: 1.2),
+                  border: Border.all(
+                    color: brandColor.withValues(alpha: 0.3),
+                    width: 1.2,
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: brandColor.withValues(alpha: 0.04),
@@ -1732,120 +1664,14 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                     ),
                   ],
                 ),
-                child: Row(
-                  children: [
-                    // Logo Lingkaran
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _isDark ? const Color(0xFF1E2430) : Colors.white,
-                        border: Border.all(color: brandColor.withValues(alpha: 0.5), width: 1.5),
-                      ),
-                      child: ClipOval(
-                        child: (selected["logo"] != null && (selected["logo"] as String).startsWith('http'))
-                            ? Image.network(
-                                selected["logo"],
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Icon(Icons.store, color: brandColor),
-                              )
-                            : Image.asset(
-                                selected["logo"] ?? 'assets/images/logo_braderparts.png',
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Icon(Icons.store, color: brandColor),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  selected["name"] ?? '',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: _textDark,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Icon(Icons.verified_rounded, size: 15, color: brandColor),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                decoration: BoxDecoration(
-                                  color: brandColor.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(5),
-                                  border: Border.all(color: brandColor.withValues(alpha: 0.25)),
-                                ),
-                                child: Text(
-                                  (selected["tier_label"] ?? "$tier SPONSOR").toString(),
-                                  style: TextStyle(
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: brandColor,
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                "• ${products.length} Produk Resmi",
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: _textGray,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Tombol Kunjungi Toko -> Membuka Halaman Baru
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        context.push('/sponsor-detail', extra: selected);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: brandColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 0,
-                      ),
-                      icon: const Icon(Icons.storefront_rounded, size: 14),
-                      label: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            "Kunjungi Toko",
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(width: 4),
-                          Icon(Icons.arrow_forward_rounded, size: 12),
-                        ],
-                      ),
-                    ),
-                  ],
+                child: SponsorShopSummary(
+                  name: (selected['name'] ?? '').toString(),
+                  logo: (selected['logo'] ?? '').toString(),
+                  tierLabel: (selected['tier_label'] ?? '$tier SPONSOR')
+                      .toString(),
+                  productCount: products.length,
+                  color: brandColor,
+                  onTap: () => context.push('/sponsor-detail', extra: selected),
                 ),
               ),
             ),
@@ -1887,7 +1713,11 @@ class _ShimmerProductCardState extends State<_ShimmerProductCard>
   Widget build(BuildContext context) {
     final isDark = ThemeManager.isDark(context);
     final shimmerColors = isDark
-        ? [const Color(0xFF1E2430), const Color(0xFF2D3748), const Color(0xFF1E2430)]
+        ? [
+            const Color(0xFF1E2430),
+            const Color(0xFF2D3748),
+            const Color(0xFF1E2430),
+          ]
         : [Colors.grey.shade200, Colors.grey.shade100, Colors.grey.shade200];
 
     return AnimatedBuilder(
@@ -1897,7 +1727,9 @@ class _ShimmerProductCardState extends State<_ShimmerProductCard>
           decoration: BoxDecoration(
             color: isDark ? const Color(0xFF243042) : Colors.white,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: isDark ? ThemeManager.darkBorder : Colors.grey.shade100),
+            border: Border.all(
+              color: isDark ? ThemeManager.darkBorder : Colors.grey.shade100,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1926,19 +1758,39 @@ class _ShimmerProductCardState extends State<_ShimmerProductCard>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Title line 1
-                      _buildShimmerBar(width: double.infinity, height: 10, colors: shimmerColors),
+                      _buildShimmerBar(
+                        width: double.infinity,
+                        height: 10,
+                        colors: shimmerColors,
+                      ),
                       const SizedBox(height: 6),
                       // Title line 2
-                      _buildShimmerBar(width: 100, height: 10, colors: shimmerColors),
+                      _buildShimmerBar(
+                        width: 100,
+                        height: 10,
+                        colors: shimmerColors,
+                      ),
                       const Spacer(),
                       // Rating line
-                      _buildShimmerBar(width: 80, height: 8, colors: shimmerColors),
+                      _buildShimmerBar(
+                        width: 80,
+                        height: 8,
+                        colors: shimmerColors,
+                      ),
                       const SizedBox(height: 6),
                       // Price line
-                      _buildShimmerBar(width: 90, height: 14, colors: shimmerColors),
+                      _buildShimmerBar(
+                        width: 90,
+                        height: 14,
+                        colors: shimmerColors,
+                      ),
                       const SizedBox(height: 4),
                       // Location line
-                      _buildShimmerBar(width: 70, height: 8, colors: shimmerColors),
+                      _buildShimmerBar(
+                        width: 70,
+                        height: 8,
+                        colors: shimmerColors,
+                      ),
                     ],
                   ),
                 ),
@@ -1951,8 +1803,8 @@ class _ShimmerProductCardState extends State<_ShimmerProductCard>
   }
 
   Widget _buildShimmerBar({
-    required double width, 
-    required double height, 
+    required double width,
+    required double height,
     required List<Color> colors,
   }) {
     return Container(
