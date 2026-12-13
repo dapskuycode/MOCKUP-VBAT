@@ -260,11 +260,11 @@ class HorizontalBannerSkeleton extends StatelessWidget {
 
 /// 3. Skeleton Kartu Produk (Product Card) Grid Katalog (Figma FeedSkeleton 50:295)
 class ProductCardSkeleton extends StatelessWidget {
-  final double width;
+  final double? width;
 
   const ProductCardSkeleton({
     super.key,
-    this.width = 160.0,
+    this.width,
   });
 
   @override
@@ -300,11 +300,35 @@ class ProductCardSkeleton extends StatelessWidget {
                     borderRadius: 5,
                   ),
                   const SizedBox(height: 6),
-                  SkeletonBox(width: width * 0.65, height: 10, borderRadius: 5),
-                  const SizedBox(height: 8),
-                  const SkeletonBox(width: 76, height: 14, borderRadius: 5),
+                  const FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.70,
+                    child: SkeletonBox(
+                      width: double.infinity,
+                      height: 10,
+                      borderRadius: 5,
+                    ),
+                  ),
                   const SizedBox(height: 6),
-                  const SkeletonBox(width: 91, height: 10, borderRadius: 5),
+                  const FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.50,
+                    child: SkeletonBox(
+                      width: double.infinity,
+                      height: 14,
+                      borderRadius: 5,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.60,
+                    child: SkeletonBox(
+                      width: double.infinity,
+                      height: 10,
+                      borderRadius: 5,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -376,9 +400,11 @@ class BrandPartnerSkeletonList extends StatelessWidget {
   }
 }
 
-/// 6. Skeleton Daftar Kursus / Modul Belajar
+/// 6. Skeleton Kartu Kelas (Figma FeedSkeleton jenis=Kelas 50:289)
 class CourseCardSkeleton extends StatelessWidget {
-  const CourseCardSkeleton({super.key});
+  final double? width;
+
+  const CourseCardSkeleton({super.key, this.width});
 
   @override
   Widget build(BuildContext context) {
@@ -386,34 +412,51 @@ class CourseCardSkeleton extends StatelessWidget {
     final bool isDark = ThemeManager.isDark(context);
     return ShimmerEffect(
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        padding: const EdgeInsets.all(12),
+        width: width,
         decoration: BoxDecoration(
           color: tokens.bgSurface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: tokens.borderDefault),
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          border: isDark ? Border.all(color: tokens.borderDefault) : null,
           boxShadow: SirkuitShadows.card(isDark),
         ),
-        child: const Row(
+        clipBehavior: Clip.antiAlias,
+        child: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            SkeletonBox(width: 90, height: 75, borderRadius: 10),
-            SizedBox(width: 14),
-            Expanded(
+            AspectRatio(
+              aspectRatio: 185 / 116,
+              child: SkeletonBox(borderRadius: 0, width: double.infinity),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(10, 10, 10, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SkeletonBox(width: 60, height: 10, borderRadius: 3),
+                  SkeletonBox(
+                    width: double.infinity,
+                    height: 10,
+                    borderRadius: 5,
+                  ),
                   SizedBox(height: 6),
-                  SkeletonBox(width: double.infinity, height: 14, borderRadius: 4),
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.75,
+                    child: SkeletonBox(
+                      width: double.infinity,
+                      height: 10,
+                      borderRadius: 5,
+                    ),
+                  ),
                   SizedBox(height: 6),
-                  SkeletonBox(width: 120, height: 12, borderRadius: 3),
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      SkeletonBox(width: 50, height: 10, borderRadius: 3),
-                      SizedBox(width: 10),
-                      SkeletonBox(width: 40, height: 10, borderRadius: 3),
-                    ],
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.55,
+                    child: SkeletonBox(
+                      width: double.infinity,
+                      height: 10,
+                      borderRadius: 5,
+                    ),
                   ),
                 ],
               ),

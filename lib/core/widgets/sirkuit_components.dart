@@ -948,3 +948,127 @@ class SirkuitSplitLayout extends StatelessWidget {
     );
   }
 }
+
+enum SirkuitFeedFooterState { loading, end, error }
+
+/// Ujung feed tanpa batas (Figma `FeedFooter` `50:313` / `state_memua` 361×58).
+class SirkuitFeedFooter extends StatelessWidget {
+  final SirkuitFeedFooterState state;
+  final VoidCallback? onScrollTop;
+  final VoidCallback? onRetry;
+
+  const SirkuitFeedFooter({
+    super.key,
+    this.state = SirkuitFeedFooterState.loading,
+    this.onScrollTop,
+    this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    return switch (state) {
+      SirkuitFeedFooterState.loading => ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 58),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SirkuitSpacing.s16,
+              SirkuitSpacing.s16,
+              SirkuitSpacing.s16,
+              SirkuitSpacing.s24,
+            ),
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: tokens.actionPrimary,
+                      backgroundColor: tokens.progressTrack,
+                    ),
+                  ),
+                  const SizedBox(width: SirkuitSpacing.s8),
+                  Flexible(
+                    child: Text(
+                      'Memuat lainnya…',
+                      style: SirkuitTypography.bodySm(tokens.textSecondary)
+                          .copyWith(fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      SirkuitFeedFooterState.end => Padding(
+          padding: const EdgeInsets.fromLTRB(
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(width: 48, height: 1, color: tokens.borderDefault),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      'Kamu sudah lihat semuanya',
+                      style: SirkuitTypography.bodySm(tokens.textTertiary)
+                          .copyWith(fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(width: 48, height: 1, color: tokens.borderDefault),
+                ],
+              ),
+              if (onScrollTop != null) ...[
+                const SizedBox(height: SirkuitSpacing.s8),
+                SirkuitButton(
+                  label: 'Kembali ke atas',
+                  variant: SirkuitButtonVariant.tertiary,
+                  expand: false,
+                  onPressed: onScrollTop,
+                ),
+              ],
+            ],
+          ),
+        ),
+      SirkuitFeedFooterState.error => Padding(
+          padding: const EdgeInsets.fromLTRB(
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Gagal memuat. Periksa koneksi kamu.',
+                textAlign: TextAlign.center,
+                style: SirkuitTypography.bodySm(tokens.textSecondary)
+                    .copyWith(fontWeight: FontWeight.w500),
+              ),
+              if (onRetry != null) ...[
+                const SizedBox(height: SirkuitSpacing.s8),
+                SirkuitButton(
+                  label: 'Coba lagi',
+                  variant: SirkuitButtonVariant.secondary,
+                  expand: false,
+                  onPressed: onRetry,
+                ),
+              ],
+            ],
+          ),
+        ),
+    };
+  }
+}
