@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -10,19 +13,12 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  // Definisi Warna Khas VBat
-  final Color _vbatBlue = const Color(0xFF1B4F9B);
-  final Color _bgGray = const Color(0xFFF8FAFC);
-  final Color _textDark = const Color(0xFF111111);
-  final Color _textGray = const Color(0xFF717784);
-  final Color _inputBg = const Color(0xFFF1F5F9);
-
-  // State Variables
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
+
   bool _isButtonEnabled = false;
   bool _isObscurePassword = true;
   bool _isObscureConfirmPassword = true;
@@ -76,7 +72,7 @@ class _RegisterPageState extends State<RegisterPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Registrasi berhasil! Selamat datang, ${res['name']}"),
-          backgroundColor: const Color(0xFF10B981),
+          backgroundColor: ThemeManager.tokens(context).statusSuccess,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -85,457 +81,255 @@ class _RegisterPageState extends State<RegisterPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res['message'] ?? "Registrasi gagal"),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: ThemeManager.tokens(context).statusDanger,
           behavior: SnackBarBehavior.floating,
         ),
       );
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bgGray,
-      appBar: AppBar(
-        backgroundColor: _bgGray,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          color: _textDark,
-          iconSize: 20,
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          "Daftar",
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: _textDark,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.help_outline_rounded, color: _textDark),
-            onPressed: () {},
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        child: Column(
-          children: [
-            // --- 1. Hero / Logo ---
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 24),
-              child: Image.asset(
-                'assets/images/vbat_logo_shadow.png',
-                height: 80,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: _vbatBlue.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Icon(Icons.build_rounded, size: 40, color: _vbatBlue),
-                ),
-              ),
-            ),
-
-            // --- 2. Form Input Utama ---
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  // Field 1: Nama
-                  TextFormField(
-                    controller: _nameController,
-                    keyboardType: TextInputType.name,
-                    style: TextStyle(
-                      color: _textDark,
-                      fontFamily: 'Inter',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: "Nama Lengkap Anda...",
-                      hintStyle: TextStyle(
-                        color: _textGray.withValues(alpha: 0.6),
-                        fontSize: 14,
-                      ),
-                      prefixIcon: Icon(Icons.person_outline, color: _textGray),
-                      filled: true,
-                      fillColor: _inputBg,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(color: _vbatBlue, width: 1.5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 4),
-                      child: Text(
-                        "*Nama lengkap akan dicetak pada KTA Digital & Sertifikat resmi",
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: _vbatBlue,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Field 2: Email
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    style: TextStyle(
-                      color: _textDark,
-                      fontFamily: 'Inter',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: "Email Anda...",
-                      hintStyle: TextStyle(
-                        color: _textGray.withValues(alpha: 0.6),
-                        fontSize: 14,
-                      ),
-                      prefixIcon: Icon(Icons.email_outlined, color: _textGray),
-                      filled: true,
-                      fillColor: _inputBg,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(color: _vbatBlue, width: 1.5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Field 3: Password
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: _isObscurePassword,
-                    style: TextStyle(
-                      color: _textDark,
-                      fontFamily: 'Inter',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: "Kata Sandi...",
-                      hintStyle: TextStyle(
-                        color: _textGray.withValues(alpha: 0.6),
-                        fontSize: 14,
-                      ),
-                      prefixIcon: Icon(
-                        Icons.lock_outline_rounded,
-                        color: _textGray,
-                      ),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _isObscurePassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                          color: _textGray,
-                        ),
-                        onPressed: () => setState(
-                          () => _isObscurePassword = !_isObscurePassword,
-                        ),
-                      ),
-                      filled: true,
-                      fillColor: _inputBg,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(color: _vbatBlue, width: 1.5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Field 4: Konfirmasi Password
-                  TextFormField(
-                    controller: _confirmPasswordController,
-                    obscureText: _isObscureConfirmPassword,
-                    style: TextStyle(
-                      color: _textDark,
-                      fontFamily: 'Inter',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: "Konfirmasi Kata Sandi...",
-                      hintStyle: TextStyle(
-                        color: _textGray.withValues(alpha: 0.6),
-                        fontSize: 14,
-                      ),
-                      prefixIcon: Icon(
-                        Icons.lock_outline_rounded,
-                        color: _textGray,
-                      ),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _isObscureConfirmPassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                          color: _textGray,
-                        ),
-                        onPressed: () => setState(
-                          () => _isObscureConfirmPassword =
-                              !_isObscureConfirmPassword,
-                        ),
-                      ),
-                      filled: true,
-                      fillColor: _inputBg,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(color: _vbatBlue, width: 1.5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Primary CTA Button
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: (_isButtonEnabled && !_isLoading)
-                          ? _handleRegister
-                          : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _isButtonEnabled
-                            ? _vbatBlue
-                            : Colors.grey.shade300,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Text(
-                              "Daftar",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // --- 3. Divider ATAU ---
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Row(
-                children: [
-                  Expanded(child: Divider(color: Colors.grey.shade300)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      "ATAU",
-                      style: TextStyle(
-                        color: _textGray,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ),
-                  Expanded(child: Divider(color: Colors.grey.shade300)),
-                ],
-              ),
-            ),
-
-            // --- 4. SSO Options ---
-            _buildSSOButton(
-              "Lanjutkan dengan Google",
-              Icons.g_mobiledata_rounded,
-              Colors.red,
-              imagePath: 'assets/images/google_logo.png',
-            ),
-            const SizedBox(height: 12),
-            _buildSSOButton(
-              "Lanjutkan dengan Facebook",
-              Icons.facebook_rounded,
-              Colors.blue,
-              imagePath: 'assets/images/facebook_logo.png',
-            ),
-            const SizedBox(height: 12),
-            _buildSSOButton(
-              "Lanjutkan dengan WhatsApp",
-              Icons.chat_rounded,
-              Colors.green,
-              imagePath: 'assets/images/whatsapp_logo.png',
-            ),
-            const SizedBox(height: 12),
-            _buildSSOButton(
-              "Lanjutkan dengan Apple",
-              Icons.apple_rounded,
-              Colors.black,
-              imagePath: 'assets/images/apple_logo.png',
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: OutlinedButton(
-                onPressed: () {
-                  SessionManager.logout();
-                  context.go('/main');
-                },
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  side: BorderSide(color: _vbatBlue, width: 1.5),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  elevation: 0,
-                ),
-                child: Text(
-                  "Masuk sebagai Tamu",
-                  style: TextStyle(
-                    color: _vbatBlue,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ),
-
-            // --- 5. Login Link ---
-            const SizedBox(height: 32),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text("Sudah punya akun? ", style: TextStyle(color: _textDark)),
-                GestureDetector(
-                  onTap: () => context.push('/login'),
-                  child: Text(
-                    "Masuk",
-                    style: TextStyle(
-                      color: _vbatBlue,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 40),
-          ],
+  void _showSSOUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Pendaftaran SSO belum tersedia. Gunakan email dan kata sandi.',
         ),
       ),
     );
   }
 
-  Widget _buildSSOButton(
-    String label,
-    IconData icon,
-    Color iconColor, {
-    String? imagePath,
-  }) {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: OutlinedButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Pendaftaran SSO belum tersedia. Gunakan email dan kata sandi.',
-              ),
-            ),
-          );
-        },
-        style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
-          side: BorderSide(color: Colors.grey.shade300),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 0,
+  @override
+  Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+
+    return Scaffold(
+      backgroundColor: tokens.bgSurface,
+      appBar: AppBar(
+        backgroundColor: tokens.bgSurface,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+          onPressed: () => context.pop(),
         ),
-        child: Stack(
-          alignment: Alignment.centerLeft,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: const BoxDecoration(
-                color: Color(0xFFF1F5F9),
-                shape: BoxShape.circle,
-              ),
-              child: imagePath != null
-                  ? Image.asset(
-                      imagePath,
-                      width: 20,
-                      height: 20,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) =>
-                          Icon(icon, color: iconColor, size: 20),
-                    )
-                  : Icon(icon, color: iconColor, size: 20),
-            ),
-            Center(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: _textDark,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            SirkuitSpacing.s16,
+            0,
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s24,
+          ),
+          child: SirkuitAdaptiveBody(
+            maxWidth: 460,
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Buat akun',
+                  style: SirkuitTypography.display(tokens.textPrimary),
                 ),
-              ),
+                const SizedBox(height: SirkuitSpacing.s16),
+                SirkuitTextField(
+                  controller: _nameController,
+                  label: 'Nama lengkap (untuk sertifikat)',
+                  hintText: 'Andi Pratama Wijaya',
+                  helperText: 'Dicetak permanen di sertifikat & KTA',
+                  keyboardType: TextInputType.name,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                SirkuitTextField(
+                  controller: _emailController,
+                  label: 'Email',
+                  hintText: 'andi@example.com',
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                SirkuitTextField(
+                  controller: _passwordController,
+                  label: 'Kata sandi',
+                  hintText: '••••••••',
+                  helperText: 'Min. 8 karakter',
+                  obscureText: _isObscurePassword,
+                  textInputAction: TextInputAction.next,
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _isObscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      color: tokens.textSecondary,
+                      size: 20,
+                    ),
+                    onPressed: () => setState(
+                      () => _isObscurePassword = !_isObscurePassword,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                SirkuitTextField(
+                  controller: _confirmPasswordController,
+                  label: 'Konfirmasi kata sandi',
+                  hintText: '••••••••',
+                  obscureText: _isObscureConfirmPassword,
+                  textInputAction: TextInputAction.done,
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _isObscureConfirmPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      color: tokens.textSecondary,
+                      size: 20,
+                    ),
+                    onPressed: () => setState(
+                      () => _isObscureConfirmPassword =
+                          !_isObscureConfirmPassword,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: SirkuitSpacing.s20),
+                SirkuitButton(
+                  label: 'Daftar',
+                  isLoading: _isLoading,
+                  onPressed: (_isButtonEnabled && !_isLoading)
+                      ? _handleRegister
+                      : null,
+                ),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Divider(color: tokens.borderDefault, height: 1),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SirkuitSpacing.s12,
+                      ),
+                      child: Text(
+                        'atau',
+                        style: SirkuitTypography.bodySm(tokens.textTertiary),
+                      ),
+                    ),
+                    Expanded(
+                      child: Divider(color: tokens.borderDefault, height: 1),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildCompactSSOBox(
+                        tokens,
+                        tooltip: 'Google',
+                        imagePath: 'assets/images/google_logo.png',
+                        fallbackIcon: Icons.g_mobiledata_rounded,
+                        fallbackColor: const Color(0xFFEA4335),
+                      ),
+                    ),
+                    const SizedBox(width: SirkuitSpacing.s8),
+                    Expanded(
+                      child: _buildCompactSSOBox(
+                        tokens,
+                        tooltip: 'Apple',
+                        imagePath: 'assets/images/apple_logo.png',
+                        fallbackIcon: Icons.apple_rounded,
+                        fallbackColor: tokens.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: SirkuitSpacing.s8),
+                    Expanded(
+                      child: _buildCompactSSOBox(
+                        tokens,
+                        tooltip: 'Facebook',
+                        imagePath: 'assets/images/facebook_logo.png',
+                        fallbackIcon: Icons.facebook_rounded,
+                        fallbackColor: const Color(0xFF1877F2),
+                      ),
+                    ),
+                    const SizedBox(width: SirkuitSpacing.s8),
+                    Expanded(
+                      child: _buildCompactSSOBox(
+                        tokens,
+                        tooltip: 'WhatsApp',
+                        imagePath: 'assets/images/whatsapp_logo.png',
+                        fallbackIcon: Icons.chat_rounded,
+                        fallbackColor: const Color(0xFF25D366),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: SirkuitSpacing.s8),
+                Text(
+                  'Google · Apple · Facebook · WhatsApp',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.bodySm(tokens.textTertiary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s20),
+                SirkuitButton(
+                  label: 'Masuk sebagai Tamu',
+                  variant: SirkuitButtonVariant.secondary,
+                  onPressed: () {
+                    SessionManager.logout();
+                    context.go('/main');
+                  },
+                ),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Sudah punya akun? ',
+                      style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                    ),
+                    GestureDetector(
+                      onTap: () => context.push('/login'),
+                      child: Text(
+                        'Masuk',
+                        style: SirkuitTypography.labelLg(tokens.textBrand),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactSSOBox(
+    SirkuitColors tokens, {
+    required String tooltip,
+    required String imagePath,
+    required IconData fallbackIcon,
+    required Color fallbackColor,
+  }) {
+    return Tooltip(
+      message: 'Lanjutkan dengan $tooltip',
+      child: InkWell(
+        onTap: _showSSOUnavailable,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        child: Container(
+          height: 48,
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            border: Border.all(color: tokens.borderStrong),
+          ),
+          alignment: Alignment.center,
+          child: Image.asset(
+            imagePath,
+            width: 22,
+            height: 22,
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) =>
+                Icon(fallbackIcon, color: fallbackColor, size: 22),
+          ),
         ),
       ),
     );

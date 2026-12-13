@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   const ResetPasswordPage({super.key});
@@ -9,168 +12,116 @@ class ResetPasswordPage extends StatefulWidget {
 }
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
-  final Color _primaryColor = const Color(0xFF1B4F9B);
-  final Color _bgLight = const Color(0xFFF5F7FA);
-  final Color _textDark = const Color(0xFF0D2B5E);
-  final Color _textGray = const Color(0xFF434751);
-
+  final TextEditingController _newController = TextEditingController();
+  final TextEditingController _confirmController = TextEditingController();
   bool _obscureNew = true;
   bool _obscureConfirm = true;
+  String? _confirmError;
+
+  @override
+  void dispose() {
+    _newController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_newController.text != _confirmController.text) {
+      setState(() => _confirmError = 'Konfirmasi kata sandi tidak cocok');
+      return;
+    }
+    setState(() => _confirmError = null);
+    context.go('/login');
+  }
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: tokens.bgSurface,
       appBar: AppBar(
-        backgroundColor: _primaryColor,
+        backgroundColor: tokens.bgSurface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
           onPressed: () => context.pop(),
         ),
-        title: const Text(
-          "Buat Password Baru",
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: _primaryColor.withValues(alpha: 0.08),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s8,
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s24,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Buat Password Baru",
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: _textDark,
+          child: SirkuitAdaptiveBody(
+            maxWidth: 460,
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Buat kata sandi baru',
+                  style: SirkuitTypography.display(tokens.textPrimary),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                "Pastikan password baru Anda kuat dan mudah diingat.",
-                style: TextStyle(fontSize: 14, color: _textGray),
-              ),
-              const SizedBox(height: 24),
-
-              // Input New Password
-              const Text(
-                "Password Baru",
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                obscureText: _obscureNew,
-                decoration: InputDecoration(
-                  hintText: "••••••••",
-                  hintStyle: const TextStyle(color: Colors.grey),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE8EDF3)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE8EDF3)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: _primaryColor, width: 1.5),
-                  ),
+                const SizedBox(height: SirkuitSpacing.s8),
+                Text(
+                  'Pastikan kuat dan mudah kamu ingat.',
+                  style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s20),
+                SirkuitTextField(
+                  controller: _newController,
+                  label: 'Kata sandi baru',
+                  hintText: '••••••••',
+                  helperText: 'Kuat: huruf, angka & simbol',
+                  obscureText: _obscureNew,
+                  textInputAction: TextInputAction.next,
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscureNew
                           ? Icons.visibility_off_rounded
                           : Icons.visibility_rounded,
-                      color: Colors.grey,
+                      color: tokens.textSecondary,
+                      size: 20,
                     ),
                     onPressed: () => setState(() => _obscureNew = !_obscureNew),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-
-              // Input Confirm Password
-              const Text(
-                "Konfirmasi Password Baru",
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                obscureText: _obscureConfirm,
-                decoration: InputDecoration(
-                  hintText: "••••••••",
-                  hintStyle: const TextStyle(color: Colors.grey),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE8EDF3)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE8EDF3)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: _primaryColor, width: 1.5),
-                  ),
+                const SizedBox(height: SirkuitSpacing.s16),
+                SirkuitTextField(
+                  controller: _confirmController,
+                  label: 'Konfirmasi kata sandi baru',
+                  hintText: '••••••••',
+                  errorText: _confirmError,
+                  obscureText: _obscureConfirm,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) {
+                    if (_confirmError != null) {
+                      setState(() => _confirmError = null);
+                    }
+                  },
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscureConfirm
                           ? Icons.visibility_off_rounded
                           : Icons.visibility_rounded,
-                      color: Colors.grey,
+                      color: tokens.textSecondary,
+                      size: 20,
                     ),
                     onPressed: () =>
                         setState(() => _obscureConfirm = !_obscureConfirm),
                   ),
                 ),
-              ),
-              const SizedBox(height: 32),
-
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: () => context.go('/login'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryColor,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: const Text(
-                    "Simpan Password Baru",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
+                const SizedBox(height: SirkuitSpacing.s24),
+                SirkuitButton(
+                  label: 'Simpan kata sandi baru',
+                  onPressed: _submit,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
