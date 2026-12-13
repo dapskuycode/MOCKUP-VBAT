@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon/rocket">
+<path id="Vector" d="M9.41176 16.9412L5.64706 21.1765L9.88235 22.1176L12.7059 20.7059L9.41176 16.9412ZM22.5882 16.9412L26.3529 21.1765L22.1176 22.1176L19.2941 20.7059L22.5882 16.9412Z" fill="#FFC9A3" stroke-linecap="round" stroke-linejoin="round" stroke="#B5500E"/>
+<path id="Vector_2" d="M13.1765 22.5882H18.8235L16 28.2353L13.1765 22.5882Z" fill="#FFC9A3" stroke-linecap="round" stroke-linejoin="round" stroke="#B5500E"/>
+<path id="Vector_3" d="M16 3.76471C20.7059 6.58824 23.0588 11.2941 22.5882 16.9412L19.2941 20.7059H12.7059L9.41176 16.9412C8.94118 11.2941 11.2941 6.58824 16 3.76471Z" fill="#FD761A" stroke-linecap="round" stroke-linejoin="round" stroke="#B5500E"/>
+<path id="Vector_4" d="M16 14.8706C17.4554 14.8706 18.6353 13.6907 18.6353 12.2353C18.6353 10.7799 17.4554 9.6 16 9.6C14.5446 9.6 13.3647 10.7799 13.3647 12.2353C13.3647 13.6907 14.5446 14.8706 16 14.8706Z" fill="white"/>
+</g>
+</svg>
