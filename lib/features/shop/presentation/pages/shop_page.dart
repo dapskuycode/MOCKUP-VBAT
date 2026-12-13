@@ -776,8 +776,8 @@ class _ShopPageState extends State<ShopPage> {
                 ),
               ),
 
-            // Skeleton loading placeholder & footer (`52:5346`)
-            if (_isLoadingMore) ...[
+            // Skeleton loading placeholder & FeedFooter (`50:295` & `50:313` `state_memua`)
+            if (_isLoadingMore)
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 sliver: SliverGrid(
@@ -793,32 +793,11 @@ class _ShopPageState extends State<ShopPage> {
                   ),
                 ),
               ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12, bottom: 24),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: _primaryBlue,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Memuat lainnya…',
-                        style: SirkuitTypography.bodySm(_textGray).copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            const SliverToBoxAdapter(
+              child: SirkuitFeedFooter(
+                state: SirkuitFeedFooterState.loading,
               ),
-            ],
+            ),
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
         ),
