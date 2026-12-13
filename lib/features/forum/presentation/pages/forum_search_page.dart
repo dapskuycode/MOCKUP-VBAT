@@ -1,37 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class ForumSearchPage extends StatelessWidget {
   const ForumSearchPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = ThemeManager.isDark(context);
-    final Color bgLight = isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
-    final Color cardColor = isDark ? ThemeManager.darkCard : Colors.white;
-    final Color textDark = isDark ? ThemeManager.darkText : const Color(0xFF001944);
-    final Color textGray = isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
+    final tokens = ThemeManager.tokens(context);
 
     return Scaffold(
-      backgroundColor: bgLight,
+      backgroundColor: tokens.bgCanvas,
       appBar: AppBar(
-        backgroundColor: cardColor,
+        backgroundColor: tokens.bgSurface,
         elevation: 0,
-        title: Text(
-          "Cari di Forum",
-          style: TextStyle(color: textDark, fontWeight: FontWeight.bold, fontSize: 16),
-        ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: textDark),
+          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
           onPressed: () => context.pop(),
         ),
+        title: Text(
+          'Cari Informasi',
+          style: SirkuitTypography.titleMd(tokens.textPrimary),
+        ),
       ),
-      body: Center(
-        child: Text(
-          "Halaman Pencarian Forum\n(Segera Hadir)",
-          textAlign: TextAlign.center,
-          style: TextStyle(color: textGray, fontSize: 16),
+      body: SirkuitAdaptiveBody(
+        maxWidth: 640,
+        child: const SirkuitStateView(
+          icon: SirkuitIconName.search,
+          hue: SirkuitIconHue.blue,
+          title: 'Cari di Pusat Informasi',
+          description:
+              'Gunakan kata kunci lowongan, program magang, atau jadwal pelatihan offline.',
         ),
       ),
     );

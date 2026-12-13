@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 
 class CreateThreadPage extends StatefulWidget {
@@ -12,13 +13,14 @@ class CreateThreadPage extends StatefulWidget {
 }
 
 class _CreateThreadPageState extends State<CreateThreadPage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
   bool get _isDark => ThemeManager.isDark(context);
-  Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
-  Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF0D2B5E);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
+  SirkuitColors get _tokens => ThemeManager.tokens(context);
+  Color get _primaryBlue => _tokens.actionPrimary;
+  Color get _bgLight => _tokens.bgCanvas;
+  Color get _cardColor => _tokens.bgSurface;
+  Color get _textDark => _tokens.textPrimary;
+  Color get _textGray => _tokens.textSecondary;
+  Color get _borderColor => _tokens.borderDefault;
 
   // States
   String _selectedCategory = "Pilih Kategori";

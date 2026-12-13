@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class ForumPage extends StatefulWidget {
   const ForumPage({super.key});
@@ -12,14 +15,7 @@ class ForumPage extends StatefulWidget {
 }
 
 class _ForumPageState extends State<ForumPage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-  final Color _bgLight = const Color(0xFFF5F7FA);
-  final Color _textGray = const Color(0xFF737782);
-
-  // Warna brand WhatsApp
-  final Color _waGreen = const Color(0xFF25D366);
-
-  String _selectedCategory = "Semua";
+  String _selectedCategory = 'Semua';
 
   @override
   void initState() {
@@ -38,403 +34,492 @@ class _ForumPageState extends State<ForumPage> {
   }
 
   bool get _isDark => ThemeManager.isDark(context);
-  Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _pageBgColor => _isDark ? ThemeManager.darkBg : _bgLight;
-  Color get _textColor => _isDark ? Colors.white : const Color(0xFF001944);
-  Color get _subtextColor => _isDark ? ThemeManager.darkTextSecondary : Colors.grey.shade700;
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
+  SirkuitColors get _tokens => ThemeManager.tokens(context);
+
+  Future<void> _handleVipConsultation(BuildContext context, bool isMember) async {
+    if (isMember) {
+      final text = Uri.encodeComponent(
+        'Halo Tim Support VBAT Official, saya member KTA ${SessionManager.membershipNumber} (${SessionManager.userName}) ingin berkonsultasi mengenai materi pembelajaran & teknis ponsel.',
+      );
+      final Uri waUri = Uri.parse('https://wa.me/6281234567890?text=$text');
+      if (!await launchUrl(waUri, mode: LaunchMode.externalApplication)) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Gagal membuka WhatsApp')),
+          );
+        }
+      }
+    } else {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: _tokens.bgSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          ),
+          title: Row(
+            children: [
+              const SirkuitIcon(SirkuitIconName.crown, size: 22),
+              const SizedBox(width: SirkuitSpacing.s8),
+              Expanded(
+                child: Text(
+                  'Konsultasi WhatsApp VIP',
+                  style: SirkuitTypography.titleSm(_tokens.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            'Layanan pendampingan WhatsApp VIP dan Ruang Konsultasi teknisi hanya tersedia bagi member yang membeli Kelas Android, iPhone, atau Bundling.',
+            style: SirkuitTypography.bodyMd(_tokens.textSecondary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Nanti Saja'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.push('/pricelist');
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: _tokens.actionPrimary,
+                foregroundColor: _tokens.actionOnPrimary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                ),
+              ),
+              child: const Text('Lihat Paket Belajar'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
+  Future<void> _openCaseDiscussionGroup(BuildContext context) async {
+    final Uri waUri = Uri.parse('https://wa.me/6281234567890');
+    if (!await launchUrl(waUri, mode: LaunchMode.externalApplication)) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal membuka WhatsApp')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final double bottomNavPadding = 72.0 + MediaQuery.of(context).viewPadding.bottom;
+    final tokens = _tokens;
+    final bool canPop = Navigator.of(context).canPop();
+    final categories = const [
+      'Semua',
+      'Ruang Konsultasi',
+      'Lowongan Pekerjaan',
+      'Magang',
+      'Upgrade Kelas Offline',
+    ];
 
     return Scaffold(
-      backgroundColor: _pageBgColor,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(bottom: bottomNavPadding + 10.0),
-        child: ValueListenableBuilder<Set<String>>(
-          valueListenable: SessionManager.activeEntitlements,
-          builder: (context, entitlements, child) {
-            final bool isMember = SessionManager.hasPermanentMembership || SessionManager.isPremium.value;
-            return FloatingActionButton.extended(
-              onPressed: () async {
-                if (isMember) {
-                  final text = Uri.encodeComponent(
-                    "Halo Tim Support VBAT Official, saya member KTA ${SessionManager.membershipNumber} (${SessionManager.userName}) ingin berkonsultasi mengenai materi pembelajaran & teknis ponsel.",
-                  );
-                  final Uri waUri = Uri.parse('https://wa.me/6281234567890?text=$text');
-                  if (!await launchUrl(
-                    waUri,
-                    mode: LaunchMode.externalApplication,
-                  )) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Gagal membuka WhatsApp'),
-                        ),
-                      );
-                    }
-                  }
-                } else {
-                  showDialog(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      title: const Row(
+      backgroundColor: tokens.bgCanvas,
+      body: SafeArea(
+        child: SirkuitAdaptiveBody(
+          maxWidth: 960,
+          padding: EdgeInsets.zero,
+          child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            // --- 1. Header Putih/Surface + Filter Chips (Figma I1 Pusat Informasi) ---
+            SliverToBoxAdapter(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: tokens.bgSurface,
+                  border: Border(
+                    bottom: BorderSide(color: tokens.borderDefault),
+                  ),
+                ),
+                padding: const EdgeInsets.only(
+                  top: SirkuitSpacing.s12,
+                  bottom: SirkuitSpacing.s12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SirkuitSpacing.s16,
+                      ),
+                      child: Row(
                         children: [
-                          Icon(Icons.workspace_premium_rounded, color: Color(0xFFF97316)),
-                          SizedBox(width: 8),
-                          Text("Konsultasi WhatsApp VIP", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                          if (canPop) ...[
+                            IconButton(
+                              onPressed: () => context.pop(),
+                              constraints: const BoxConstraints(
+                                minWidth: SirkuitSpacing.minTouchTarget,
+                                minHeight: SirkuitSpacing.minTouchTarget,
+                              ),
+                              icon: Icon(
+                                Icons.arrow_back_rounded,
+                                color: tokens.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: SirkuitSpacing.s4),
+                          ],
+                          Expanded(
+                            child: Text(
+                              'Pusat Informasi',
+                              style: SirkuitTypography.titleLg(
+                                tokens.textPrimary,
+                              ),
+                            ),
+                          ),
+                          ValueListenableBuilder<bool>(
+                            valueListenable: SessionManager.isPremium,
+                            builder: (context, isPremium, _) {
+                              return Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    isPremium ? 'Premium' : 'Free',
+                                    style: SirkuitTypography.labelMd(
+                                      isPremium
+                                          ? tokens.badgePromo
+                                          : tokens.textTertiary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: SirkuitSpacing.s4),
+                                  Switch.adaptive(
+                                    value: isPremium,
+                                    activeThumbColor: tokens.badgePromo,
+                                    onChanged: (val) {
+                                      SessionManager.isPremium.value = val;
+                                    },
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
                         ],
                       ),
-                      content: const Text(
-                        "Layanan pendampingan WhatsApp VIP dan Ruang Konsultasi teknisi hanya tersedia bagi member yang membeli Kelas Android, iPhone, atau Bundling.",
-                        style: TextStyle(fontSize: 13, height: 1.4),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: const Text("Nanti Saja"),
-                        ),
-                        ElevatedButton(
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            context.push('/pricelist');
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1B4F9B),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          child: const Text("Lihat Paket Belajar"),
-                        ),
-                      ],
                     ),
-                  );
-                }
-              },
-              backgroundColor: isMember ? _waGreen : const Color(0xFFF97316),
-              foregroundColor: Colors.white,
-              elevation: 4,
-              icon: Icon(isMember ? Icons.chat_bubble_outline_rounded : Icons.lock_rounded),
-              label: Text(
-                isMember ? "Bantuan VIP (WhatsApp)" : "Buka Konsultasi VIP",
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            );
-          },
-        ),
-      ),
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          // --- 1. Top App Bar ---
-          SliverAppBar(
-            backgroundColor: _cardColor,
-            pinned: true,
-            floating: true,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            leading: IconButton(
-              icon: Icon(Icons.arrow_back_rounded, color: _isDark ? Colors.white : _primaryBlue),
-              onPressed: () => context.pop(),
-            ),
-            title: Text(
-              "Pusat Informasi",
-              style: TextStyle(
-                color: _isDark ? Colors.white : _primaryBlue,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            centerTitle: false,
-            actions: [
-              // Toggle simulasi Premium
-              ValueListenableBuilder<bool>(
-                valueListenable: SessionManager.isPremium,
-                builder: (context, isPremium, child) {
-                  return Row(
-                    children: [
-                      Text(
-                        isPremium ? "Premium" : "Free",
-                        style: TextStyle(
-                          color: isPremium
-                              ? Colors.orange.shade700
-                              : Colors.grey,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                    const SizedBox(height: SirkuitSpacing.s12),
+                    SizedBox(
+                      height: 36,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SirkuitSpacing.s16,
                         ),
-                      ),
-                      Switch(
-                        value: isPremium,
-                        activeThumbColor: Colors.orange,
-                        onChanged: (val) {
-                          SessionManager.isPremium.value = val;
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: categories.length,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(width: SirkuitSpacing.s8),
+                        itemBuilder: (context, index) {
+                          final cat = categories[index];
+                          return SirkuitChip(
+                            label: cat,
+                            selected: _selectedCategory == cat,
+                            onTap: () =>
+                                setState(() => _selectedCategory = cat),
+                          );
                         },
                       ),
-                    ],
-                  );
-                },
-              ),
-            ],
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(1),
-              child: Container(color: _borderColor, height: 1),
-            ),
-          ),
-
-          // --- 2. Filter Kategori (Horizontal Scroll) ---
-          SliverToBoxAdapter(
-            child: Container(
-              height: 56,
-              decoration: BoxDecoration(
-                color: _pageBgColor,
-                border: Border(bottom: BorderSide(color: _borderColor)),
-              ),
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
+                    ),
+                  ],
                 ),
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  _buildCategoryChip("Semua"),
-                  _buildCategoryChip("Ruang Konsultasi"),
-                  _buildCategoryChip("Lowongan Pekerjaan"),
-                  _buildCategoryChip("Magang"),
-                  _buildCategoryChip("Upgrade Kelas Offline"),
-                ],
               ),
             ),
-          ),
 
-          // --- 3. Main Feed (Daftar Pengumuman Admin) ---
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate(
-                _getFilteredPosts().map((post) {
-                  return _buildInfoCard(post);
-                }).toList(),
+            // --- 2. Kartu Aksi Utama (VIP Konsultasi & Grup Bedah Kasus) ---
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                SirkuitSpacing.s16,
+                SirkuitSpacing.s16,
+                SirkuitSpacing.s16,
+                0,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  children: [
+                    ValueListenableBuilder<Set<String>>(
+                      valueListenable: SessionManager.activeEntitlements,
+                      builder: (context, entitlements, _) {
+                        final bool isMember =
+                            SessionManager.hasPermanentMembership ||
+                            SessionManager.isPremium.value;
+                        return Material(
+                          color: tokens.bgBrand,
+                          borderRadius: BorderRadius.circular(
+                            SirkuitSpacing.r16,
+                          ),
+                          child: InkWell(
+                            onTap: () =>
+                                _handleVipConsultation(context, isMember),
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r16,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                              child: Row(
+                                children: [
+                                  const SirkuitIcon(
+                                    SirkuitIconName.headset,
+                                    size: 28,
+                                  ),
+                                  const SizedBox(width: SirkuitSpacing.s12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Konsultasi WhatsApp VIP',
+                                          style: SirkuitTypography.titleSm(
+                                            tokens.textOnBrand,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          isMember
+                                              ? 'Langsung ke tim ahli · aktif untuk member'
+                                              : 'Khusus member kelas & premium',
+                                          style: SirkuitTypography.bodySm(
+                                            tokens.textOnBrand.withValues(
+                                              alpha: 0.85,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: tokens.textOnBrand,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s12),
+                    Material(
+                      color: tokens.bgSurface,
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                      child: InkWell(
+                        onTap: () => _openCaseDiscussionGroup(context),
+                        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                        child: Container(
+                          padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r16,
+                            ),
+                            border: Border.all(color: tokens.borderDefault),
+                            boxShadow: SirkuitShadows.card(_isDark),
+                          ),
+                          child: Row(
+                            children: [
+                              const SirkuitIconTile(
+                                icon: SirkuitIconName.chat,
+                                hue: SirkuitIconHue.blue,
+                                size: SirkuitIconTileSize.s40,
+                              ),
+                              const SizedBox(width: SirkuitSpacing.s12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Gabung grup Bedah Kasus',
+                                      style: SirkuitTypography.titleSm(
+                                        tokens.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Diskusi kasus servis bersama alumni · WhatsApp',
+                                      style: SirkuitTypography.bodySm(
+                                        tokens.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: tokens.textBrand,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s16),
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // Spacer for FAB & Bottom Navigation Bar
-          SliverToBoxAdapter(
-            child: SizedBox(height: bottomNavPadding + 70.0),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCategoryChip(String title) {
-    bool isSelected = _selectedCategory == title;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedCategory = title;
-        });
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? _primaryBlue : (_isDark ? const Color(0xFF1E2430) : Colors.white),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? _primaryBlue : _borderColor,
-          ),
+            // --- 3. Daftar Kartu Informasi ---
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                SirkuitSpacing.s16,
+                0,
+                SirkuitSpacing.s16,
+                SirkuitSpacing.s32,
+              ),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate(
+                  _getFilteredPosts().map(_buildInfoCard).toList(),
+                ),
+              ),
+            ),
+          ],
         ),
-        child: Center(
-          child: Text(
-            title,
-            style: TextStyle(
-              color: isSelected ? Colors.white : (_isDark ? Colors.grey.shade400 : _textGray),
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              fontSize: 13,
-            ),
-          ),
         ),
       ),
     );
   }
 
   Widget _buildInfoCard(Map<String, dynamic> data) {
+    final tokens = _tokens;
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: SirkuitSpacing.s16),
       decoration: BoxDecoration(
-        color: _cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _borderColor),
-        boxShadow: [
-          if (!_isDark)
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-        ],
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: Border.all(color: tokens.borderDefault),
+        boxShadow: SirkuitShadows.card(_isDark),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Jika ada gambar
-          if (data['imageUrl'] != null)
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(16),
-              ),
-              child: Image.network(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/forum-detail', extra: data),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (data['imageUrl'] != null)
+              Image.network(
                 data['imageUrl'],
-                height: 180,
+                height: 150,
                 width: double.infinity,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Container(
-                  height: 140,
+                  height: 120,
                   width: double.infinity,
-                  color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFEFF6FF),
-                  child: Center(
-                    child: Icon(
-                      Icons.article_rounded,
-                      size: 44,
-                      color: _isDark ? const Color(0xFF60A5FA) : _primaryBlue.withValues(alpha: 0.6),
-                    ),
+                  color: tokens.bgBrandSubtle,
+                  alignment: Alignment.center,
+                  child: const SirkuitIcon(
+                    SirkuitIconName.megaphone,
+                    size: 44,
                   ),
                 ),
               ),
-            ),
-
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Kategori Label
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _primaryBlue.withValues(alpha: _isDark ? 0.25 : 0.1),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    data['category'],
-                    style: TextStyle(
-                      color: _isDark ? const Color(0xFF60A5FA) : _primaryBlue,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Judul
-                Text(
-                  data['title'],
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: _textColor,
-                  ),
-                ),
-                const SizedBox(height: 8),
-
-                // Konten (Preview)
-                Text(
-                  data['content'],
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: _subtextColor,
-                    height: 1.5,
-                  ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-
-                const SizedBox(height: 16),
-
-                // Waktu & Tombol Aksi
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      data['date'],
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        context.push('/forum-detail', extra: data);
-                      },
-                      style: TextButton.styleFrom(
-                        foregroundColor: _primaryBlue,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+            Padding(
+              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SirkuitSpacing.s8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.bgBrandSubtle,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          data['category'],
+                          style: SirkuitTypography.labelSm(tokens.textBrand),
                         ),
                       ),
-                      child: const Text(
-                        "Lihat Selengkapnya",
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      const SizedBox(width: SirkuitSpacing.s8),
+                      Text(
+                        data['date'],
+                        style: SirkuitTypography.bodySm(tokens.textTertiary),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s8),
+                  Text(
+                    data['title'],
+                    style: SirkuitTypography.titleSm(tokens.textPrimary),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s4),
+                  Text(
+                    data['content'],
+                    style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Lihat selengkapnya',
+                        style: SirkuitTypography.labelMd(tokens.textSecondary),
+                      ),
+                      Text(
+                        'Buka detail →',
+                        style: SirkuitTypography.labelMd(tokens.textBrand),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  // --- Dummy Data ---
   List<Map<String, dynamic>> _getFilteredPosts() {
-    List<Map<String, dynamic>> allPosts = [
+    final List<Map<String, dynamic>> allPosts = [
       {
-        "category": "Ruang Konsultasi",
-        "title": "Jadwal Konsultasi Live Bersama Master Teknisi Bulan Ini",
-        "content":
-            "Jangan lewatkan sesi live Q&A via Zoom eksklusif untuk member Premium. Siapkan kasus terberat kalian dan mari kita bahas tuntas bersama instruktur senior dari Quantum Semarang.",
-        "date": "Hari ini, 10:00",
-        "imageUrl":
-            "https://img.freepik.com/free-photo/repairman-fixing-broken-smartphone_171337-18451.jpg",
+        'category': 'Ruang Konsultasi',
+        'title': 'Jadwal Konsultasi Live Bersama Master Teknisi Bulan Ini',
+        'content':
+            'Jangan lewatkan sesi live Q&A via Zoom eksklusif untuk member Premium. Siapkan kasus terberat kalian dan mari kita bahas tuntas bersama instruktur senior dari Quantum Semarang.',
+        'date': 'Hari ini, 10:00',
+        'imageUrl':
+            'https://img.freepik.com/free-photo/repairman-fixing-broken-smartphone_171337-18451.jpg',
       },
       {
-        "category": "Lowongan Pekerjaan",
-        "title":
-            "Dibutuhkan Segera: Teknisi Senior di Quantum Telecom Pontianak",
-        "content":
-            "Kami membuka lowongan bagi lulusan VbatPonsel yang telah menguasai reparasi iPhone dan Android tingkat dewa (Level 3). Penempatan di cabang baru Pontianak dengan benefit menarik.",
-        "date": "Kemarin",
-        "imageUrl": null,
+        'category': 'Lowongan Pekerjaan',
+        'title':
+            'Dibutuhkan Segera: Teknisi Senior di Quantum Telecom Pontianak',
+        'content':
+            'Kami membuka lowongan bagi lulusan VbatPonsel yang telah menguasai reparasi iPhone dan Android tingkat dewa (Level 3). Penempatan di cabang baru Pontianak dengan benefit menarik.',
+        'date': 'Kemarin',
+        'imageUrl': null,
       },
       {
-        "category": "Upgrade Kelas Offline",
-        "title": "Roadshow Training Teknisi Ponsel - Pontianak",
-        "content":
-            "Dibimbing langsung dari nol menjadi teknisi profesional. Segera daftarkan diri Anda pada roadshow offline terdekat di Pontianak. Kuota sangat terbatas!",
-        "date": "2 hari yang lalu",
-        "imageUrl":
-            "https://img.freepik.com/free-vector/gradient-mobile-repair-logo-template_23-2149806497.jpg",
+        'category': 'Upgrade Kelas Offline',
+        'title': 'Roadshow Training Teknisi Ponsel - Pontianak',
+        'content':
+            'Dibimbing langsung dari nol menjadi teknisi profesional. Segera daftarkan diri Anda pada roadshow offline terdekat di Pontianak. Kuota sangat terbatas!',
+        'date': '2 hari yang lalu',
+        'imageUrl':
+            'https://img.freepik.com/free-vector/gradient-mobile-repair-logo-template_23-2149806497.jpg',
       },
       {
-        "category": "Magang",
-        "title": "Program Magang Intensif 3 Bulan (Batch 4)",
-        "content":
-            "Bagi alumni yang membutuhkan jam terbang dan pengalaman menghadapi pelanggan secara nyata, pendaftaran program magang Batch 4 kini resmi dibuka. Tersedia mes/tempat tinggal.",
-        "date": "1 minggu yang lalu",
-        "imageUrl": null,
+        'category': 'Magang',
+        'title': 'Program Magang Intensif 3 Bulan (Batch 4)',
+        'content':
+            'Bagi alumni yang membutuhkan jam terbang dan pengalaman menghadapi pelanggan secara nyata, pendaftaran program magang Batch 4 kini resmi dibuka. Tersedia mes/tempat tinggal.',
+        'date': '1 minggu yang lalu',
+        'imageUrl': null,
       },
     ];
 
-    if (_selectedCategory == "Semua") {
+    if (_selectedCategory == 'Semua') {
       return allPosts;
     }
     return allPosts
