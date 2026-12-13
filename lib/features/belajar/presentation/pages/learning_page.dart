@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
@@ -64,18 +65,24 @@ class _LearningPageState extends State<LearningPage> {
     final bool isDark = ThemeManager.isDark(context);
     final bool isTabletWide =
         MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
+    final double topInset =
+        widget.showAppBar ? 0.0 : MediaQuery.paddingOf(context).top;
 
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      appBar: widget.showAppBar ? AppBar(title: const Text('Kelas Saya')) : null,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (isTabletWide)
-              _buildTabletHeader(context, tokens, isDark)
-            else
-              _buildPhoneHeader(context, tokens, isDark),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: widget.showAppBar ? AppBar(title: const Text('Kelas Saya')) : null,
+        body: SafeArea(
+          top: false,
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isTabletWide)
+                _buildTabletHeader(context, tokens, isDark, topInset: topInset)
+              else
+                _buildPhoneHeader(context, tokens, isDark, topInset: topInset),
             Expanded(
               child: BlocBuilder<CourseCubit, CourseState>(
                 bloc: _cubit,
@@ -225,6 +232,7 @@ class _LearningPageState extends State<LearningPage> {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -232,11 +240,12 @@ class _LearningPageState extends State<LearningPage> {
   Widget _buildPhoneHeader(
     BuildContext context,
     SirkuitColors tokens,
-    bool isDark,
-  ) {
+    bool isDark, {
+    double topInset = 0,
+  }) {
     return Container(
       color: tokens.bgSurface,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: EdgeInsets.fromLTRB(16, topInset + 12, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -265,10 +274,11 @@ class _LearningPageState extends State<LearningPage> {
   Widget _buildTabletHeader(
     BuildContext context,
     SirkuitColors tokens,
-    bool isDark,
-  ) {
+    bool isDark, {
+    double topInset = 0,
+  }) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 24, 32, 8),
+      padding: EdgeInsets.fromLTRB(32, topInset + 24, 32, 8),
       child: Row(
         children: [
           Expanded(
@@ -317,7 +327,7 @@ class _LearningPageState extends State<LearningPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.download_rounded,
+                Icons.file_download_outlined,
                 size: 16,
                 color: tokens.textPrimary,
               ),
@@ -604,7 +614,6 @@ class _LearningPageState extends State<LearningPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(isTabletWide ? 20 : 18),
-        border: isDark ? Border.all(color: tokens.borderDefault) : null,
         boxShadow: SirkuitShadows.card(isDark),
       ),
       child: isTabletWide
@@ -659,20 +668,20 @@ class _SirkuitCourseCard extends StatelessWidget {
         typeLower.contains('hardware') || titleLower.contains('hardware');
 
     final Color tileBg = isIphone
-        ? (isDark ? const Color(0xFF1F2B3F) : const Color(0xFFEEF4FC))
+        ? (isDark ? const Color(0x2E4A84D4) : const Color(0xFFEEF4FC))
         : isFree
-        ? (isDark ? const Color(0xFF13382E) : const Color(0xFFE6F9F1))
+        ? (isDark ? const Color(0x2910B981) : const Color(0xFFE6F9F1))
         : isHardware
-        ? (isDark ? const Color(0xFF2B2214) : const Color(0xFFFEF5DC))
-        : (isDark ? const Color(0xFF16364D) : const Color(0xFFE0F2FE));
+        ? (isDark ? const Color(0x29F59E0B) : const Color(0xFFFEF5DC))
+        : (isDark ? const Color(0x290EA5E9) : const Color(0xFFE0F2FE));
 
     final Color circleAccent = isIphone
-        ? (isDark ? const Color(0xFF2B4163) : const Color(0xFFD6E4F8))
+        ? (isDark ? const Color(0xFFADC8EE) : const Color(0xFFD6E4F8))
         : isFree
-        ? (isDark ? const Color(0xFF1C5748) : const Color(0xFFA7F3D0))
+        ? const Color(0xFFA7F3D0)
         : isHardware
-        ? (isDark ? const Color(0xFF47371B) : const Color(0xFFFDE68A))
-        : (isDark ? const Color(0xFF225475) : const Color(0xFFBAE6FD));
+        ? const Color(0xFFFDE68A)
+        : const Color(0xFFBAE6FD);
 
     final double? progressPct = course.progressAvailable
         ? (course.progressPercent ?? 0).clamp(0, 100).toDouble()
@@ -716,7 +725,6 @@ class _SirkuitCourseCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(18),
-        border: isDark ? Border.all(color: tokens.borderDefault) : null,
         boxShadow: SirkuitShadows.card(isDark),
       ),
       clipBehavior: Clip.antiAlias,
