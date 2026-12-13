@@ -7,9 +7,10 @@ import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
-import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
-import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
+import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class BestDealsPage extends StatefulWidget {
   const BestDealsPage({super.key});
@@ -19,10 +20,8 @@ class BestDealsPage extends StatefulWidget {
 }
 
 class _BestDealsPageState extends State<BestDealsPage> {
-  bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
   Color get _primaryBlue => _tokens.actionPrimary;
-  Color get _orangeSale => _tokens.textPrice;
   Color get _bgLight => _tokens.bgCanvas;
   Color get _cardColor => _tokens.bgSurface;
   Color get _textDark => _tokens.textPrimary;
@@ -251,40 +250,42 @@ class _BestDealsPageState extends State<BestDealsPage> {
   @override
   Widget build(BuildContext context) {
     final displayProducts = _filteredProducts;
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final int cols = SirkuitBreakpoints.productColumns(screenWidth);
+    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
     return Scaffold(
       backgroundColor: _bgLight,
       appBar: AppBar(
         backgroundColor: _cardColor,
+        foregroundColor: _textDark,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: _borderColor),
+        ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: _textDark, size: 20),
+          icon: Icon(Icons.arrow_back_rounded, color: _textDark),
           onPressed: () => context.pop(),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              "Katalog Best Deals",
-              style: TextStyle(
-                color: _textDark,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
+              'Best Deal',
+              style: SirkuitTypography.titleMd(_textDark),
             ),
             Text(
-              "Rekomendasi harga & kualitas terbaik",
-              style: TextStyle(
-                color: _textGray,
-                fontSize: 11,
-                fontWeight: FontWeight.normal,
-              ),
+              'Rekomendasi harga & kualitas terbaik',
+              style: SirkuitTypography.bodySm(_textGray).copyWith(fontSize: 11),
             ),
           ],
         ),
         actions: [
           IconButton(
             icon: Icon(Icons.favorite_border_rounded, color: _textDark),
+            tooltip: 'Wishlist',
             onPressed: () => context.push('/wishlist'),
           ),
         ],
@@ -294,584 +295,382 @@ class _BestDealsPageState extends State<BestDealsPage> {
           : RefreshIndicator(
               onRefresh: _fetchBestDeals,
               color: _primaryBlue,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                slivers: [
-                  // --- 1. Header Banner Program Best Deals ---
-                  SliverToBoxAdapter(
-                    child: Container(
-                      margin: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF0B2B68), Color(0xFF1B4F9B), Color(0xFFD9530F)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+              child: SirkuitAdaptiveBody(
+                maxWidth: 1200,
+                padding: EdgeInsets.zero,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  slivers: [
+                    // --- 1. Header Banner Promo Best Deals (Sirkuit `10:468`) ---
+                    SliverToBoxAdapter(
+                      child: Container(
+                        margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                        padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                        decoration: BoxDecoration(
+                          color: _tokens.bgPromoSubtle,
+                          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                          border: Border.all(
+                            color: _tokens.badgePromo.withValues(alpha: 0.35),
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF1B4F9B).withValues(alpha: 0.25),
-                            blurRadius: 14,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Stack(
-                        children: [
-                          Positioned(
-                            right: -20,
-                            bottom: -20,
-                            child: Icon(
-                              Icons.local_fire_department_rounded,
-                              size: 130,
-                              color: Colors.white.withValues(alpha: 0.12),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: _orangeSale,
-                                        borderRadius: BorderRadius.circular(20),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: _orangeSale.withValues(alpha: 0.4),
-                                            blurRadius: 6,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
-                                      ),
-                                      child: const Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 14),
-                                          SizedBox(width: 4),
-                                          Text(
-                                            "BEST DEALS & DISKON",
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w900,
-                                              letterSpacing: 0.5,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    if (_hasActiveEvent)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withValues(alpha: 0.35),
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            const Icon(Icons.timer_outlined, color: Colors.white, size: 13),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              _formatDuration(_remainingTime),
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.bold,
-                                                fontFamily: 'monospace',
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  _programTitle,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -0.3,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _hasActiveEvent
-                                      ? "Diskon terhubung langsung dengan event aktif: $_eventName"
-                                      : "Kumpulan suku cadang dan alat servis pilihan dari sponsor resmi VBAT.",
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.9),
-                                    fontSize: 12,
-                                    height: 1.3,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // --- 2. Search & Sort Bar ---
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              color: _cardColor,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: _borderColor),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.02),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: TextField(
-                              controller: _searchController,
-                              style: TextStyle(color: _textDark, fontSize: 13),
-                              onChanged: (_) => setState(() {}),
-                              decoration: InputDecoration(
-                                hintText: "Cari produk promo, alat, atau sponsor...",
-                                hintStyle: TextStyle(color: _textGray.withValues(alpha: 0.7), fontSize: 13),
-                                prefixIcon: Icon(Icons.search_rounded, color: _primaryBlue, size: 20),
-                                suffixIcon: _searchController.text.isNotEmpty
-                                    ? IconButton(
-                                        icon: Icon(Icons.clear, size: 18, color: _textGray),
-                                        onPressed: () {
-                                          _searchController.clear();
-                                          setState(() {});
-                                        },
-                                      )
-                                    : null,
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          // Sort pills row
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            physics: const BouncingScrollPhysics(),
-                            child: Row(
-                              children: [
-                                _buildSortChip("Semua Pilihan", "default"),
-                                const SizedBox(width: 8),
-                                _buildSortChip("Diskon Tertinggi", "discount"),
-                                const SizedBox(width: 8),
-                                _buildSortChip("Harga Termurah", "price_asc"),
-                                const SizedBox(width: 8),
-                                _buildSortChip("Harga Tertinggi", "price_desc"),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-                  // --- 3. Kategori Filter Chips ---
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: 38,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: _categories.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (context, idx) {
-                          final cat = _categories[idx];
-                          final isSelected = _selectedCategory == cat;
-                          return ChoiceChip(
-                            label: Text(
-                              cat,
-                              style: TextStyle(
-                                color: isSelected ? Colors.white : _textDark,
-                                fontSize: 12,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                              ),
-                            ),
-                            selected: isSelected,
-                            selectedColor: _primaryBlue,
-                            backgroundColor: _cardColor,
-                            side: BorderSide(
-                              color: isSelected ? _primaryBlue : _borderColor,
-                            ),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                            showCheckmark: false,
-                            onSelected: (val) {
-                              setState(() {
-                                _selectedCategory = cat;
-                              });
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-
-                  const SliverToBoxAdapter(child: SizedBox(height: 8)),
-
-                  // --- 4. Subtitle Jumlah Produk ---
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Row(
-                        children: [
-                          Text(
-                            "Menampilkan ${displayProducts.length} Produk",
-                            style: TextStyle(
-                              color: _textDark,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            "Diskon Terverifikasi",
-                            style: TextStyle(
-                              color: Colors.green.shade700,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // --- 5. Grid Produk ---
-                  if (displayProducts.isEmpty)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.search_off_rounded, size: 64, color: Colors.grey.shade300),
-                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: SirkuitSpacing.s8,
+                              runSpacing: SirkuitSpacing.s8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _tokens.badgePromo,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    'BEST DEAL',
+                                    style: SirkuitTypography.labelSm(
+                                      _tokens.badgeOnPromo,
+                                    ).copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                                if (_hasActiveEvent)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _cardColor,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(color: _borderColor),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.schedule_rounded,
+                                          size: 13,
+                                          color: _tokens.textWarning,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          _formatDuration(_remainingTime),
+                                          style: SirkuitTypography.labelSm(
+                                            _textDark,
+                                          ).copyWith(fontFamily: 'monospace'),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: SirkuitSpacing.s8),
                             Text(
-                              "Tidak ada produk yang cocok dengan pencarian Anda",
-                              style: TextStyle(color: _textGray, fontSize: 13),
+                              _hasActiveEvent && _eventName.isNotEmpty
+                                  ? _eventName
+                                  : _programTitle,
+                              style: SirkuitTypography.titleSm(_textDark),
+                            ),
+                            const SizedBox(height: SirkuitSpacing.s4),
+                            Text(
+                              _hasActiveEvent
+                                  ? 'Diskon spesial untuk produk pilihan mitra terverifikasi.'
+                                  : 'Kumpulan suku cadang dan alat servis pilihan dari sponsor resmi VBAT.',
+                              style: SirkuitTypography.bodySm(_textGray),
                             ),
                           ],
                         ),
                       ),
-                    )
-                  else
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      sliver: SliverGrid(
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: SirkuitBreakpoints.productColumns(
-                            MediaQuery.sizeOf(context).width,
-                          ),
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.62,
-                        ),
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final prod = displayProducts[index];
-                            return _buildBestDealCard(context, prod);
+                    ),
+
+                    // --- 2. Kategori Filter Chips (`SirkuitChip` `2:19`) ---
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: 36,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: _categories.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(width: SirkuitSpacing.s8),
+                          itemBuilder: (context, idx) {
+                            final cat = _categories[idx];
+                            return SirkuitChip(
+                              label: cat,
+                              selected: _selectedCategory == cat,
+                              onTap: () => setState(() {
+                                _selectedCategory = cat;
+                              }),
+                            );
                           },
-                          childCount: displayProducts.length,
                         ),
                       ),
                     ),
 
-                  const SliverToBoxAdapter(child: SizedBox(height: 60)),
-                ],
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: SirkuitSpacing.s12),
+                    ),
+
+                    // --- 3. Search & Sort Bar ---
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                color: _cardColor,
+                                borderRadius:
+                                    BorderRadius.circular(SirkuitSpacing.r12),
+                                border: Border.all(color: _borderColor),
+                              ),
+                              child: TextField(
+                                controller: _searchController,
+                                style: SirkuitTypography.bodyMd(_textDark),
+                                onChanged: (_) => setState(() {}),
+                                decoration: InputDecoration(
+                                  hintText:
+                                      'Cari produk promo, alat, atau sponsor...',
+                                  hintStyle: SirkuitTypography.bodyMd(
+                                    _tokens.textTertiary,
+                                  ),
+                                  prefixIcon: Icon(
+                                    Icons.search_rounded,
+                                    color: _tokens.textTertiary,
+                                    size: 20,
+                                  ),
+                                  suffixIcon:
+                                      _searchController.text.isNotEmpty
+                                          ? IconButton(
+                                              icon: Icon(
+                                                Icons.clear_rounded,
+                                                size: 18,
+                                                color: _textGray,
+                                              ),
+                                              onPressed: () {
+                                                _searchController.clear();
+                                                setState(() {});
+                                              },
+                                            )
+                                          : null,
+                                  border: InputBorder.none,
+                                  contentPadding:
+                                      const EdgeInsets.symmetric(vertical: 13),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: SirkuitSpacing.s12),
+                            SizedBox(
+                              height: 36,
+                              child: ListView(
+                                scrollDirection: Axis.horizontal,
+                                physics: const BouncingScrollPhysics(),
+                                children: [
+                                  _buildSortChip('Semua Pilihan', 'default'),
+                                  const SizedBox(width: SirkuitSpacing.s8),
+                                  _buildSortChip(
+                                    'Diskon Tertinggi',
+                                    'discount',
+                                  ),
+                                  const SizedBox(width: SirkuitSpacing.s8),
+                                  _buildSortChip(
+                                    'Harga Termurah',
+                                    'price_asc',
+                                  ),
+                                  const SizedBox(width: SirkuitSpacing.s8),
+                                  _buildSortChip(
+                                    'Harga Tertinggi',
+                                    'price_desc',
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: SirkuitSpacing.s12),
+                    ),
+
+                    // --- 4. Subtitle Jumlah Produk ---
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Menampilkan ${displayProducts.length} produk',
+                                style: SirkuitTypography.labelLg(_textDark),
+                              ),
+                            ),
+                            Text(
+                              'Diskon Terverifikasi',
+                              style: SirkuitTypography.labelMd(
+                                _tokens.textSuccess,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: SirkuitSpacing.s8),
+                    ),
+
+                    // --- 5. Grid Produk 2 Kolom (`SirkuitProductCard` `3:2`) ---
+                    if (displayProducts.isEmpty)
+                      const SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Padding(
+                          padding: EdgeInsets.all(SirkuitSpacing.s24),
+                          child: SirkuitStateView(
+                            icon: SirkuitIconName.search,
+                            hue: SirkuitIconHue.blue,
+                            title: 'Belum ada produk',
+                            description:
+                                'Tidak ada produk yang cocok dengan pencarian atau filter ini.',
+                          ),
+                        ),
+                      )
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        sliver: SliverGrid(
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: cols,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            childAspectRatio: largeText ? 0.48 : 0.566,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final prod = displayProducts[index];
+                              return _buildBestDealCard(context, prod);
+                            },
+                            childCount: displayProducts.length,
+                          ),
+                        ),
+                      ),
+
+                    const SliverToBoxAdapter(child: SizedBox(height: 60)),
+                  ],
+                ),
               ),
             ),
     );
   }
 
   Widget _buildSortChip(String label, String value) {
-    final isSelected = _sortBy == value;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _sortBy = value;
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? _primaryBlue.withValues(alpha: 0.15) : _cardColor,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? _primaryBlue : _borderColor,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? (_isDark ? Colors.blue.shade300 : _primaryBlue) : _textGray,
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-          ),
-        ),
-      ),
+    return SirkuitChip(
+      label: label,
+      selected: _sortBy == value,
+      onTap: () => setState(() {
+        _sortBy = value;
+      }),
     );
   }
 
   Widget _buildBestDealCard(BuildContext context, Map<String, dynamic> prod) {
-    final name = prod['name'] ?? 'Produk';
+    final name = (prod['name'] ?? 'Produk').toString();
     final origPrice = (prod['price'] as num?) ?? 0;
     final discPrice = (prod['discount_price'] as num?) ?? origPrice;
     final discPercent = (prod['discount_percentage'] as num?)?.toInt() ?? 0;
     final hasDiscount = discPercent > 0 && discPrice < origPrice;
     final imgPath = (prod['image'] ?? prod['image_path'] ?? '').toString();
-    final sponsor = prod['sponsor'] is Map ? prod['sponsor']['name'] ?? 'Mitra Resmi' : 'Mitra Resmi';
-    final tier = prod['sponsor'] is Map ? (prod['sponsor']['tier'] ?? 'PARTNER').toString().toUpperCase() : 'PARTNER';
-    final badgeText = prod['badge'] ?? (hasDiscount ? "HEMAT $discPercent%" : "BEST DEAL");
+    final sponsor = (prod['sponsor'] is Map
+            ? prod['sponsor']['name'] ?? 'Mitra Resmi'
+            : 'Mitra Resmi')
+        .toString();
+    final tier = (prod['sponsor'] is Map
+            ? prod['sponsor']['tier'] ?? 'PARTNER'
+            : 'PARTNER')
+        .toString()
+        .toUpperCase();
+    final String? discountLabel = hasDiscount
+        ? '-$discPercent%'
+        : (prod['badge']?.toString());
+    final String rating = (prod['rating'] ?? '').toString();
+    final String sold = (prod['sold'] ?? '').toString();
+    final String? ratingInfo = rating.isNotEmpty && sold.isNotEmpty
+        ? '$rating · $sold terjual'
+        : rating.isNotEmpty
+        ? rating
+        : sold.isNotEmpty
+        ? '$sold terjual'
+        : null;
+    final String formattedDisc = _formatRupiah(discPrice);
 
-    Widget imgWidget;
-    if (imgPath.startsWith('http')) {
-      imgWidget = Image.network(
-        imgPath,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
-          color: _isDark ? Colors.grey.shade900 : Colors.grey.shade100,
-          child: Icon(Icons.broken_image, color: _textGray),
-        ),
-      );
-    } else {
-      imgWidget = Image.asset(
-        imgPath.isNotEmpty ? imgPath : 'assets/images/product_1.png',
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
-          color: _isDark ? Colors.grey.shade900 : Colors.grey.shade100,
-          child: Icon(Icons.broken_image, color: _textGray),
-        ),
-      );
-    }
+    final Widget imageWidget = Container(
+      color: _tokens.bgMuted,
+      child: imgPath.startsWith('http')
+          ? Image.network(
+              imgPath,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.broken_image_outlined,
+                  color: _tokens.textTertiary,
+                ),
+              ),
+            )
+          : Image.asset(
+              imgPath.isNotEmpty ? imgPath : 'assets/images/product_1.png',
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.broken_image_outlined,
+                  color: _tokens.textTertiary,
+                ),
+              ),
+            ),
+    );
 
-    return Container(
-      decoration: BoxDecoration(
-        color: _cardColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: _isDark ? 0.25 : 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () {
-            WishlistHelper.openProductMarketplace(
-              context,
-              productName: name.toString(),
-              shopeeUrl: prod['shopee_url']?.toString(),
-              tokopediaUrl: prod['tokopedia_url']?.toString(),
-            );
+    return SirkuitProductCard(
+      title: name,
+      price: formattedDisc,
+      originalPrice: hasDiscount ? _formatRupiah(origPrice) : null,
+      discountLabel: discountLabel,
+      ratingInfo: ratingInfo,
+      storeName: sponsor,
+      storeTier: tier,
+      storeTierIcon: SponsorTierStore.iconFor(tier),
+      image: imageWidget,
+      onTap: () {
+        WishlistHelper.openProductMarketplace(
+          context,
+          productName: name,
+          shopeeUrl: prod['shopee_url']?.toString(),
+          tokopediaUrl: prod['tokopedia_url']?.toString(),
+          productId: (prod['id'] as num?)?.toInt(),
+          storeName: sponsor,
+          wishlistItem: {
+            'name': name,
+            'price': formattedDisc,
+            'image': imgPath.isNotEmpty ? imgPath : 'assets/images/product_1.png',
+            'link':
+                (prod['shopee_url'] ?? prod['tokopedia_url'] ?? 'https://shopee.co.id')
+                    .toString(),
           },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. Gambar & Badge
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ClipRRect(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-                      child: imgWidget,
-                    ),
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: hasDiscount
-                                ? [const Color(0xFFE53935), const Color(0xFFC62828)]
-                                : [const Color(0xFFFD761A), const Color(0xFFE05300)],
-                          ),
-                          borderRadius: BorderRadius.circular(6),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.15),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          badgeText.toString(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ),
-                    ),
-                    // APP-02: Icon Penanda Visual Tier Resmi
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.1),
-                              blurRadius: 4,
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          SponsorTierBadge.getFallbackIcon(tier),
-                          size: 13,
-                          color: SponsorTierBadge.getFallbackColor(tier),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // 2. Info Detail Produk
-              Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Sponsor Name & APP-02 Ringkas Badge
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            sponsor.toString(),
-                            style: TextStyle(
-                              color: _isDark ? Colors.blue.shade300 : _primaryBlue,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        SponsorTierBadge(
-                          rawTier: tier,
-                          fontSize: 7.5,
-                          iconSize: 9,
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                          iconSource: SponsorTierStore.iconFor(tier),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    // Product Title
-                    Text(
-                      name.toString(),
-                      style: TextStyle(
-                        color: _textDark,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        height: 1.25,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-
-                    // Harga
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          _formatRupiah(discPrice),
-                          style: TextStyle(
-                            color: hasDiscount ? (_isDark ? const Color(0xFFFF6B6B) : Colors.red.shade700) : _textDark,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (hasDiscount) ...[
-                      const SizedBox(height: 1),
-                      Text(
-                        _formatRupiah(origPrice),
-                        style: TextStyle(
-                          color: _textGray,
-                          fontSize: 10,
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                    ],
-
-                    const SizedBox(height: 6),
-
-                    // Rating & Tombol Beli
-                    Row(
-                      children: [
-                        const Icon(Icons.star_rounded, color: Colors.amber, size: 14),
-                        const SizedBox(width: 2),
-                        Text(
-                          prod['rating']?.toString() ?? '4.9',
-                          style: TextStyle(color: _textDark, fontSize: 10, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          "(${prod['sold']?.toString() ?? '100+'})",
-                          style: TextStyle(color: _textGray, fontSize: 9),
-                        ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEE4D2D).withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            "Beli",
-                            style: TextStyle(
-                              color: Color(0xFFEE4D2D),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+          onWishlistChanged: () {
+            if (mounted) setState(() {});
+          },
+        );
+      },
     );
   }
 }
