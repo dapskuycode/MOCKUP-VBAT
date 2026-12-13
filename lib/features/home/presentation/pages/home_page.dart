@@ -21,6 +21,11 @@ import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/ad_link_handler.dart';
 
+/// Physical pixels for a [logical] extent, so network images decode at display
+/// size instead of full resolution (BUG-042).
+int _decodePx(BuildContext context, double logical) =>
+    (logical * MediaQuery.devicePixelRatioOf(context)).round();
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -631,6 +636,7 @@ class _HomePageState extends State<HomePage> {
         path,
         fit: BoxFit.cover,
         width: double.infinity,
+        cacheWidth: _decodePx(context, MediaQuery.sizeOf(context).width),
         errorBuilder: (context, error, stackTrace) =>
             _adImagePlaceholder(),
       );
@@ -2492,6 +2498,7 @@ class _HomePageState extends State<HomePage> {
                         ? Image.network(
                             assetImage,
                             fit: BoxFit.cover,
+                            cacheWidth: _decodePx(context, 136),
                             errorBuilder: (context, error, stackTrace) => Center(
                               child: Icon(
                                 Icons.phone_android_rounded,
@@ -2704,19 +2711,23 @@ class _HomePageState extends State<HomePage> {
                               fallbackImage: item["image"] ?? "",
                             )
                           : (item["image"] != null && item["image"].toString().startsWith('http'))
-                              ? Image.network(
-                                  item["image"].toString(),
-                                  fit: BoxFit.cover,
-                                  width: double.infinity,
-                                  height: double.infinity,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      Center(
-                                        child: Icon(
-                                          Icons.handyman_rounded,
-                                          color: _primaryBlue,
-                                          size: 36,
+                              ? LayoutBuilder(
+                                  builder: (context, box) => Image.network(
+                                    item["image"].toString(),
+                                    fit: BoxFit.cover,
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                    // Portrait box: bound the height so cover never upscales.
+                                    cacheHeight: _decodePx(context, box.maxHeight),
+                                    errorBuilder: (context, error, stackTrace) =>
+                                        Center(
+                                          child: Icon(
+                                            Icons.handyman_rounded,
+                                            color: _primaryBlue,
+                                            size: 36,
+                                          ),
                                         ),
-                                      ),
+                                  ),
                                 )
                               : Image.asset(
                                   (item["image"] != null && item["image"].toString().isNotEmpty)
@@ -3627,6 +3638,7 @@ class _SponsorSliderCardState extends State<SponsorSliderCard> {
             mediaWidget = Image.network(
               imgPath,
               fit: BoxFit.cover,
+              cacheWidth: _decodePx(context, MediaQuery.sizeOf(context).width),
               errorBuilder: (_, _, _) => Container(
                 color: const Color(0xFF1B4F9B),
                 child: const Center(
