@@ -33,21 +33,40 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final String name = SessionManager.userName.isNotEmpty
         ? SessionManager.userName
         : 'Teknisi VBAT';
     final String memberNo = SessionManager.membershipNumber.isNotEmpty
         ? SessionManager.membershipNumber
         : 'VBAT-2026-ALUMNI';
+    const benefits = [
+      'Semua materi kelas yang kamu miliki',
+      'Hardware Solution (setelah kelas 100%)',
+      'Unduh video offline terenkripsi',
+      'Konsultasi WhatsApp Pak Tomi',
+    ];
 
     return Scaffold(
       backgroundColor: tokens.bgCanvas,
       appBar: AppBar(
         backgroundColor: tokens.bgSurface,
+        foregroundColor: tokens.textPrimary,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: tokens.borderDefault),
+        ),
         leading: IconButton(
           icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              Navigator.of(context).maybePop();
+            }
+          },
         ),
         title: Text(
           'Langganan & Akses',
@@ -66,7 +85,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(SirkuitSpacing.s20),
+                    padding: const EdgeInsets.all(SirkuitSpacing.s16),
                     decoration: BoxDecoration(
                       color: tokens.bgBrand,
                       borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
@@ -80,37 +99,22 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                             Text(
                               'KTA VBAT',
                               style: SirkuitTypography.labelMd(
-                                tokens.textOnBrand.withValues(alpha: 0.85),
+                                tokens.textOnBrand,
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: tokens.textOnBrand.withValues(
-                                  alpha: 0.16,
-                                ),
-                                borderRadius: BorderRadius.circular(
-                                  SirkuitSpacing.r8,
-                                ),
-                              ),
-                              child: Icon(
-                                Icons.qr_code_2_rounded,
-                                color: tokens.textOnBrand,
-                                size: 22,
-                              ),
-                            ),
+                            const SirkuitIcon(SirkuitIconName.qr, size: 36),
                           ],
                         ),
-                        const SizedBox(height: SirkuitSpacing.s12),
+                        const SizedBox(height: SirkuitSpacing.s8),
                         Text(
                           name,
-                          style: SirkuitTypography.titleLg(tokens.textOnBrand),
+                          style: SirkuitTypography.titleMd(tokens.textOnBrand),
                         ),
-                        const SizedBox(height: SirkuitSpacing.s4),
+                        const SizedBox(height: SirkuitSpacing.s8),
                         Text(
                           '$memberNo · Berlaku selamanya',
                           style: SirkuitTypography.bodySm(
-                            tokens.textOnBrand.withValues(alpha: 0.85),
+                            tokens.textOnBrand.withValues(alpha: 0.9),
                           ),
                         ),
                       ],
@@ -122,14 +126,17 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     decoration: BoxDecoration(
                       color: tokens.bgSurface,
                       borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                      border: Border.all(color: tokens.borderDefault),
+                      border: isDark
+                          ? Border.all(color: tokens.borderDefault)
+                          : null,
+                      boxShadow: SirkuitShadows.card(isDark),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const SirkuitIcon(SirkuitIconName.crown, size: 22),
+                            const SirkuitIcon(SirkuitIconName.crown, size: 24),
                             const SizedBox(width: SirkuitSpacing.s8),
                             Expanded(
                               child: Text(
@@ -141,23 +148,22 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: SirkuitSpacing.s8),
+                        const SizedBox(height: 10),
                         Text(
                           'Akses semua materi & Hardware Solution gratis sampai 5 Januari 2027.',
                           style: SirkuitTypography.bodyMd(tokens.textSecondary),
                         ),
-                        const SizedBox(height: SirkuitSpacing.s12),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               '23',
                               style: SirkuitTypography.display(
-                                tokens.textPrice,
+                                tokens.textWarning,
                               ),
                             ),
-                            const SizedBox(width: SirkuitSpacing.s8),
                             Text(
                               'hari lagi',
                               style: SirkuitTypography.bodyMd(
@@ -183,9 +189,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
+                        Wrap(
+                          spacing: SirkuitSpacing.s4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               'Rp100.000',
@@ -193,7 +199,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                                 tokens.textPrimary,
                               ),
                             ),
-                            const SizedBox(width: SirkuitSpacing.s4),
                             Text(
                               '/ tahun',
                               style: SirkuitTypography.bodyMd(
@@ -202,24 +207,20 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: SirkuitSpacing.s12),
-                        for (final feat in const [
-                          'Semua materi kelas yang kamu miliki',
-                          'Hardware Solution (setelah kelas 100%)',
-                          'Unduh video offline terenkripsi',
-                          'Konsultasi WhatsApp Pak Tomi',
-                        ]) ...[
+                        const SizedBox(height: SirkuitSpacing.s8),
+                        for (var i = 0; i < benefits.length; i++) ...[
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Icon(
                                 Icons.check_rounded,
-                                size: 18,
-                                color: tokens.statusSuccess,
+                                size: 20,
+                                color: tokens.textSuccess,
                               ),
                               const SizedBox(width: SirkuitSpacing.s8),
                               Expanded(
                                 child: Text(
-                                  feat,
+                                  benefits[i],
                                   style: SirkuitTypography.bodyMd(
                                     tokens.textPrimary,
                                   ),
@@ -227,7 +228,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: SirkuitSpacing.s8),
+                          if (i < benefits.length - 1)
+                            const SizedBox(height: SirkuitSpacing.s8),
                         ],
                       ],
                     ),
@@ -237,13 +239,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     label: 'Perpanjang sekarang',
                     onPressed: () => context.push('/pricelist'),
                   ),
-                  const SizedBox(height: SirkuitSpacing.s12),
-                  SirkuitButton(
-                    label: 'Lihat Paket Kelas Baru',
-                    variant: SirkuitButtonVariant.secondary,
-                    onPressed: () => context.push('/pricelist'),
-                  ),
-                  const SizedBox(height: SirkuitSpacing.s12),
+                  const SizedBox(height: SirkuitSpacing.s16),
                   Text(
                     'Kalau tidak diperpanjang, materi terkunci. KTA dan sertifikat tetap aktif.',
                     textAlign: TextAlign.center,
