@@ -1,25 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 
-/// Pengelola Tema Global Aplikasi (Light, Dark, System)
+/// Pengelola Tema Global Aplikasi (Light, Dark, System) berbasis Design System "Sirkuit" v1.
 class ThemeManager {
   static const String _storageKey = 'app_theme_mode';
-  static final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier<ThemeMode>(ThemeMode.light);
+  static final ValueNotifier<ThemeMode> themeModeNotifier =
+      ValueNotifier<ThemeMode>(ThemeMode.light);
 
   static ThemeMode get themeMode => themeModeNotifier.value;
 
-  /// Cek apakah saat ini mode gelap aktif berdasarkan notifier atau preferensi sistem
+  /// Cek apakah saat ini mode gelap aktif berdasarkan notifier atau preferensi sistem.
   static bool isDark(BuildContext context) {
     if (themeModeNotifier.value == ThemeMode.dark) return true;
     if (themeModeNotifier.value == ThemeMode.light) return false;
     return Theme.of(context).brightness == Brightness.dark;
   }
 
-  // Dark Mode Tokens
+  /// Ambil token warna semantik Sirkuit v1 sesuai mode aktif.
+  static SirkuitColors tokens(BuildContext context) {
+    return isDark(context) ? SirkuitColors.dark : SirkuitColors.light;
+  }
+
+  // Dark Mode Tokens (tetap dipertahankan untuk kompatibilitas pemanggil lama)
   static const Color darkBg = Color(0xFF0F141C);
   static const Color darkCard = Color(0xFF1E2430);
   static const Color darkBorder = Color(0xFF2D3748);
-  static const Color darkText = Colors.white;
+  static const Color darkText = Color(0xFFF1F5F9);
   static const Color darkTextSecondary = Color(0xFF94A3B8);
 
   static Future<void> init() async {
@@ -49,40 +56,57 @@ class ThemeManager {
 
   // --- Theme Data Definition ---
   static ThemeData get lightTheme {
+    const c = SirkuitColors.light;
     return ThemeData(
       brightness: Brightness.light,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF1B4F9B),
+        seedColor: c.bgBrand,
         brightness: Brightness.light,
+        primary: c.actionPrimary,
+        onPrimary: c.actionOnPrimary,
+        surface: c.bgSurface,
+        onSurface: c.textPrimary,
+        error: c.statusDanger,
       ),
-      scaffoldBackgroundColor: const Color(0xFFF5F7FA),
-      fontFamily: 'Inter',
+      scaffoldBackgroundColor: c.bgCanvas,
+      fontFamily: SirkuitTypography.fontFamily,
+      textTheme: SirkuitTypography.textTheme(c),
       useMaterial3: true,
-      cardColor: Colors.white,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF1B4F9B),
-        foregroundColor: Colors.white,
+      cardColor: c.bgSurface,
+      dividerColor: c.borderDefault,
+      appBarTheme: AppBarTheme(
+        backgroundColor: c.bgBrand,
+        foregroundColor: c.textOnBrand,
         elevation: 0,
+        titleTextStyle: SirkuitTypography.titleMd(c.textOnBrand),
       ),
     );
   }
 
   static ThemeData get darkTheme {
+    const c = SirkuitColors.dark;
     return ThemeData(
       brightness: Brightness.dark,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF1B4F9B),
+        seedColor: SirkuitColors.light.bgBrand,
         brightness: Brightness.dark,
-        surface: const Color(0xFF1E2430),
+        primary: c.actionPrimary,
+        onPrimary: c.actionOnPrimary,
+        surface: c.bgSurfaceRaised,
+        onSurface: c.textPrimary,
+        error: c.statusDanger,
       ),
-      scaffoldBackgroundColor: const Color(0xFF0F141C),
-      fontFamily: 'Inter',
+      scaffoldBackgroundColor: c.bgCanvas,
+      fontFamily: SirkuitTypography.fontFamily,
+      textTheme: SirkuitTypography.textTheme(c),
       useMaterial3: true,
-      cardColor: const Color(0xFF1E2430),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF151B26),
-        foregroundColor: Colors.white,
+      cardColor: c.bgSurfaceRaised,
+      dividerColor: c.borderDefault,
+      appBarTheme: AppBarTheme(
+        backgroundColor: c.bgBrand,
+        foregroundColor: c.textOnBrand,
         elevation: 0,
+        titleTextStyle: SirkuitTypography.titleMd(c.textOnBrand),
       ),
     );
   }
