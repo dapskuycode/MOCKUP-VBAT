@@ -61,15 +61,8 @@ class WishlistHelper {
           ),
         );
 
-        final queryParams = <String, dynamic>{};
-        if (SessionManager.userEmail.isNotEmpty) {
-          queryParams['email'] = SessionManager.userEmail;
-        }
-        if (SessionManager.userId != null) {
-          queryParams['user_id'] = SessionManager.userId;
-        }
-
-        final res = await dio.get('/wishlist/user', queryParameters: queryParams);
+        // Backend identifies the user from the Sanctum token; never put email in the URL (BUG-038).
+        final res = await dio.get('/wishlist/user');
         if (res.statusCode == 200 && res.data['status'] == 'success') {
           final List backendData = res.data['data'] ?? [];
           if (backendData.isNotEmpty) {

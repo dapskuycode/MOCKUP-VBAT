@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only (src/debug). Allows cleartext HTTP to the dev server, nothing else.
+     Release/profile builds do not ship this file, so cleartext stays blocked there (BUG-038).
+     Delete the domain-config once the dev API moves to HTTPS. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">157.173.97.6</domain>
+    </domain-config>
+</network-security-config>

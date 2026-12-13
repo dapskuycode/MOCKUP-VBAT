@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug only: allow cleartext HTTP to the dev server (BUG-038).
+         Release has no config, so it uses the platform default (cleartext blocked on API 28+). -->
+    <application android:networkSecurityConfig="@xml/network_security_config"/>
 </manifest>

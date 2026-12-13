@@ -9,6 +9,10 @@ class AppConfig {
   static const int buildNumber = 4;
   static const String buildEnvironment = kReleaseMode ? 'production' : 'staging/local';
 
+  /// SATU-SATUNYA tempat URL API default. Ganti ke domain HTTPS begitu tersedia
+  /// (BUG-038). Selama masih HTTP, URL ini hanya jalan di build debug: build
+  /// release/profile menolak cleartext (Android network security config, iOS ATS),
+  /// jadi build rilis wajib memakai --dart-define=API_BASE_URL=https://...
   static const String _defaultApiUrl = 'http://157.173.97.6:8088/api/v1';
   static const String _prefKeyApiBaseUrl = 'custom_api_base_url';
 
