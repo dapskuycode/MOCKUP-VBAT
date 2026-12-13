@@ -113,35 +113,48 @@ class CourseAccessBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool hasAccess = course.access.hasAccess;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(SirkuitSpacing.s16),
       decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        border: Border.all(color: tokens.borderDefault),
-        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        color: hasAccess ? tokens.bgBrandSubtle : tokens.bgPromoSubtle,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            accessMessage(course.access.state),
-            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          Icon(
+            hasAccess ? Icons.verified_user_rounded : Icons.lock_rounded,
+            color: hasAccess ? tokens.textBrand : tokens.textWarning,
+            size: 28,
           ),
-          if (course.access.expiresAt != null) ...[
-            const SizedBox(height: SirkuitSpacing.s4),
-            Text(
-              'Batas masa akses: ${course.access.expiresAt!.toLocal().toString().substring(0, 16)}',
-              style: SirkuitTypography.bodySm(tokens.textSecondary),
+          const SizedBox(width: SirkuitSpacing.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  accessMessage(course.access.state),
+                  style: SirkuitTypography.titleSm(tokens.textPrimary),
+                ),
+                if (course.access.expiresAt != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Batas masa akses: ${course.access.expiresAt!.toLocal().toString().substring(0, 16)}',
+                    style: SirkuitTypography.bodySm(tokens.textSecondary),
+                  ),
+                ],
+                if (!hasAccess) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Silabus tetap dapat dilihat. Materi memerlukan akses yang sesuai.',
+                    style: SirkuitTypography.bodySm(tokens.textSecondary),
+                  ),
+                ],
+              ],
             ),
-          ],
-          if (!course.access.hasAccess) ...[
-            const SizedBox(height: SirkuitSpacing.s4),
-            Text(
-              'Silabus tetap dapat dilihat. Materi memerlukan akses yang sesuai.',
-              style: SirkuitTypography.bodySm(tokens.textSecondary),
-            ),
-          ],
+          ),
         ],
       ),
     );
