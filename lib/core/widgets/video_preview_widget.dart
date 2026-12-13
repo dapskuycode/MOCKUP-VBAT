@@ -2,14 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
+import 'video_preview_pool.dart';
+
 class VideoPreviewWidget extends StatefulWidget {
+  /// Minimum visible fraction before a preview creates and plays its video.
+  static const double activationFraction = 0.6;
+
   final String videoUrl;
   final String fallbackImage;
+
+  @visibleForTesting
+  final VideoPreviewPool<VideoPlayerController>? pool;
 
   const VideoPreviewWidget({
     super.key,
     required this.videoUrl,
     required this.fallbackImage,
+    this.pool,
   });
 
   @override
@@ -21,92 +30,93 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
   bool _isInitialized = false;
   bool _hasError = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _initVideo();
-  }
+  VideoPreviewPool<VideoPlayerController> get _pool =>
+      widget.pool ?? videoPreviewPool;
 
   @override
   void didUpdateWidget(covariant VideoPreviewWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.videoUrl != widget.videoUrl) {
-      _disposeVideo();
-      _initVideo();
+      // The detector key changes with the URL, so its next report re-activates.
+      _deactivate(oldWidget.pool ?? videoPreviewPool);
+      _hasError = false;
     }
   }
 
-  void _initVideo() {
-    if (_controller != null) return;
+  VideoPlayerController _createController() {
+    final options = VideoPlayerOptions(mixWithOthers: true);
+    return widget.videoUrl.startsWith('http')
+        ? VideoPlayerController.networkUrl(
+            Uri.parse(widget.videoUrl),
+            videoPlayerOptions: options,
+          )
+        : VideoPlayerController.asset(
+            widget.videoUrl,
+            videoPlayerOptions: options,
+          );
+  }
+
+  void _activate() {
+    if (_controller != null || _hasError) return;
 
     try {
-      if (widget.videoUrl.startsWith('http')) {
-        _controller = VideoPlayerController.networkUrl(
-          Uri.parse(widget.videoUrl),
-          videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-        );
-      } else {
-        _controller = VideoPlayerController.asset(
-          widget.videoUrl,
-          videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-        );
-      }
-
-      _controller!.initialize().then((_) {
-        if (mounted) {
-          setState(() {
-            _isInitialized = true;
-            _hasError = false;
-          });
-          _controller!.setVolume(0.0); // Muted required for browser autoplay
-          _controller!.setLooping(true);
-          _controller!.play();
-        }
+      final controller = _pool.acquire(
+        this,
+        _createController,
+        onEvicted: _onEvicted,
+      );
+      setState(() => _controller = controller);
+      controller.initialize().then((_) {
+        if (!mounted || _controller != controller) return;
+        controller.setVolume(0.0); // Muted required for browser autoplay
+        controller.setLooping(true);
+        controller.play();
+        setState(() => _isInitialized = true);
       }).catchError((e) {
         debugPrint("Video init error: $e");
-        if (mounted) {
-          setState(() {
-            _hasError = true;
-          });
-        }
+        if (!mounted || _controller != controller) return;
+        _deactivate(_pool);
+        setState(() => _hasError = true);
       });
     } catch (e) {
       debugPrint("Video setup error: $e");
-      if (mounted) {
-        setState(() {
-          _hasError = true;
-        });
-      }
+      _deactivate(_pool);
+      if (mounted) setState(() => _hasError = true);
     }
   }
 
-  void _disposeVideo() {
-    _controller?.pause();
-    _controller?.dispose();
+  /// Disposes the controller (not just pause) so its decoder memory is freed.
+  void _deactivate(VideoPreviewPool<VideoPlayerController> pool) {
     _controller = null;
     _isInitialized = false;
+    pool.release(this);
+  }
+
+  void _onEvicted() {
+    if (!mounted) return;
+    setState(() {
+      _controller = null;
+      _isInitialized = false;
+    });
   }
 
   @override
   void dispose() {
-    _disposeVideo();
+    _deactivate(_pool);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return VisibilityDetector(
-      key: Key('video-preview-${widget.videoUrl.hashCode}'),
+      // State identity keeps keys unique when several cards share one URL.
+      key: ValueKey<Object>((this, widget.videoUrl)),
       onVisibilityChanged: (info) {
-        if (!mounted || _controller == null || !_isInitialized) return;
-        if (info.visibleFraction > 0.3) {
-          if (!_controller!.value.isPlaying) {
-            _controller!.play();
-          }
-        } else {
-          if (_controller!.value.isPlaying) {
-            _controller!.pause();
-          }
+        if (!mounted) return;
+        if (info.visibleFraction >= VideoPreviewWidget.activationFraction) {
+          _activate();
+        } else if (_controller != null) {
+          setState(() => _deactivate(_pool));
         }
       },
       child: Stack(
@@ -160,8 +170,18 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
               ),
             ),
 
+          // Inactive preview: static thumbnail with a play hint
+          if (_controller == null && !_hasError)
+            const Center(
+              child: Icon(
+                Icons.play_circle_filled_rounded,
+                color: Colors.white70,
+                size: 48,
+              ),
+            ),
+
           // Loading indicator when preparing video
-          if (!_isInitialized && !_hasError)
+          if (_controller != null && !_isInitialized && !_hasError)
             Container(
               color: Colors.black.withValues(alpha: 0.3),
               child: const Center(
