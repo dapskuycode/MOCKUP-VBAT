@@ -10,30 +10,28 @@ class HomeHeaderSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final SirkuitColors tokens = ThemeManager.tokens(context);
-    final bool isDark = ThemeManager.isDark(context);
 
     return SliverAppBar(
       backgroundColor: tokens.bgBrand,
       pinned: true,
       floating: true,
       elevation: 0,
+      scrolledUnderElevation: 0,
       expandedHeight: 68,
       toolbarHeight: 68,
+      titleSpacing: SirkuitSpacing.s16,
       flexibleSpace: FlexibleSpaceBar(
         background: Container(color: tokens.bgBrand),
       ),
       title: Row(
         children: [
-          // Search Bar
+          // Search Bar (Figma 45:4002 Light / 45:4112 Dark)
           Expanded(
             child: Container(
               height: 44,
               decoration: BoxDecoration(
-                color: isDark ? tokens.bgSurfaceRaised : tokens.bgSurface,
+                color: tokens.bgSurface,
                 borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                border: Border.all(
-                  color: isDark ? tokens.borderDefault : Colors.transparent,
-                ),
               ),
               padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s12),
               child: Row(
@@ -51,21 +49,13 @@ class HomeHeaderSliver extends StatelessWidget {
                           ),
                           const SizedBox(width: SirkuitSpacing.s8),
                           Expanded(
-                            child: TextField(
-                              enabled: false,
-                              readOnly: true,
-                              decoration: InputDecoration(
-                                hintText: 'Cari kursus atau sparepart...',
-                                hintStyle: SirkuitTypography.bodyMd(
-                                  tokens.textTertiary,
-                                ).copyWith(fontSize: 13),
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
-                              ),
+                            child: Text(
+                              'Cari kursus atau sparepart...',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: SirkuitTypography.bodyMd(
-                                tokens.textPrimary,
-                              ).copyWith(fontSize: 13),
+                                tokens.textTertiary,
+                              ),
                             ),
                           ),
                         ],
@@ -91,31 +81,32 @@ class HomeHeaderSliver extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: SirkuitSpacing.s8),
-          // Notification Icon
-          IconButton(
-            onPressed: () => context.push('/notification'),
-            constraints: const BoxConstraints(
-              minWidth: SirkuitSpacing.minTouchTarget,
-              minHeight: SirkuitSpacing.minTouchTarget,
-            ),
-            icon: Icon(
-              Icons.notifications_outlined,
-              color: tokens.textOnBrand,
-              size: 24,
+          const SizedBox(width: SirkuitSpacing.s12),
+          // Notification Icon (Figma 45:4005: 26dp notifications)
+          InkResponse(
+            onTap: () => context.push('/notification'),
+            radius: 22,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(
+                Icons.notifications_rounded,
+                color: tokens.textOnBrand,
+                size: 26,
+              ),
             ),
           ),
-          // Wishlist Icon
-          IconButton(
-            onPressed: () => context.push('/wishlist'),
-            constraints: const BoxConstraints(
-              minWidth: SirkuitSpacing.minTouchTarget,
-              minHeight: SirkuitSpacing.minTouchTarget,
-            ),
-            icon: Icon(
-              Icons.favorite_border_rounded,
-              color: tokens.textOnBrand,
-              size: 24,
+          const SizedBox(width: 2),
+          // Wishlist Icon (Figma 45:4006: 26dp favorite_border)
+          InkResponse(
+            onTap: () => context.push('/wishlist'),
+            radius: 22,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(
+                Icons.favorite_border_rounded,
+                color: tokens.textOnBrand,
+                size: 26,
+              ),
             ),
           ),
         ],

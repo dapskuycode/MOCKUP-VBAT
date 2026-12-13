@@ -63,6 +63,9 @@ class _HomePageState extends State<HomePage> {
   // mitra, maupun tautan contoh di kode.
   List<Map<String, dynamic>> _bestDeals = [];
 
+  Timer? _countdownTimer;
+  Duration _dealCountdown = const Duration(hours: 2, minutes: 14, seconds: 33);
+
   final ScrollController _scrollController = ScrollController();
 
   // CW-09: banner promo hanya diisi dari API /banners/hero. Tidak ada banner,
@@ -263,6 +266,12 @@ class _HomePageState extends State<HomePage> {
           _scrollController.position.maxScrollExtent - 400) {
         _loadMore();
       }
+    });
+
+    _syncDealCountdown();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      _syncDealCountdown();
     });
 
     // Tampilkan pop-up iklan saat pertama kali buka
@@ -679,8 +688,20 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+  void _syncDealCountdown() {
+    final now = DateTime.now();
+    final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    final diff = endOfDay.difference(now);
+    setState(() {
+      _dealCountdown = diff.isNegative
+          ? const Duration(hours: 2, minutes: 14, seconds: 33)
+          : diff;
+    });
+  }
+
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
     _scrollController.dispose();
     super.dispose();
@@ -852,442 +873,618 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // --- Dynamic Slivers Generator (Alternating Grid & Full Width Blocks) ---
+  // --- Dynamic Slivers Generator (Figma 01 Beranda & TB01) ---
   List<Widget> _buildSlivers(BuildContext context) {
-    List<Widget> slivers = [];
+    final bool isTabletWide =
+        MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
+    final List<Widget> slivers = [];
 
     // 1. Header Sliver
     slivers.add(const HomeHeaderSliver());
 
-    // 2. Quick Actions Container (Sirkuit IconTile)
+    // 2. Aksi Cepat, Menu Ikon Utama (5), Hero Sponsor (16:9), & Event Promo Carousel
     slivers.add(
       SliverToBoxAdapter(
         child: Container(
           color: _cardColor,
-          padding: const EdgeInsets.symmetric(vertical: SirkuitSpacing.s12),
-          child: SizedBox(
-            height: 58,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s16),
-              physics: const BouncingScrollPhysics(),
+          padding: isTabletWide
+              ? const EdgeInsets.fromLTRB(24, 16, 24, 16)
+              : const EdgeInsets.fromLTRB(0, 10, 0, 8),
+          child: SirkuitAdaptiveBody(
+            child: isTabletWide
+                ? _buildTabletHeroAndMenu()
+                : _buildPhoneHeroAndMenu(),
+          ),
+        ),
+      ),
+    );
+
+    // Gap antara Header/Menu/Hero dengan seksi Best Deal (Figma 45:4033)
+    slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 8)));
+
+    // 3. Best Deal Section (Figma 45:4034 & TB01 64:413)
+    slivers.add(
+      SliverToBoxAdapter(
+        child: Container(
+          color: _cardColor,
+          padding: const EdgeInsets.fromLTRB(0, 12, 0, 16),
+          child: SirkuitAdaptiveBody(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildQuickAction(
-                  SirkuitIconName.certificate,
-                  SirkuitIconHue.green,
-                  'Sertifikat Saya',
-                  'Lihat pencapaian',
-                  onTap: () => context.push('/certificate'),
-                ),
-                const SizedBox(width: SirkuitSpacing.s12),
-                _buildQuickAction(
-                  SirkuitIconName.flame,
-                  SirkuitIconHue.orange,
-                  'Streak Belajar',
-                  '3 hari beruntun!',
-                  onTap: () => _showStreakDialog(),
-                ),
-                const SizedBox(width: SirkuitSpacing.s12),
-                _buildQuickAction(
-                  SirkuitIconName.kta,
-                  SirkuitIconHue.blue,
-                  'Member VBat',
-                  'Akses Alumni',
-                  onTap: () => context.push('/subscription'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    // 3. Grid Menu Ikon Utama (5 Icons Duotone Sirkuit) + Banner Promo
-    slivers.add(
-      SliverToBoxAdapter(
-        child: Container(
-          color: _cardColor,
-          margin: const EdgeInsets.only(bottom: SirkuitSpacing.s4),
-          padding: const EdgeInsets.fromLTRB(
-            SirkuitSpacing.s16,
-            SirkuitSpacing.s4,
-            SirkuitSpacing.s16,
-            0,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildIconMenu(
-                    SirkuitIconName.course,
-                    SirkuitIconHue.blue,
-                    'Kelas Saya',
-                    badge: '',
-                    onTap: () {
-                      SessionManager.currentTabIndex.value = 2; // Belajar Tab
-                    },
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isTabletWide ? 24 : 16,
                   ),
-                  _buildIconMenu(
-                    SirkuitIconName.tools,
-                    SirkuitIconHue.orange,
-                    'Alat Servis',
-                    badge: 'PROMO',
-                    badgeColor: _tokens.badgePromo,
-                    badgeTextColor: _tokens.badgeOnPromo,
-                    onTap: () {
-                      SessionManager.currentTabIndex.value = 1; // Shop Tab
-                    },
-                  ),
-                  _buildIconMenu(
-                    SirkuitIconName.crown,
-                    SirkuitIconHue.amber,
-                    'VBat Premium',
-                    badge: 'VIP',
-                    badgeColor: SirkuitColors.tierGold,
-                    badgeTextColor: _tokens.badgeOnPromo,
-                    onTap: () => context.push('/pricelist'),
-                  ),
-                  _buildIconMenu(
-                    SirkuitIconName.megaphone,
-                    SirkuitIconHue.blue,
-                    'Pusat Informasi',
-                    badge: '',
-                    onTap: () {
-                      SessionManager.currentTabIndex.value = 3; // Informasi Tab
-                    },
-                  ),
-                  _buildIconMenu(
-                    SirkuitIconName.partner,
-                    SirkuitIconHue.sky,
-                    'Mitra',
-                    badge: '',
-                    onTap: () {
-                      SessionManager.currentTabIndex.value = 1;
-                    },
-                  ),
-                ],
-              ),
-              // Banner Promo Ala Tokopedia (menggantikan Kategori)
-              _buildPromoBannerSlider(),
-              // Event Promo Carousel (EVENT-02)
-              if (_activeDiscountEvents.isNotEmpty)
-                EventPromoCarousel(
-                  events: _activeDiscountEvents,
-                  margin: const EdgeInsets.only(top: 8, bottom: 4),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    // POIN 8: Best Deal - produk dari mitra sponsor
-    slivers.add(
-      SliverToBoxAdapter(
-        child: Container(
-          color: _cardColor,
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      context.push('/best-deals');
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [_orangeSale, const Color(0xFFFF9800)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        ),
-                        borderRadius: BorderRadius.circular(8),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _orangeSale.withValues(alpha: 0.3),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
+                  child: Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () => context.push('/best-deals'),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
                           ),
-                        ],
-                      ),
-                      child: Row(
-                        children: const [
-                          Icon(
-                            Icons.workspace_premium_rounded,
-                            color: Colors.white,
-                            size: 16,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFF25C05), Color(0xFFFF9800)],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x4DFD761A),
+                                blurRadius: 6,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
                           ),
-                          SizedBox(width: 4),
-                          Text(
-                            "BEST DEAL",
+                          child: const Text(
+                            'BEST DEAL',
                             style: TextStyle(
                               color: Colors.white,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w800,
                               fontSize: 12,
                               letterSpacing: 0.5,
                             ),
                           ),
-                        ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
+                      _buildCountdownRow(),
+                      const Spacer(),
+                      GestureDetector(
+                        onTap: () => context.push('/best-deals'),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Lihat Semua',
+                              style: SirkuitTypography.labelMd(_primaryBlue)
+                                  .copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: _primaryBlue,
+                              size: 16,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_bestDeals.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 248,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTabletWide ? 24 : 16,
+                      ),
+                      itemCount: _bestDeals.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (context, idx) {
+                        final item = _bestDeals[idx];
+                        final origPrice = _formatRupiah(item['price'] ?? 0);
+                        final discPrice = _formatRupiah(
+                          item['discount_price'] ?? item['price'] ?? 0,
+                        );
+                        final discNum = item['discount_percentage'] ?? 15;
+                        final discPercent = '$discNum%';
+                        final partnerName =
+                            item['sponsor'] != null &&
+                                item['sponsor']['name'] != null
+                            ? item['sponsor']['name'].toString()
+                            : (item['partner'] ?? 'BraderParts');
+                        final tier =
+                            (item['sponsor']?['tier'] ?? item['tier'] ?? 'PARTNER')
+                                .toString();
+                        return _buildBestDealCard(
+                          item['name'] ?? '',
+                          discPrice,
+                          origPrice,
+                          discPercent,
+                          item['image'] ?? 'assets/images/product_battery.png',
+                          partner: partnerName,
+                          tier: tier,
+                        );
+                      },
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  // POIN 8: label mitra
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _isDark ? const Color(0xFF3B2B15) : const Color(0xFFFFF3E0),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: const Color(0xFFFFB300).withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Row(
-                      children: const [
-                        Icon(
-                          Icons.verified_rounded,
-                          color: Color(0xFFFFB300),
-                          size: 10,
-                        ),
-                        SizedBox(width: 3),
-                        Text(
-                          "Produk Mitra",
-                          style: TextStyle(
-                            color: Color(0xFFE65100),
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // 4. Banner Pemisah Sponsor 3:1 (Figma 45:4046)
+    slivers.add(
+      SliverToBoxAdapter(
+        child: SirkuitAdaptiveBody(child: _buildStaticSeparatorBanner()),
+      ),
+    );
+
+    // 5. Header Rekomendasi Untukmu (Figma 45:4050)
+    slivers.add(
+      SliverToBoxAdapter(
+        child: SirkuitAdaptiveBody(
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: isTabletWide ? 24 : 16,
+              vertical: 4,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Rekomendasi Untukmu',
+                    style: SirkuitTypography.titleMd(_textDark).copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const Spacer(),
-                  // APP-01: Navigasi tombol Best Deal di Beranda langsung ke Best Deals Page
-                  GestureDetector(
-                    onTap: () {
-                      context.push('/best-deals');
-                    },
+                ),
+                const SirkuitIcon(SirkuitIconName.star, size: 20),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // 6. Mosaic blocks (4 baris x 2 kolom di Phone, 4 kolom seimbang di Tablet TB01)
+    for (int blockIdx = 0; blockIdx < _mosaicBlocks.length; blockIdx++) {
+      slivers.add(
+        SliverToBoxAdapter(
+          child: SirkuitAdaptiveBody(
+            child: _buildMosaicBlock(context, _mosaicBlocks[blockIdx]),
+          ),
+        ),
+      );
+      slivers.add(
+        SliverToBoxAdapter(
+          child: SirkuitAdaptiveBody(child: _buildStaticSeparatorBanner()),
+        ),
+      );
+    }
+
+    // 7. Feed Skeleton + FeedFooter (Figma 52:4992)
+    if (_isLoadingMore) {
+      slivers.add(
+        SliverToBoxAdapter(
+          child: SirkuitAdaptiveBody(
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: isTabletWide ? 24 : 8,
+                vertical: 8,
+              ),
+              child: Column(
+                children: [
+                  const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: ProductCardSkeleton()),
+                      SizedBox(width: 7),
+                      Expanded(child: CourseCardSkeleton()),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16, bottom: 24),
                     child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          "Lihat Semua",
-                          style: TextStyle(
+                        SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
                             color: _primaryBlue,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
                           ),
                         ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: _primaryBlue,
-                          size: 16,
+                        const SizedBox(width: 8),
+                        Text(
+                          'Memuat lainnya…',
+                          style: SirkuitTypography.bodySm(_textGray).copyWith(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 170,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: _bestDeals.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (context, idx) {
-                    final item = _bestDeals[idx];
-                    final origPrice = _formatRupiah(item['price'] ?? 0);
-                    final discPrice = _formatRupiah(item['discount_price'] ?? item['price'] ?? 0);
-                    final discPercent = "${item['discount_percentage'] ?? 15}%";
-                    final partnerName = item['sponsor'] != null && item['sponsor']['name'] != null
-                        ? item['sponsor']['name'].toString()
-                        : (item['partner'] ?? 'BraderParts');
-                    return _buildBestDealCard(
-                      item['name'] ?? '',
-                      discPrice,
-                      origPrice,
-                      discPercent,
-                      item['image'] ?? 'assets/images/product_battery.png',
-                      partner: partnerName,
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    // POIN 5: Banner Sponsor antara Flash Sale dan Rekomendasi diganti dengan gambar statis
-    slivers.add(SliverToBoxAdapter(child: _buildStaticSeparatorBanner()));
-
-    // 5. Header Rekomendasi
-    slivers.add(
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Row(
-            children: [
-              Text(
-                "Rekomendasi Untukmu",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: _textDark,
-                ),
-              ),
-              const Spacer(),
-              const Icon(
-                Icons.star_outline_rounded,
-                color: Colors.grey,
-                size: 20,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    // 6. Mosaic blocks — setiap blok = 4 baris × 2 kolom (8 card), lalu jeda banner statis
-    for (int blockIdx = 0; blockIdx < _mosaicBlocks.length; blockIdx++) {
-      slivers.add(
-        SliverToBoxAdapter(
-          child: _buildMosaicBlock(context, _mosaicBlocks[blockIdx]),
-        ),
-      );
-      // Separator setelah setiap blok 8 card: Gambar PHOTO-2026-07-22-20-20-24 statis tanpa slider
-      slivers.add(SliverToBoxAdapter(child: _buildStaticSeparatorBanner()));
-    }
-
-    // 7. Loading skeleton
-    if (_isLoadingMore) {
-      slivers.add(
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(child: ProductCardSkeleton()),
-                SizedBox(width: 12),
-                Expanded(child: ProductCardSkeleton()),
-              ],
             ),
           ),
         ),
       );
     }
 
-    // POIN 14: Hardware Solution Section
-    slivers.add(SliverToBoxAdapter(child: _buildHardwareSolutionSection()));
-
-    // 8. Safe area padding
-    slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 100)));
+    // 8. Safe area ruang nav bawah
+    slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 96)));
 
     return slivers;
   }
 
-  // ---- MOSAIC BLOCK BUILDER ----
-  // Layout Masonry (2 kolom independen):
-  // x = produk / banner (rasio portrait 0.68), y = kursus (rasio kotak 1:1 mutlak).
-  // Karena setiap pola di _mosaicPatterns memiliki tepat 2 'x' dan 2 'y' di tiap kolomnya,
-  // maka total tinggi kolom kiri dan kanan selalu persis sama (tidak ada gap di akhir block!).
+  Widget _buildPhoneHeroAndMenu() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 48,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s16),
+            physics: const BouncingScrollPhysics(),
+            children: [
+              _buildQuickAction(
+                SirkuitIconName.certificate,
+                SirkuitIconHue.green,
+                'Sertifikat Saya',
+                'Lihat pencapaian',
+                onTap: () => context.push('/certificate'),
+              ),
+              const SizedBox(width: 10),
+              _buildQuickAction(
+                SirkuitIconName.flame,
+                SirkuitIconHue.orange,
+                'Streak Belajar',
+                '3 hari beruntun!',
+                onTap: _showStreakDialog,
+              ),
+              const SizedBox(width: 10),
+              _buildQuickAction(
+                SirkuitIconName.kta,
+                SirkuitIconHue.blue,
+                'Member VBat',
+                'Akses Alumni',
+                onTap: _showMemberDialog,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          child: _buildMainMenuRow(),
+        ),
+        _buildPromoBannerSlider(),
+        if (_activeDiscountEvents.isNotEmpty)
+          EventPromoCarousel(
+            events: _activeDiscountEvents,
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildTabletHeroAndMenu() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 6,
+          child: HorizontalSponsorSlider(
+            key: const ValueKey('home_top_hero_slider'),
+            banners: _promoBanners,
+            margin: EdgeInsets.zero,
+            aspectRatio: 16 / 9,
+            borderRadius: 12,
+            figmaCleanStyle: true,
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          flex: 4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  children: [
+                    _buildQuickAction(
+                      SirkuitIconName.certificate,
+                      SirkuitIconHue.green,
+                      'Sertifikat Saya',
+                      'Lihat pencapaian',
+                      onTap: () => context.push('/certificate'),
+                    ),
+                    const SizedBox(width: 10),
+                    _buildQuickAction(
+                      SirkuitIconName.flame,
+                      SirkuitIconHue.orange,
+                      'Streak Belajar',
+                      '3 hari beruntun!',
+                      onTap: _showStreakDialog,
+                    ),
+                    const SizedBox(width: 10),
+                    _buildQuickAction(
+                      SirkuitIconName.kta,
+                      SirkuitIconHue.blue,
+                      'Member VBat',
+                      'Akses Alumni',
+                      onTap: _showMemberDialog,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildMainMenuRow(),
+              if (_activeDiscountEvents.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                EventPromoCarousel(
+                  events: _activeDiscountEvents,
+                  margin: EdgeInsets.zero,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMainMenuRow() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildIconMenu(
+          SirkuitIconName.course,
+          SirkuitIconHue.blue,
+          'Kelas Saya',
+          onTap: () {
+            SessionManager.currentTabIndex.value = 2; // Belajar Tab
+          },
+        ),
+        _buildIconMenu(
+          SirkuitIconName.tools,
+          SirkuitIconHue.orange,
+          'Alat Servis',
+          onTap: () {
+            SessionManager.currentTabIndex.value = 1; // Shop Tab
+          },
+        ),
+        _buildIconMenu(
+          SirkuitIconName.crown,
+          SirkuitIconHue.amber,
+          'VBat Premium',
+          onTap: () => context.push('/pricelist'),
+        ),
+        _buildIconMenu(
+          SirkuitIconName.megaphone,
+          SirkuitIconHue.blue,
+          'Pusat Informasi',
+          onTap: () {
+            SessionManager.currentTabIndex.value = 3; // Informasi Tab
+          },
+        ),
+        _buildIconMenu(
+          SirkuitIconName.partner,
+          SirkuitIconHue.sky,
+          'Mitra',
+          onTap: () {
+            SessionManager.currentTabIndex.value = 1;
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCountdownRow() {
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    final hours = twoDigits(_dealCountdown.inHours.remainder(24));
+    final mins = twoDigits(_dealCountdown.inMinutes.remainder(60));
+    final secs = twoDigits(_dealCountdown.inSeconds.remainder(60));
+
+    Widget box(String value) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xFF15161A),
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
+      ),
+      child: Text(
+        value,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          height: 1.15,
+        ),
+      ),
+    );
+
+    Widget colon() => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Text(
+        ':',
+        style: SirkuitTypography.labelSm(_textDark).copyWith(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Berakhir',
+          style: SirkuitTypography.bodySm(_textGray).copyWith(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(width: 6),
+        box(hours),
+        colon(),
+        box(mins),
+        colon(),
+        box(secs),
+      ],
+    );
+  }
+
+  // ---- MOSAIC BLOCK BUILDER (Figma 58:4939 & TB01 64:619) ----
+  // Setiap kolom selalu memiliki jumlah slot tinggi (x) & pendek (y) seimbang,
+  // sehingga tinggi semua kolom sama persis tanpa celah kosong.
   Widget _buildMosaicBlock(BuildContext context, Map<String, dynamic> block) {
     final pattern = (block['pattern'] as List)
         .map((r) => (r as List).cast<String>())
         .toList();
     final items = (block['items'] as List).cast<Map<String, dynamic>>();
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-      child: LayoutBuilder(
-        builder: (_, constraints) {
-          final int cols = SirkuitBreakpoints.productColumns(
-            constraints.maxWidth,
-          );
-          if (cols > 2) {
-            final flatCells = <({String type, Map<String, dynamic> item})>[];
-            for (int row = 0; row < 4; row++) {
-              flatCells.add((type: pattern[row][0], item: items[row * 2]));
-              flatCells.add((type: pattern[row][1], item: items[row * 2 + 1]));
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        final bool isWideTablet =
+            constraints.maxWidth >= SirkuitBreakpoints.mediumMax;
+        final double hPad = isWideTablet ? 24 : 8;
+        final double gap = isWideTablet ? 12 : 7;
+        final int cols = isWideTablet ? 4 : 2;
+        final double innerW = constraints.maxWidth - (hPad * 2);
+        final double cw = (innerW - (gap * (cols - 1))) / cols;
+        final double hTall = max(cw + 132, cw * (308 / 185));
+        final double hShort = max(cw * (116 / 185) + 78, cw * (192 / 185));
+
+        if (isWideTablet) {
+          // Pisahkan 4 slot x (tall) & 4 slot y (short) dari blok menjadi 4 kolom,
+          // masing-masing kolom berisi 1 tall + 1 short (urutan berselang-seling).
+          final tallEntries = <({String type, Map<String, dynamic> item})>[];
+          final shortEntries = <({String type, Map<String, dynamic> item})>[];
+          for (int row = 0; row < 4; row++) {
+            for (int col = 0; col < 2; col++) {
+              final type = pattern[row][col];
+              final item = items[row * 2 + col];
+              if (type == 'x' || item['type'] == 'banner_sponsor') {
+                tallEntries.add((type: 'x', item: item));
+              } else {
+                shortEntries.add((type: 'y', item: item));
+              }
             }
-            return GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: cols,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 0.72,
-              ),
-              itemCount: flatCells.length,
-              itemBuilder: (ctx, idx) =>
-                  _buildMosaicCell(ctx, flatCells[idx].type, flatCells[idx].item),
-            );
           }
+          return Padding(
+            padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: List.generate(4, (colIdx) {
+                final tall = tallEntries[colIdx];
+                final short = shortEntries[colIdx];
+                final bool tallFirst = colIdx.isEven;
+                final first = tallFirst ? tall : short;
+                final second = tallFirst ? short : tall;
+                final double h1 = tallFirst ? hTall : hShort;
+                final double h2 = tallFirst ? hShort : hTall;
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: colIdx < 3 ? gap : 0),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          width: cw,
+                          height: h1,
+                          child: _buildMosaicCell(
+                            context,
+                            first.type,
+                            first.item,
+                            cw,
+                          ),
+                        ),
+                        SizedBox(height: gap),
+                        SizedBox(
+                          width: cw,
+                          height: h2,
+                          child: _buildMosaicCell(
+                            context,
+                            second.type,
+                            second.item,
+                            cw,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          );
+        }
 
-          final cw = (constraints.maxWidth - 6) / 2; // lebar tiap kolom / card
-
-          return Row(
+        return Padding(
+          padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 0),
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Kolom Kiri (indeks item genap: 0, 2, 4, 6)
               Expanded(
                 child: Column(
                   children: List.generate(4, (row) {
                     final type = pattern[row][0];
                     final item = items[row * 2];
-                    final h = type == 'x' ? cw / 0.68 : cw;
+                    final h = type == 'x' ? hTall : hShort;
 
                     return Padding(
-                      padding: EdgeInsets.only(bottom: row < 3 ? 6 : 0),
+                      padding: EdgeInsets.only(bottom: row < 3 ? gap : 0),
                       child: SizedBox(
                         width: cw,
                         height: h,
-                        child: _buildMosaicCell(context, type, item),
+                        child: _buildMosaicCell(context, type, item, cw),
                       ),
                     );
                   }),
                 ),
               ),
-              const SizedBox(width: 6),
-              // Kolom Kanan (indeks item ganjil: 1, 3, 5, 7)
+              SizedBox(width: gap),
               Expanded(
                 child: Column(
                   children: List.generate(4, (row) {
                     final type = pattern[row][1];
                     final item = items[row * 2 + 1];
-                    final h = type == 'x' ? cw / 0.68 : cw;
+                    final h = type == 'x' ? hTall : hShort;
 
                     return Padding(
-                      padding: EdgeInsets.only(bottom: row < 3 ? 6 : 0),
+                      padding: EdgeInsets.only(bottom: row < 3 ? gap : 0),
                       child: SizedBox(
                         width: cw,
                         height: h,
-                        child: _buildMosaicCell(context, type, item),
+                        child: _buildMosaicCell(context, type, item, cw),
                       ),
                     );
                   }),
                 ),
               ),
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -1296,383 +1493,221 @@ class _HomePageState extends State<HomePage> {
     BuildContext context,
     String type,
     Map<String, dynamic> item,
+    double cellWidth,
   ) {
     if (item['type'] == 'banner_sponsor') {
       return SponsorSliderCard(banners: _cardSliders);
     }
-    // x = product (portrait), y = course (1:1 square)
     return type == 'x'
-        ? _buildZStackProductCard(context, item)
-        : _buildZStackCourseCard(context, item);
+        ? _buildFigmaMosaicProductCard(context, item, cellWidth)
+        : _buildFigmaCourseCard(context, item);
   }
 
-  Widget _buildZStackProductCard(
+  // Figma ProductCard (3:2 Size=Grid) untuk slot 'x' di Beranda
+  Widget _buildFigmaMosaicProductCard(
     BuildContext context,
     Map<String, dynamic> item,
+    double cellWidth,
   ) {
-    final bool isMitra = item['isMitra'] == true;
-    final String? partner = item['partner'] as String?;
+    final String img = (item['image'] ?? '').toString();
+    final String rating = (item['rating'] ?? '').toString().trim();
+    final String sold = (item['sold'] ?? '').toString().trim();
+    final String? ratingInfo = rating.isNotEmpty
+        ? (sold.isNotEmpty ? '$rating · $sold terjual' : rating)
+        : null;
+    final String partner = (item['partner'] ?? '').toString().trim();
+    final String tier = (item['tier'] ?? (partner.isNotEmpty ? 'DIAMOND' : ''))
+        .toString();
+    final String? discRaw = item['discount_label']?.toString();
 
-    return GestureDetector(
-      onTap: () => context.push('/product-detail', extra: item),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Gambar produk (full cover)
-            Image.asset(
-              item['image'] ?? '',
+    final Widget imageWidget = Container(
+      color: _tokens.bgMuted,
+      child: img.startsWith('http')
+          ? Image.network(
+              img,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                color: const Color(0xFFE8EAF6),
+              width: double.infinity,
+              height: double.infinity,
+              cacheWidth: _decodePx(context, cellWidth),
+              errorBuilder: (_, _, _) => Center(
                 child: Icon(
-                  Icons.inventory_2_rounded,
-                  color: _primaryBlue.withValues(alpha: 0.4),
-                  size: 36,
+                  Icons.inventory_2_outlined,
+                  color: _tokens.textTertiary,
+                  size: 32,
+                ),
+              ),
+            )
+          : Image.asset(
+              img.isNotEmpty ? img : 'assets/images/product_1.png',
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.inventory_2_outlined,
+                  color: _tokens.textTertiary,
+                  size: 32,
                 ),
               ),
             ),
-            // Gradient overlay gelap 70% dari bawah
-            Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Color(0xB3000000)],
-                  stops: [0.35, 1.0],
-                ),
-              ),
-            ),
-            // Badge "PRODUK" pojok kiri atas
-            Positioned(
-              top: 7,
-              left: 7,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: _primaryBlue,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: const Text(
-                  'PRODUK',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 7,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
-            ),
-            // Badge "MITRA" pojok kanan atas (jika ada)
-            if (isMitra)
-              Positioned(
-                top: 7,
-                right: 7,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFB300),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(
-                        Icons.verified_rounded,
-                        color: Colors.white,
-                        size: 8,
-                      ),
-                      SizedBox(width: 2),
-                      Text(
-                        'MITRA',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 7,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            // Info overlay di bawah (nama, rating, harga)
-            Positioned(
-              left: 8,
-              right: 8,
-              bottom: 8,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (isMitra && partner != null) ...[
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.store_rounded,
-                          size: 9,
-                          color: Color(0xFFFFD54F),
-                        ),
-                        const SizedBox(width: 2),
-                        Flexible(
-                          child: Text(
-                            partner,
-                            style: const TextStyle(
-                              color: Color(0xFFFFD54F),
-                              fontSize: 9,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                  ],
-                  Text(
-                    item['name'] ?? '',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      height: 1.2,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        color: Colors.amber,
-                        size: 10,
-                      ),
-                      const SizedBox(width: 2),
-                      Flexible(
-                        child: Text(
-                          '${item['rating'] ?? ''} • ${item['sold'] ?? ''} terjual',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 9,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    item['price'] ?? '',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+    );
+
+    return SirkuitProductCard(
+      title: (item['name'] ?? '').toString(),
+      price: (item['price'] ?? '').toString().replaceAll('Rp ', 'Rp'),
+      originalPrice: item['original_price']?.toString(),
+      discountLabel: discRaw,
+      ratingInfo: ratingInfo,
+      storeName: partner.isNotEmpty ? partner : null,
+      storeTier: tier.isNotEmpty ? tier : null,
+      image: imageWidget,
+      onTap: () => context.push('/product-detail', extra: item),
     );
   }
 
-  // ---- COURSE CARD: 1:1 square mutlak ----
-  Widget _buildZStackCourseCard(
+  // Figma CourseCard (44:228) untuk slot 'y' di Beranda
+  Widget _buildFigmaCourseCard(
     BuildContext context,
     Map<String, dynamic> item,
   ) {
-    final String badge = item['badge'] ?? 'FREE';
+    final String badge = (item['badge'] ?? 'FREE').toString().toUpperCase();
     final bool isPremium = badge == 'PREMIUM';
+    final String instructor = (item['instructor'] ?? 'Mas VBat').toString();
+    final String views = (item['views'] ?? '12,5 rb').toString();
+    final String? duration = item['duration']?.toString();
 
-    return GestureDetector(
-      onTap: () {
-        // Memutar video langsung di dalam aplikasi (In-App Video Player)
-        context.push('/video-player', extra: {...item, 'isPreview': true});
-      },
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Container(color: const Color(0xFF0D0D1A)),
-            VideoPreviewWidget(
-              videoUrl:
-                  item['videoUrl'] ??
-                  'assets/videos/VIDEO-2026-07-26-21-31-11.mp4',
-              fallbackImage: item['image'] ?? '',
-            ),
-            // Gradient gelap dari bawah agar teks terbaca jelas
-            Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x33000000), Color(0xD9000000)],
-                  stops: [0.3, 1.0],
-                ),
-              ),
-            ),
-            // Tombol play di tengah
-            Center(
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.55),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                child: const Icon(
-                  Icons.play_arrow_rounded,
-                  color: Colors.white,
-                  size: 24,
-                ),
-              ),
-            ),
-            // Badge KURSUS di pojok kiri atas
-            Positioned(
-              top: 7,
-              left: 7,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.red.shade600,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: const Text(
-                  'KURSUS',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 7,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
-            ),
-            // Badge FREE / PREMIUM di pojok kanan atas
-            Positioned(
-              top: 7,
-              right: 7,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: isPremium
-                      ? const Color(0xFF7B1FA2)
-                      : Colors.green.shade600,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  badge,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 7,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-            // Info teks di pojok kiri bawah (overlay di atas foto)
-            Positioned(
-              left: 8,
-              right: 8,
-              bottom: 8,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    item['title'] ?? '',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      height: 1.2,
+    return Material(
+      color: _tokens.bgSurface,
+      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      child: InkWell(
+        onTap: () =>
+            context.push('/video-player', extra: {...item, 'isPreview': true}),
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            border: _isDark ? Border.all(color: _tokens.borderDefault) : null,
+            boxShadow: SirkuitShadows.card(_isDark),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 185 / 116,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Container(color: const Color(0xFF0F141C)),
+                    VideoPreviewWidget(
+                      videoUrl:
+                          (item['videoUrl'] ??
+                                  'assets/videos/VIDEO-2026-07-26-21-31-11.mp4')
+                              .toString(),
+                      fallbackImage: (item['image'] ?? '').toString(),
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.person_rounded,
-                        color: Color(0xFF90CAF9),
-                        size: 10,
+                    // Subtle scrim matching Figma 49:1327
+                    Container(color: const Color(0x2E000000)),
+                    // Top-left Badge kelas (Figma 103:5527)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(5, 3, 7, 3),
+                        decoration: BoxDecoration(
+                          color: _tokens.bgSurface,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SirkuitIcon(
+                              SirkuitIconName.course,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              isPremium ? 'Kelas · Premium' : 'Kelas',
+                              style: SirkuitTypography.labelSm(
+                                _tokens.textBrand,
+                              ).copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(width: 3),
-                      Expanded(
-                        child: Text(
-                          item['instructor'] ?? '',
-                          style: const TextStyle(
-                            color: Color(0xFF90CAF9),
-                            fontSize: 9,
+                    ),
+                    // Bottom-right Durasi (Figma 49:1331)
+                    if (duration != null && duration.isNotEmpty)
+                      Positioned(
+                        right: 8,
+                        bottom: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          decoration: BoxDecoration(
+                            color: const Color(0xC714161A),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            duration,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                              height: 1.15,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        (item['title'] ?? '').toString(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: SirkuitTypography.bodySm(_textDark).copyWith(
+                          fontSize: 13,
+                          height: 18 / 13,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '$instructor · $views ditonton',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SirkuitTypography.bodySm(_textGray).copyWith(
+                          fontSize: 11,
                         ),
                       ),
                     ],
                   ),
-                  if (item['duration'] != null) ...[
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.access_time_rounded,
-                          color: Colors.white70,
-                          size: 9,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          item['duration'],
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 8,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(
-                          Icons.visibility_rounded,
-                          color: Colors.white70,
-                          size: 9,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          item['views'] ?? '',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 8,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // ---- BANNER PROMO SLIDER (GAYA TOKOPEDIA - HERO SLIDER) ----
+  // ---- BANNER HERO SPONSOR (Figma 45:4018: 16:9 · maks 6 slide) ----
   Widget _buildPromoBannerSlider() {
     return HorizontalSponsorSlider(
       key: const ValueKey('home_top_hero_slider'),
       banners: _promoBanners,
-      margin: const EdgeInsets.only(top: 14, bottom: 12),
-      aspectRatio: 2.7,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      aspectRatio: 16 / 9,
       borderRadius: 12,
+      figmaCleanStyle: true,
     );
   }
 
@@ -1786,14 +1821,51 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ---- SEPARATOR BANNER (HORIZONTAL SLIDER SPONSOR - SAMA PERSIS DENGAN SHOP) ----
+  // ---- SEPARATOR BANNER (3:1 Figma 45:4046; 2x 3:1 di Tablet TB01 64:609) ----
   Widget _buildStaticSeparatorBanner() {
+    final bool isWideTablet =
+        MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
+    if (isWideTablet && _horizontalSponsorBanners.length >= 2) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: HorizontalSponsorSlider(
+                banners: [_horizontalSponsorBanners[0]],
+                margin: EdgeInsets.zero,
+                aspectRatio: 3.0,
+                borderRadius: 12,
+                figmaCleanStyle: true,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: HorizontalSponsorSlider(
+                banners: [_horizontalSponsorBanners[1]],
+                margin: EdgeInsets.zero,
+                aspectRatio: 3.0,
+                borderRadius: 12,
+                figmaCleanStyle: true,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return HorizontalSponsorSlider(
       key: const ValueKey('home_bottom_horizontal_separator_slider'),
       banners: _horizontalSponsorBanners,
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      aspectRatio: 2.7,
+      margin: EdgeInsets.fromLTRB(
+        isWideTablet ? 24 : 16,
+        12,
+        isWideTablet ? 24 : 16,
+        12,
+      ),
+      aspectRatio: 3.0,
       borderRadius: 12,
+      figmaCleanStyle: true,
     );
   }
 
@@ -2345,7 +2417,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // --- Aksi Cepat Item (Sirkuit IconTile) ---
+  // --- Aksi Cepat Item (Figma QuickAction 44:254) ---
   Widget _buildQuickAction(
     SirkuitIconName icon,
     SirkuitIconHue hue,
@@ -2356,21 +2428,18 @@ class _HomePageState extends State<HomePage> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: SirkuitSpacing.s12,
-          vertical: SirkuitSpacing.s8,
-        ),
+        padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),
         decoration: BoxDecoration(
-          color: _isDark ? _tokens.bgSurfaceRaised : _tokens.bgMuted,
-          border: Border.all(color: _borderColor),
+          color: _tokens.bgMuted,
           borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             SirkuitIconTile(
               icon: icon,
               hue: hue,
-              size: SirkuitIconTileSize.s40,
+              size: SirkuitIconTileSize.s36,
             ),
             const SizedBox(width: SirkuitSpacing.s8),
             Column(
@@ -2379,11 +2448,19 @@ class _HomePageState extends State<HomePage> {
               children: [
                 Text(
                   title,
-                  style: SirkuitTypography.labelMd(_textDark),
+                  style: SirkuitTypography.labelSm(_textDark).copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
                 ),
+                const SizedBox(height: 1),
                 Text(
                   subtitle,
-                  style: SirkuitTypography.bodySm(_textGray).copyWith(fontSize: 11),
+                  style: SirkuitTypography.bodySm(_textGray).copyWith(
+                    fontSize: 9,
+                    height: 1.2,
+                  ),
                 ),
               ],
             ),
@@ -2393,12 +2470,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // --- Menu Utama Ikon (Sirkuit IconTile 48dp) ---
+  // --- Menu Utama Ikon (Figma HomeMenuItem 44:268: 64dp lebar, tile 48dp, label 10px) ---
   Widget _buildIconMenu(
     SirkuitIconName icon,
     SirkuitIconHue hue,
     String label, {
-    required String badge,
+    String badge = '',
     Color badgeColor = Colors.transparent,
     Color badgeTextColor = Colors.white,
     VoidCallback? onTap,
@@ -2421,40 +2498,40 @@ class _HomePageState extends State<HomePage> {
                 ),
                 if (badge.isNotEmpty)
                   Positioned(
-                    top: -6,
-                    right: -6,
+                    top: -4,
+                    right: -4,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
+                        horizontal: 5,
+                        vertical: 1.5,
                       ),
                       decoration: BoxDecoration(
                         color: badgeColor,
-                        borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                        borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: _cardColor, width: 1.5),
                       ),
                       child: Text(
                         badge,
                         style: SirkuitTypography.labelSm(badgeTextColor).copyWith(
-                          fontSize: 8,
+                          fontSize: 7.5,
                           height: 1.1,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: SirkuitSpacing.s8),
+            const SizedBox(height: 6),
             Text(
               label,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: SirkuitTypography.bodySm(_textDark).copyWith(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                height: 1.25,
+              style: SirkuitTypography.labelSm(_textDark).copyWith(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
               ),
             ),
           ],
@@ -2463,7 +2540,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // POIN 6 & 8 & APP-01: Best Deal Card navigasi langsung ke Best Deals Page
+  // Figma ProductCard (Size=Compact 52:4746): 136x246, gambar 1:1, diskon top-left, TierBadge Size=S
   Widget _buildBestDealCard(
     String name,
     String price,
@@ -2471,164 +2548,56 @@ class _HomePageState extends State<HomePage> {
     String discount,
     String assetImage, {
     required String partner,
+    String tier = 'DIAMOND',
   }) {
-    return GestureDetector(
-      onTap: () {
-        context.push('/best-deals');
-      },
-      child: Container(
-        width: 136,
-        decoration: BoxDecoration(
-          color: _tokens.bgSurface,
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-          border: Border.all(color: _borderColor),
-          boxShadow: SirkuitShadows.card(_isDark),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Stack(
-                children: [
-                  Container(
-                    width: double.infinity,
-                    color: _tokens.bgMuted,
-                    child: assetImage.startsWith('http')
-                        ? Image.network(
-                            assetImage,
-                            fit: BoxFit.cover,
-                            cacheWidth: _decodePx(context, 136),
-                            errorBuilder: (context, error, stackTrace) => Center(
-                              child: Icon(
-                                Icons.phone_android_rounded,
-                                color: _tokens.textTertiary,
-                                size: 36,
-                              ),
-                            ),
-                          )
-                        : Image.asset(
-                            assetImage,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => Center(
-                              child: Icon(
-                                Icons.phone_android_rounded,
-                                color: _tokens.textTertiary,
-                                size: 36,
-                              ),
-                            ),
-                          ),
-                  ),
-                  if (discount != '0%' && discount != '0')
-                    Positioned(
-                      top: 6,
-                      left: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _tokens.badgePromo,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '-$discount'.replaceAll('--', '-'),
-                          style: SirkuitTypography.labelSm(
-                            _tokens.badgeOnPromo,
-                          ).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: SirkuitColors.tierGold,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.verified_rounded,
-                            color: Color(0xFF1A0B00),
-                            size: 8,
-                          ),
-                          SizedBox(width: 2),
-                          Text(
-                            'MITRA',
-                            style: TextStyle(
-                              color: Color(0xFF1A0B00),
-                              fontSize: 7,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+    final bool hasDiscount = discount != '0%' && discount != '0';
+    final String? discountChip =
+        hasDiscount ? '-$discount'.replaceAll('--', '-') : null;
+
+    final Widget imageWidget = Container(
+      color: _tokens.bgMuted,
+      child: assetImage.startsWith('http')
+          ? Image.network(
+              assetImage,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+              cacheWidth: _decodePx(context, 136),
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.phone_android_rounded,
+                  color: _tokens.textTertiary,
+                  size: 36,
+                ),
+              ),
+            )
+          : Image.asset(
+              assetImage,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.phone_android_rounded,
+                  color: _tokens.textTertiary,
+                  size: 36,
+                ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(SirkuitSpacing.s8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.store_rounded,
-                        size: 10,
-                        color: _tokens.textWarning,
-                      ),
-                      const SizedBox(width: 3),
-                      Expanded(
-                        child: Text(
-                          partner,
-                          style: SirkuitTypography.labelSm(_tokens.textWarning)
-                              .copyWith(fontSize: 9),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SirkuitTypography.labelMd(_textDark),
-                  ),
-                  if (discount != '0%' && discount != '0') ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      originalPrice,
-                      style: SirkuitTypography.bodySm(_tokens.textTertiary)
-                          .copyWith(
-                            fontSize: 10,
-                            decoration: TextDecoration.lineThrough,
-                          ),
-                    ),
-                  ],
-                  Text(
-                    price,
-                    style: SirkuitTypography.priceMd(_tokens.textPrice).copyWith(
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+    );
+
+    return SizedBox(
+      width: 136,
+      child: SirkuitProductCard(
+        compact: true,
+        title: name,
+        price: price.replaceAll('Rp ', 'Rp'),
+        originalPrice: hasDiscount ? originalPrice.replaceAll('Rp ', 'Rp') : null,
+        discountLabel: discountChip,
+        storeName: partner,
+        storeTier: tier,
+        image: imageWidget,
+        onTap: () => context.push('/best-deals'),
       ),
     );
   }
@@ -3033,88 +3002,190 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // P3 Dialog streak belajar (Figma 89:5317)
   void _showStreakDialog() {
     final tokens = _tokens;
+    const days = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+    const completed = [true, true, true, true, true, false, false];
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (ctx) => Dialog(
         backgroundColor: tokens.bgSurface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
         ),
-        title: Row(
-          children: [
-            const SirkuitIconTile(
-              icon: SirkuitIconName.flame,
-              hue: SirkuitIconHue.orange,
-              size: SirkuitIconTileSize.s40,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SirkuitIconTile(
+                  icon: SirkuitIconName.flame,
+                  hue: SirkuitIconHue.orange,
+                  size: SirkuitIconTileSize.s48,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Streak Belajar!',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(days.length, (idx) {
+                    final done = completed[idx];
+                    return Padding(
+                      padding: EdgeInsets.only(right: idx < 6 ? 6 : 0),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: done ? tokens.badgePromo : tokens.bgMuted,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              done
+                                  ? Icons.check_rounded
+                                  : Icons.circle_outlined,
+                              size: 16,
+                              color: done ? Colors.white : tokens.textDisabled,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            days[idx],
+                            style: SirkuitTypography.labelSm(
+                              tokens.textSecondary,
+                            ).copyWith(fontSize: 10),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Kamu belajar beruntun! Tonton 1 materi hari ini agar streak tidak putus.',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.bodySm(tokens.textSecondary)
+                      .copyWith(fontSize: 13),
+                ),
+                const SizedBox(height: 16),
+                SirkuitButton(
+                  label: 'Lanjut belajar',
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    SessionManager.currentTabIndex.value = 2;
+                  },
+                ),
+                const SizedBox(height: 4),
+                SirkuitButton(
+                  label: 'Nanti saja',
+                  variant: SirkuitButtonVariant.tertiary,
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
             ),
-            const SizedBox(width: SirkuitSpacing.s12),
-            Expanded(
-              child: Text(
-                'Streak Belajar',
-                style: SirkuitTypography.titleMd(tokens.textPrimary),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'Hebat! Anda telah belajar 3 hari berturut-turut. Pertahankan streak Anda untuk mendapatkan bonus poin!',
-          style: SirkuitTypography.bodyMd(tokens.textSecondary),
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            style: FilledButton.styleFrom(
-              backgroundColor: tokens.actionPrimary,
-              foregroundColor: tokens.actionOnPrimary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-              ),
-            ),
-            child: const Text('Mantap'),
           ),
-        ],
+        ),
       ),
     );
   }
 
+  // P4 Dialog benefit anggota KTA (Figma 89:5355)
   void _showMemberDialog() {
     final tokens = _tokens;
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (ctx) => Dialog(
         backgroundColor: tokens.bgSurface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
         ),
-        title: Row(
-          children: [
-            const SirkuitIconTile(
-              icon: SirkuitIconName.kta,
-              hue: SirkuitIconHue.blue,
-              size: SirkuitIconTileSize.s40,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SirkuitIconTile(
+                  icon: SirkuitIconName.kta,
+                  hue: SirkuitIconHue.blue,
+                  size: SirkuitIconTileSize.s48,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Keuntungan Anggota VBAT',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _benefitRow(
+                  SirkuitIconName.bestdeal,
+                  'Diskon 10% suku cadang di BraderParts resmi',
+                ),
+                const SizedBox(height: 10),
+                _benefitRow(
+                  SirkuitIconName.certificate,
+                  'Sertifikat terverifikasi lewat QR KTA',
+                ),
+                const SizedBox(height: 10),
+                _benefitRow(
+                  SirkuitIconName.chat,
+                  'Akses Ruang Konsultasi teknisi',
+                ),
+                const SizedBox(height: 16),
+                SirkuitButton(
+                  label: 'Lihat KTA saya',
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.push('/subscription');
+                  },
+                ),
+                const SizedBox(height: 4),
+                SirkuitButton(
+                  label: 'Tutup',
+                  variant: SirkuitButtonVariant.tertiary,
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
             ),
-            const SizedBox(width: SirkuitSpacing.s12),
-            Expanded(
-              child: Text(
-                'Member VBat',
-                style: SirkuitTypography.titleMd(tokens.textPrimary),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'Sebagai Member VBat, Anda berhak mendapatkan diskon 10% untuk semua pembelian suku cadang di BraderParts resmi.',
-          style: SirkuitTypography.bodyMd(tokens.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Tutup'),
           ),
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _benefitRow(SirkuitIconName icon, String text) {
+    return Row(
+      children: [
+        SirkuitIcon(icon, size: 24),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: SirkuitTypography.bodyMd(_tokens.textPrimary).copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -3590,111 +3661,191 @@ class _SponsorSliderCardState extends State<SponsorSliderCard> {
           );
         },
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: Image.asset(
-            'assets/images/banner_sponsor_1.jpg',
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => Container(
-              color: const Color(0xFF1B4F9B),
-              child: const Center(
-                child: Icon(
-                  Icons.image_rounded,
-                  color: Colors.white54,
-                  size: 40,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                'assets/images/banner_sponsor_1.jpg',
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(
+                  color: const Color(0xFF0A1F40),
+                  child: const Center(
+                    child: Icon(
+                      Icons.image_rounded,
+                      color: Colors.white54,
+                      size: 40,
+                    ),
+                  ),
                 ),
               ),
-            ),
+              Positioned(
+                top: 7,
+                left: 7,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0x9914161A),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Text(
+                    'Iklan',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 7.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: PageView.builder(
-        controller: _pageController,
-        itemCount: widget.banners.length,
-        onPageChanged: (idx) => setState(() => _currentIndex = idx),
-        itemBuilder: (context, index) {
-          final banner = widget.banners[index];
-          final String imgPath = (banner['image'] ?? banner['media_path'] ?? '').toString();
-          final String mediaType = (banner['media_type'] ?? 'image').toString().toLowerCase();
-          final String thumbUrl = (banner['thumbnail_url'] ?? banner['thumbnail'] ?? '').toString();
-          final String fallback = thumbUrl.isNotEmpty ? thumbUrl : 'assets/images/banner_sponsor_1.jpg';
-          final String sponsorName = (banner['sponsor'] ?? 'Sponsor Vbat').toString();
-          final String targetUrl = (banner['target_url'] ?? banner['link'] ?? 'https://shopee.co.id').toString();
-          final bool isVideo = mediaType == 'video' ||
-              imgPath.endsWith('.mp4') ||
-              imgPath.endsWith('.webm') ||
-              imgPath.endsWith('.mov');
+      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          PageView.builder(
+            controller: _pageController,
+            itemCount: widget.banners.length,
+            onPageChanged: (idx) => setState(() => _currentIndex = idx),
+            itemBuilder: (context, index) {
+              final banner = widget.banners[index];
+              final String imgPath =
+                  (banner['image'] ?? banner['media_path'] ?? '').toString();
+              final String mediaType =
+                  (banner['media_type'] ?? 'image').toString().toLowerCase();
+              final String thumbUrl =
+                  (banner['thumbnail_url'] ?? banner['thumbnail'] ?? '')
+                      .toString();
+              final String fallback = thumbUrl.isNotEmpty
+                  ? thumbUrl
+                  : 'assets/images/banner_sponsor_1.jpg';
+              final String sponsorName =
+                  (banner['sponsor'] ?? 'Sponsor Vbat').toString();
+              final String targetUrl =
+                  (banner['target_url'] ??
+                          banner['link'] ??
+                          'https://shopee.co.id')
+                      .toString();
+              final bool isVideo =
+                  mediaType == 'video' ||
+                  imgPath.endsWith('.mp4') ||
+                  imgPath.endsWith('.webm') ||
+                  imgPath.endsWith('.mov');
 
-          Widget mediaWidget;
-          if (isVideo && imgPath.isNotEmpty) {
-            mediaWidget = VideoPreviewWidget(
-              videoUrl: imgPath,
-              fallbackImage: fallback,
-            );
-          } else if (imgPath.startsWith('http')) {
-            mediaWidget = Image.network(
-              imgPath,
-              fit: BoxFit.cover,
-              cacheWidth: _decodePx(context, MediaQuery.sizeOf(context).width),
-              errorBuilder: (_, _, _) => Container(
-                color: const Color(0xFF1B4F9B),
-                child: const Center(
-                  child: Icon(Icons.broken_image_rounded, color: Colors.white54, size: 40),
-                ),
-              ),
-            );
-          } else {
-            mediaWidget = Image.asset(
-              imgPath.isNotEmpty ? imgPath : 'assets/images/banner_sponsor_1.jpg',
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                color: const Color(0xFF1B4F9B),
-                child: const Center(
-                  child: Icon(Icons.image_rounded, color: Colors.white54, size: 40),
-                ),
-              ),
-            );
-          }
-
-          return GestureDetector(
-            onTap: () {
-              WishlistHelper.showMarketplaceSheet(
-                context,
-                sponsorName,
-                targetUrl,
-              );
-            },
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                mediaWidget,
-                Positioned(
-                  top: 7,
-                  left: 7,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1B4F9B),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text(
-                      'SPONSORED',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 7,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.3,
+              Widget mediaWidget;
+              if (isVideo && imgPath.isNotEmpty) {
+                mediaWidget = VideoPreviewWidget(
+                  videoUrl: imgPath,
+                  fallbackImage: fallback,
+                );
+              } else if (imgPath.startsWith('http')) {
+                mediaWidget = Image.network(
+                  imgPath,
+                  fit: BoxFit.cover,
+                  cacheWidth: _decodePx(
+                    context,
+                    MediaQuery.sizeOf(context).width,
+                  ),
+                  errorBuilder: (_, _, _) => Container(
+                    color: const Color(0xFF0A1F40),
+                    child: const Center(
+                      child: Icon(
+                        Icons.broken_image_rounded,
+                        color: Colors.white54,
+                        size: 40,
                       ),
                     ),
                   ),
+                );
+              } else {
+                mediaWidget = Image.asset(
+                  imgPath.isNotEmpty
+                      ? imgPath
+                      : 'assets/images/banner_sponsor_1.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Container(
+                    color: const Color(0xFF0A1F40),
+                    child: const Center(
+                      child: Icon(
+                        Icons.image_rounded,
+                        color: Colors.white54,
+                        size: 40,
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              return GestureDetector(
+                onTap: () {
+                  WishlistHelper.showMarketplaceSheet(
+                    context,
+                    sponsorName,
+                    targetUrl,
+                  );
+                },
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    mediaWidget,
+                    Positioned(
+                      top: 7,
+                      left: 7,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0x9914161A),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          'Iklan',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 7.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              );
+            },
+          ),
+          if (widget.banners.length > 1)
+            Positioned(
+              bottom: 10,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(widget.banners.length, (idx) {
+                  final bool active = idx == _currentIndex;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    width: active ? 14 : 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: active ? Colors.white : const Color(0x80FFFFFF),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  );
+                }),
+              ),
             ),
-          );
-        },
+        ],
       ),
     );
   }
