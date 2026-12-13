@@ -8,6 +8,7 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/analytics_tracker.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
 class WishlistHelper {
   // Simpan data wishlist - mulai KOSONG agar terisolasi per pengguna
@@ -425,18 +426,111 @@ class WishlistHelper {
     String productName,
     String link, {
     int? productId,
+    String? storeName,
+    Map<String, String>? wishlistItem,
+    VoidCallback? onWishlistChanged,
   }) async {
+    final bool isTokopedia = link.toLowerCase().contains("tokopedia");
+    final String platform = isTokopedia ? "Tokopedia" : "Shopee";
+    final Color color =
+        isTokopedia ? const Color(0xFF03AC0E) : const Color(0xFFEE4D2D);
+    final tokens = ThemeManager.tokens(context);
+    final String partnerOwner = (storeName != null && storeName.trim().isNotEmpty)
+        ? 'toko ${storeName.trim()} di $platform'
+        : 'toko mitra di $platform';
+    final Map<String, String> itemToSave = wishlistItem ??
+        {
+          'name': productName,
+          'price': '',
+          'image': '',
+          'link': link,
+        };
+    final bool alreadySaved = isWishlisted(productName);
+
+    final bool? confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Container(
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(SirkuitSpacing.r16),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                SirkuitSpacing.s20,
+                SirkuitSpacing.s20,
+                SirkuitSpacing.s20,
+                SirkuitSpacing.s24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: tokens.borderStrong,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s12),
+                  Icon(
+                    Icons.open_in_new_rounded,
+                    size: 32,
+                    color: tokens.textBrand,
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s12),
+                  Text(
+                    'Kamu akan dibuka di $platform',
+                    textAlign: TextAlign.center,
+                    style: SirkuitTypography.titleMd(tokens.textPrimary),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s12),
+                  Text(
+                    'Pembelian, pembayaran, dan pengiriman diurus oleh $partnerOwner, bukan oleh VBAT.',
+                    textAlign: TextAlign.center,
+                    style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s16),
+                  SirkuitButton(
+                    label: 'Buka $platform',
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s8),
+                  SirkuitButton(
+                    label: alreadySaved
+                        ? 'Hapus dari wishlist'
+                        : 'Simpan ke wishlist',
+                    variant: SirkuitButtonVariant.tertiary,
+                    onPressed: () {
+                      Navigator.of(ctx).pop(false);
+                      toggleWishlist(context, itemToSave);
+                      onWishlistChanged?.call();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
     // Catat click produk ke backend tracker agar click_count bertambah di web admin
     AnalyticsTracker.trackProductClick(
       productId: productId,
       productName: productName,
       url: link,
-      platform: link.toLowerCase().contains("tokopedia") ? "Tokopedia" : "Shopee",
+      platform: platform,
     );
-
-    final bool isTokopedia = link.toLowerCase().contains("tokopedia");
-    final String platform = isTokopedia ? "Tokopedia" : "Shopee";
-    final Color color = isTokopedia ? const Color(0xFF03AC0E) : const Color(0xFFEE4D2D);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -474,6 +568,9 @@ class WishlistHelper {
     String? shopeeUrl,
     String? tokopediaUrl,
     int? productId,
+    String? storeName,
+    Map<String, String>? wishlistItem,
+    VoidCallback? onWishlistChanged,
   }) {
     AnalyticsTracker.trackProductClick(
       productId: productId,
@@ -531,7 +628,15 @@ class WishlistHelper {
                 InkWell(
                   onTap: () {
                     Navigator.pop(ctx);
-                    showMarketplaceSheet(context, productName, shopeeUrl);
+                    showMarketplaceSheet(
+                      context,
+                      productName,
+                      shopeeUrl,
+                      productId: productId,
+                      storeName: storeName,
+                      wishlistItem: wishlistItem,
+                      onWishlistChanged: onWishlistChanged,
+                    );
                   },
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
@@ -581,7 +686,15 @@ class WishlistHelper {
                 InkWell(
                   onTap: () {
                     Navigator.pop(ctx);
-                    showMarketplaceSheet(context, productName, tokopediaUrl);
+                    showMarketplaceSheet(
+                      context,
+                      productName,
+                      tokopediaUrl,
+                      productId: productId,
+                      storeName: storeName,
+                      wishlistItem: wishlistItem,
+                      onWishlistChanged: onWishlistChanged,
+                    );
                   },
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
@@ -632,9 +745,25 @@ class WishlistHelper {
         },
       );
     } else if (hasTokopedia) {
-      showMarketplaceSheet(context, productName, tokopediaUrl);
+      showMarketplaceSheet(
+        context,
+        productName,
+        tokopediaUrl,
+        productId: productId,
+        storeName: storeName,
+        wishlistItem: wishlistItem,
+        onWishlistChanged: onWishlistChanged,
+      );
     } else {
-      showMarketplaceSheet(context, productName, shopeeUrl ?? 'https://shopee.co.id');
+      showMarketplaceSheet(
+        context,
+        productName,
+        shopeeUrl ?? 'https://shopee.co.id',
+        productId: productId,
+        storeName: storeName,
+        wishlistItem: wishlistItem,
+        onWishlistChanged: onWishlistChanged,
+      );
     }
   }
 }

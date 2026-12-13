@@ -344,7 +344,9 @@ class SirkuitProductCard extends StatelessWidget {
   final String? ratingInfo;
   final String? storeName;
   final String? storeTier;
+  final TierIconSource? storeTierIcon;
   final Widget image;
+  final Widget? topRightOverlay;
   final VoidCallback? onTap;
   final bool compact;
 
@@ -358,6 +360,8 @@ class SirkuitProductCard extends StatelessWidget {
     this.ratingInfo,
     this.storeName,
     this.storeTier,
+    this.storeTierIcon,
+    this.topRightOverlay,
     this.onTap,
     this.compact = false,
   });
@@ -409,6 +413,12 @@ class SirkuitProductCard extends StatelessWidget {
                             ).copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
+                      ),
+                    if (topRightOverlay != null)
+                      Positioned(
+                        top: SirkuitSpacing.s8,
+                        right: SirkuitSpacing.s8,
+                        child: topRightOverlay!,
                       ),
                   ],
                 ),
@@ -485,6 +495,7 @@ class SirkuitProductCard extends StatelessWidget {
                                 rawTier: storeTier!,
                                 iconSize: 10,
                                 iconOnly: true,
+                                iconSource: storeTierIcon,
                               ),
                               const SizedBox(width: 4),
                             ],
