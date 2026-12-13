@@ -83,6 +83,24 @@ void main() {
     expect(platform.disposed, platform.created);
   });
 
+  // BUG-042: two cards fully visible side by side must not steal the slot.
+  testWidgets('two_visible_previews_create_only_one_controller', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Row(children: [
+        Expanded(child: preview(0)),
+        Expanded(child: preview(1)),
+      ]),
+    ));
+    await tester.pumpAndSettle();
+    await flushDisposals(tester);
+    await tester.pumpAndSettle();
+
+    expect(platform.created.length, 1);
+    expect(platform.disposed, isEmpty);
+    expect(pool.activeCount, 1);
+    await tearDownTree(tester);
+  });
+
   testWidgets('inactive_preview_shows_thumbnail_and_play_icon', (tester) async {
     // Only 300 of 600 px on screen: 0.5 < activationFraction.
     await tester.pumpWidget(MaterialApp(

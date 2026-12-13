@@ -56,8 +56,9 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
           );
   }
 
+  /// Called by the pool once this card wins the single playback slot.
   void _activate() {
-    if (_controller != null || _hasError) return;
+    if (!mounted || _controller != null || _hasError) return;
 
     try {
       final controller = _pool.acquire(
@@ -113,9 +114,15 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
       key: ValueKey<Object>((this, widget.videoUrl)),
       onVisibilityChanged: (info) {
         if (!mounted) return;
-        if (info.visibleFraction >= VideoPreviewWidget.activationFraction) {
-          _activate();
-        } else if (_controller != null) {
+        // The pool picks the single most-visible card (BUG-042).
+        _pool.reportVisibility(
+          this,
+          info.visibleFraction,
+          threshold: VideoPreviewWidget.activationFraction,
+          onSelected: _activate,
+        );
+        if (info.visibleFraction < VideoPreviewWidget.activationFraction &&
+            _controller != null) {
           setState(() => _deactivate(_pool));
         }
       },
