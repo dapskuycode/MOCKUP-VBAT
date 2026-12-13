@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
@@ -15,14 +16,15 @@ class DiscountEventPage extends StatefulWidget {
 }
 
 class _DiscountEventPageState extends State<DiscountEventPage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-  final Color _orangeSale = const Color(0xFFFD761A);
   bool get _isDark => ThemeManager.isDark(context);
-  Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
-  Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
+  SirkuitColors get _tokens => ThemeManager.tokens(context);
+  Color get _primaryBlue => _tokens.actionPrimary;
+  Color get _orangeSale => _tokens.textPrice;
+  Color get _bgLight => _tokens.bgCanvas;
+  Color get _cardColor => _tokens.bgSurface;
+  Color get _textDark => _tokens.textPrimary;
+  Color get _textGray => _tokens.textSecondary;
+  Color get _borderColor => _tokens.borderDefault;
 
   bool _isLoading = true;
   Map<String, dynamic>? _event;
@@ -410,8 +412,10 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                     SliverPadding(
                       padding: const EdgeInsets.all(16),
                       sliver: SliverGrid(
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: SirkuitBreakpoints.productColumns(
+                            MediaQuery.sizeOf(context).width,
+                          ),
                           mainAxisSpacing: 12,
                           crossAxisSpacing: 12,
                           childAspectRatio: 0.65,

@@ -1,13 +1,55 @@
 import 'package:flutter/material.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 
 class FilterBottomSheet extends StatefulWidget {
-  const FilterBottomSheet({super.key});
+  final bool isSideSheet;
 
-  // Fungsi pembantu untuk memanggil bottom sheet ini dari halaman mana pun
+  const FilterBottomSheet({super.key, this.isSideSheet = false});
+
+  /// Menampilkan filter sebagai bottom sheet pada Phone (`P7`)
+  /// dan sebagai side sheet pada Tablet (`TB10b`).
   static void show(BuildContext context) {
+    final bool isTablet =
+        MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.compactMax;
+
+    if (isTablet) {
+      showGeneralDialog(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: 'Filter',
+        barrierColor: Colors.black54,
+        transitionDuration: const Duration(milliseconds: 220),
+        pageBuilder: (ctx, animation, secondaryAnimation) {
+          return Align(
+            alignment: Alignment.centerRight,
+            child: Material(
+              color: Colors.transparent,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: const FilterBottomSheet(isSideSheet: true),
+              ),
+            ),
+          );
+        },
+        transitionBuilder: (ctx, anim, secAnim, child) {
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(1, 0),
+              end: Offset.zero,
+            ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOut)),
+            child: child,
+          );
+        },
+      );
+      return;
+    }
+
     showModalBottomSheet(
       context: context,
-      isScrollControlled: true, // Memungkinkan tinggi sheet hampir penuh
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const FilterBottomSheet(),
     );
@@ -18,257 +60,288 @@ class FilterBottomSheet extends StatefulWidget {
 }
 
 class _FilterBottomSheetState extends State<FilterBottomSheet> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-  final Color _orangeSale = const Color(0xFFFD761A);
-  final Color _bgLight = const Color(0xFFF1F3FF); // surface-container-low
-  final Color _textDark = const Color(0xFF0D2B5E);
-
-  // State Variables
-  String _selectedCategory = 'LCD';
-  String _selectedRating = '4★ ke atas';
-  RangeValues _priceRange = const RangeValues(0, 5000000);
+  String _selectedCategory = 'Baterai';
+  String _selectedRating = 'Semua';
+  String _selectedTier = 'Diamond';
+  RangeValues _priceRange = const RangeValues(50000, 500000);
 
   final Map<String, bool> _brands = {
-    'BraderParts': true,
-    'OG Battery': false,
-    'Aigo': true,
-    'ShineStar': false,
+    'Samsung': false,
+    'Xiaomi': true,
+    'Oppo': false,
+    'Vivo': false,
+    'iPhone': false,
   };
+
+  void _resetFilters() {
+    setState(() {
+      _selectedCategory = 'Semua';
+      _selectedRating = 'Semua';
+      _selectedTier = '';
+      _priceRange = const RangeValues(50000, 5000000);
+      _brands.updateAll((_, _) => false);
+    });
+  }
+
+  String _formatRp(double val) {
+    final str = val.round().toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < str.length; i++) {
+      if (i > 0 && (str.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(str[i]);
+    }
+    return 'Rp ${buffer.toString()}';
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Membatasi tinggi maksimum bottom sheet hingga 85% layar
-    final maxHeight = MediaQuery.of(context).size.height * 0.85;
+    final tokens = ThemeManager.tokens(context);
+    final double maxHeight = widget.isSideSheet
+        ? MediaQuery.sizeOf(context).height
+        : MediaQuery.sizeOf(context).height * 0.86;
 
     return Container(
       height: maxHeight,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: widget.isSideSheet
+            ? const BorderRadius.horizontal(
+                left: Radius.circular(SirkuitSpacing.r24),
+              )
+            : const BorderRadius.vertical(
+                top: Radius.circular(SirkuitSpacing.r24),
+              ),
       ),
       child: Column(
         children: [
-          // --- 1. Handle (Drag Indicator) ---
-          Container(
-            width: 48,
-            height: 6,
-            margin: const EdgeInsets.only(top: 12, bottom: 8),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade300,
-              borderRadius: BorderRadius.circular(10),
+          if (!widget.isSideSheet)
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(
+                top: SirkuitSpacing.s12,
+                bottom: SirkuitSpacing.s8,
+              ),
+              decoration: BoxDecoration(
+                color: tokens.borderStrong,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
+              ),
             ),
-          ),
-
-          // --- 2. Header ---
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(
+              SirkuitSpacing.s16,
+              SirkuitSpacing.s12,
+              SirkuitSpacing.s16,
+              SirkuitSpacing.s12,
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                TextButton(
-                  onPressed: _resetFilters,
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.grey.shade600,
-                  ),
-                  child: const Text(
-                    "Reset",
-                    style: TextStyle(fontWeight: FontWeight.w500),
-                  ),
-                ),
                 Text(
-                  "Filter",
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: _textDark,
-                  ),
+                  'Filter',
+                  style: SirkuitTypography.titleMd(tokens.textPrimary),
                 ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: Colors.grey),
-                  style: IconButton.styleFrom(
-                    backgroundColor: Colors.grey.shade100,
-                  ),
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: _resetFilters,
+                      child: Text(
+                        'Reset',
+                        style: SirkuitTypography.labelMd(tokens.textBrand),
+                      ),
+                    ),
+                    if (widget.isSideSheet)
+                      IconButton(
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: tokens.textSecondary,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                  ],
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
-
-          // --- 3. Scrollable Content ---
+          Divider(height: 1, color: tokens.borderDefault),
           Expanded(
             child: ListView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(SirkuitSpacing.s16),
               children: [
-                // Kategori
-                _buildSectionTitle("Kategori"),
+                Text(
+                  'Kategori',
+                  style: SirkuitTypography.titleSm(tokens.textPrimary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
                 Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
+                  spacing: SirkuitSpacing.s8,
+                  runSpacing: SirkuitSpacing.s8,
                   children: [
-                    _buildCustomChip(
-                      "LCD",
-                      _selectedCategory == "LCD",
-                      (v) => setState(() => _selectedCategory = "LCD"),
+                    for (final cat in const [
+                      'Semua',
+                      'LCD',
+                      'Baterai',
+                      'Alat Servis',
+                      'Sparepart',
+                    ])
+                      SirkuitChip(
+                        label: cat,
+                        selected: _selectedCategory == cat,
+                        onTap: () => setState(() => _selectedCategory = cat),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: SirkuitSpacing.s24),
+                Text(
+                  'Rentang harga',
+                  style: SirkuitTypography.titleSm(tokens.textPrimary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildPriceBox(
+                        tokens,
+                        _formatRp(_priceRange.start),
+                      ),
                     ),
-                    _buildCustomChip(
-                      "Baterai",
-                      _selectedCategory == "Baterai",
-                      (v) => setState(() => _selectedCategory = "Baterai"),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SirkuitSpacing.s8,
+                      ),
+                      child: Text(
+                        '-',
+                        style: SirkuitTypography.labelLg(tokens.textSecondary),
+                      ),
                     ),
-                    _buildCustomChip(
-                      "Alat Servis",
-                      _selectedCategory == "Alat Servis",
-                      (v) => setState(() => _selectedCategory = "Alat Servis"),
-                    ),
-                    _buildCustomChip(
-                      "Sparepart",
-                      _selectedCategory == "Sparepart",
-                      (v) => setState(() => _selectedCategory = "Sparepart"),
+                    Expanded(
+                      child: _buildPriceBox(tokens, _formatRp(_priceRange.end)),
                     ),
                   ],
                 ),
-                const SizedBox(height: 32),
-
-                // Rentang Harga
-                _buildSectionTitle("Rentang Harga"),
                 RangeSlider(
                   values: _priceRange,
                   min: 0,
                   max: 10000000,
-                  activeColor: _primaryBlue,
-                  inactiveColor: Colors.grey.shade200,
-                  onChanged: (RangeValues values) {
-                    setState(() => _priceRange = values);
-                  },
+                  activeColor: tokens.actionPrimary,
+                  inactiveColor: tokens.progressTrack,
+                  onChanged: (values) => setState(() => _priceRange = values),
                 ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildPriceInput(
-                        _priceRange.start.round().toString(),
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        "-",
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildPriceInput(
-                        _priceRange.end.round().toString(),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: SirkuitSpacing.s16),
+                Text(
+                  'Rating',
+                  style: SirkuitTypography.titleSm(tokens.textPrimary),
                 ),
-                const SizedBox(height: 32),
-
-                // Rating
-                _buildSectionTitle("Rating"),
+                const SizedBox(height: SirkuitSpacing.s12),
                 Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
+                  spacing: SirkuitSpacing.s8,
+                  runSpacing: SirkuitSpacing.s8,
                   children: [
-                    _buildCustomChip(
-                      "5★",
-                      _selectedRating == "5★",
-                      (v) => setState(() => _selectedRating = "5★"),
-                    ),
-                    _buildCustomChip(
-                      "4★ ke atas",
-                      _selectedRating == "4★ ke atas",
-                      (v) => setState(() => _selectedRating = "4★ ke atas"),
-                    ),
-                    _buildCustomChip(
-                      "3★ ke atas",
-                      _selectedRating == "3★ ke atas",
-                      (v) => setState(() => _selectedRating = "3★ ke atas"),
-                    ),
-                    _buildCustomChip(
-                      "Semua",
-                      _selectedRating == "Semua",
-                      (v) => setState(() => _selectedRating = "Semua"),
-                    ),
+                    for (final r in const [
+                      'Semua',
+                      '★ 4 ke atas',
+                      '★ 4,5 ke atas',
+                    ])
+                      SirkuitChip(
+                        label: r,
+                        selected: _selectedRating == r,
+                        onTap: () => setState(() => _selectedRating = r),
+                      ),
                   ],
                 ),
-                const SizedBox(height: 32),
-
-                // Brand
-                _buildSectionTitle("Brand"),
-                Column(
-                  children: _brands.keys.map((brand) {
-                    return _buildCustomCheckbox(
-                      brand,
-                      _brands[brand]!,
-                      (val) => setState(() => _brands[brand] = val!),
-                    );
-                  }).toList(),
+                const SizedBox(height: SirkuitSpacing.s24),
+                Text(
+                  'Tier toko',
+                  style: SirkuitTypography.titleSm(tokens.textPrimary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                Wrap(
+                  spacing: SirkuitSpacing.s8,
+                  runSpacing: SirkuitSpacing.s8,
+                  children: [
+                    for (final tier in const [
+                      'Diamond',
+                      'Platinum',
+                      'Gold',
+                      'Silver',
+                    ])
+                      GestureDetector(
+                        onTap: () => setState(
+                          () => _selectedTier =
+                              _selectedTier == tier ? '' : tier,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r8,
+                            ),
+                            border: Border.all(
+                              color: _selectedTier == tier
+                                  ? tokens.actionPrimary
+                                  : Colors.transparent,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: SponsorTierBadge(
+                            rawTier: tier,
+                            tierLabelOverride: tier,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: SirkuitSpacing.s24),
+                Text(
+                  'Brand',
+                  style: SirkuitTypography.titleSm(tokens.textPrimary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                Wrap(
+                  spacing: SirkuitSpacing.s8,
+                  runSpacing: SirkuitSpacing.s8,
+                  children: [
+                    for (final entry in _brands.entries)
+                      SirkuitChip(
+                        label: entry.key,
+                        selected: entry.value,
+                        onTap: () => setState(
+                          () => _brands[entry.key] = !entry.value,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
           ),
-
-          // --- 4. Sticky Footer ---
           Container(
-            padding: EdgeInsets.only(
-              top: 16,
-              left: 24,
-              right: 24,
-              bottom:
-                  MediaQuery.of(context).padding.bottom +
-                  16, // Safe area bottom
+            padding: EdgeInsets.fromLTRB(
+              SirkuitSpacing.s16,
+              SirkuitSpacing.s12,
+              SirkuitSpacing.s16,
+              MediaQuery.of(context).padding.bottom + SirkuitSpacing.s16,
             ),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Colors.grey.shade200)),
+              color: tokens.bgSurface,
+              border: Border(top: BorderSide(color: tokens.borderDefault)),
             ),
             child: Row(
               children: [
                 Expanded(
-                  flex: 1,
-                  child: OutlinedButton(
+                  flex: 2,
+                  child: SirkuitButton(
+                    label: 'Reset',
+                    variant: SirkuitButtonVariant.secondary,
                     onPressed: _resetFilters,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      side: BorderSide(color: _primaryBlue),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: Text(
-                      "Reset",
-                      style: TextStyle(
-                        color: _primaryBlue,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: SirkuitSpacing.s12),
                 Expanded(
-                  flex: 2,
-                  child: ElevatedButton(
+                  flex: 3,
+                  child: SirkuitButton(
+                    label: 'Terapkan Filter',
                     onPressed: () => Navigator.pop(context),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _orangeSale,
-                      foregroundColor: Colors.white,
-                      elevation: 2,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: const Text(
-                      "Terapkan Filter (12)",
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
                   ),
                 ),
               ],
@@ -279,123 +352,21 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     );
   }
 
-  // --- Helper Methods ---
-
-  void _resetFilters() {
-    setState(() {
-      _selectedCategory = 'LCD';
-      _selectedRating = 'Semua';
-      _priceRange = const RangeValues(0, 5000000);
-      _brands.updateAll((key, value) => false);
-    });
-  }
-
-  Widget _buildSectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          color: _primaryBlue,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCustomChip(String label, bool isSelected, Function(bool) onTap) {
-    return GestureDetector(
-      onTap: () => onTap(!isSelected),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected ? _primaryBlue.withValues(alpha: 0.1) : _bgLight,
-          border: Border.all(
-            color: isSelected ? _primaryBlue : Colors.transparent,
-          ),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? _primaryBlue : Colors.grey.shade700,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            fontSize: 14,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPriceInput(String value) {
+  Widget _buildPriceBox(SirkuitColors tokens, String value) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: SirkuitSpacing.s12,
+        vertical: SirkuitSpacing.s12,
+      ),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
+        color: tokens.bgCanvas,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        border: Border.all(color: tokens.borderDefault),
       ),
-      child: Row(
-        children: [
-          Text(
-            "Rp",
-            style: TextStyle(
-              color: Colors.grey.shade500,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCustomCheckbox(
-    String label,
-    bool isChecked,
-    Function(bool?) onChanged,
-  ) {
-    return InkWell(
-      onTap: () => onChanged(!isChecked),
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: Checkbox(
-                value: isChecked,
-                activeColor: _primaryBlue,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                side: BorderSide(color: Colors.grey.shade400, width: 1.5),
-                onChanged: onChanged,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: isChecked ? FontWeight.w600 : FontWeight.w500,
-                color: isChecked ? _primaryBlue : Colors.black87,
-              ),
-            ),
-          ],
-        ),
+      child: Text(
+        value,
+        style: SirkuitTypography.labelMd(tokens.textPrimary),
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }

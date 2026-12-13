@@ -3,7 +3,11 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/horizontal_sponsor_slider.dart';
@@ -21,15 +25,16 @@ class ShopPage extends StatefulWidget {
 }
 
 class _ShopPageState extends State<ShopPage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-  final Color _orangeSale = const Color(0xFFFD761A);
+  SirkuitColors get _tokens => ThemeManager.tokens(context);
+  Color get _primaryBlue => _tokens.textBrand;
+  Color get _orangeSale => _tokens.badgePromo;
 
   bool get _isDark => ThemeManager.isDark(context);
-  Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
-  Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
+  Color get _bgLight => _tokens.bgCanvas;
+  Color get _cardColor => _tokens.bgSurface;
+  Color get _textDark => _tokens.textPrimary;
+  Color get _textGray => _tokens.textSecondary;
+  Color get _borderColor => _tokens.borderDefault;
 
   // Active Discount Event from Web Database (Synced dynamically with Laravel Web)
   Map<String, dynamic>? _activeEvent = {
@@ -416,23 +421,23 @@ class _ShopPageState extends State<ShopPage> {
 
           const SliverToBoxAdapter(child: SizedBox(height: 12)),
 
-          // --- 2. Quick Filter Row ---
+          // --- 2. Quick Filter Row (Sirkuit IconTile) ---
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 56,
+              height: 60,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s16),
                 physics: const BouncingScrollPhysics(),
                 children: [
                   _buildQuickFilter(
-                    Icons.build_rounded,
-                    _primaryBlue,
-                    "Semua Alat",
-                    "200+ produk",
-                    isActive: _selectedCategory == "Semua",
+                    SirkuitIconName.tools,
+                    SirkuitIconHue.blue,
+                    'Semua Alat',
+                    '200+ produk',
+                    isActive: _selectedCategory == 'Semua',
                     onTap: () {
-                      _selectCategory("Semua");
+                      _selectCategory('Semua');
                       _scrollController.animateTo(
                         400,
                         duration: const Duration(milliseconds: 500),
@@ -440,24 +445,24 @@ class _ShopPageState extends State<ShopPage> {
                       );
                     },
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: SirkuitSpacing.s8),
                   _buildQuickFilter(
-                    Icons.workspace_premium_rounded,
-                    Colors.orange.shade800,
-                    "Best Deal",
-                    "Diskon terbaik",
+                    SirkuitIconName.bestdeal,
+                    SirkuitIconHue.orange,
+                    'Best Deal',
+                    'Diskon terbaik',
                     isHot: true,
                     isActive: false,
                     onTap: () {
                       context.push('/best-deals');
                     },
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: SirkuitSpacing.s8),
                   _buildQuickFilter(
-                    Icons.storefront_rounded,
-                    Colors.green,
-                    "Mitra Resmi",
-                    "Produk Terjamin",
+                    SirkuitIconName.partner,
+                    SirkuitIconHue.green,
+                    'Mitra Resmi',
+                    'Produk terjamin',
                     isActive: false,
                     onTap: () {
                       _scrollController.animateTo(
@@ -472,24 +477,44 @@ class _ShopPageState extends State<ShopPage> {
             ),
           ),
 
-          // --- 3. Kategori Icon Grid ---
+          // --- 3. Kategori Icon Grid (5 Ikon Duotone Sirkuit) ---
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+              padding: const EdgeInsets.fromLTRB(
+                SirkuitSpacing.s16,
+                SirkuitSpacing.s20,
+                SirkuitSpacing.s16,
+                SirkuitSpacing.s20,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildCategoryIcon(Icons.phone_iphone_rounded, "LCD & Layar"),
                   _buildCategoryIcon(
-                    Icons.battery_charging_full_rounded,
-                    "Baterai",
+                    SirkuitIconName.lcd,
+                    SirkuitIconHue.blue,
+                    'LCD & Layar',
                   ),
                   _buildCategoryIcon(
-                    Icons.electrical_services_rounded,
-                    "Konektor\nCharging",
+                    SirkuitIconName.battery,
+                    SirkuitIconHue.green,
+                    'Baterai',
                   ),
-                  _buildCategoryIcon(Icons.handyman_rounded, "Tools & Alat"),
-                  _buildCategoryIcon(Icons.headphones_rounded, "Aksesoris"),
+                  _buildCategoryIcon(
+                    SirkuitIconName.connector,
+                    SirkuitIconHue.amber,
+                    'Konektor\nCharging',
+                  ),
+                  _buildCategoryIcon(
+                    SirkuitIconName.tools,
+                    SirkuitIconHue.orange,
+                    'Tools & Alat',
+                  ),
+                  _buildCategoryIcon(
+                    SirkuitIconName.accessories,
+                    SirkuitIconHue.sky,
+                    'Aksesoris',
+                  ),
                 ],
               ),
             ),
@@ -712,16 +737,18 @@ class _ShopPageState extends State<ShopPage> {
           // Skeleton loading placeholder (2 kolom, 4 card shimmer)
           if (_isLoadingMore)
             SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 6,
-                  crossAxisSpacing: 6,
-                  childAspectRatio: 0.68,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: SirkuitBreakpoints.productColumns(
+                    MediaQuery.sizeOf(context).width,
+                  ),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.65,
                 ),
                 delegate: SliverChildBuilderDelegate(
-                  (context, index) => const _ShimmerProductCard(),
+                  (context, index) => const ProductCardSkeleton(),
                   childCount: 4,
                 ),
               ),
@@ -752,8 +779,10 @@ class _ShopPageState extends State<ShopPage> {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
           sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: SirkuitBreakpoints.productColumns(
+                MediaQuery.sizeOf(context).width,
+              ),
               mainAxisSpacing: 6,
               crossAxisSpacing: 6,
               childAspectRatio: 0.68,
@@ -959,8 +988,8 @@ class _ShopPageState extends State<ShopPage> {
 
   // --- Quick Filter with active state ---
   Widget _buildQuickFilter(
-    IconData icon,
-    Color iconColor,
+    SirkuitIconName icon,
+    SirkuitIconHue hue,
     String title,
     String subtitle, {
     bool isHot = false,
@@ -970,32 +999,28 @@ class _ShopPageState extends State<ShopPage> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 140,
-        padding: const EdgeInsets.all(8),
+        width: 152,
+        padding: const EdgeInsets.all(SirkuitSpacing.s8),
         decoration: BoxDecoration(
-          color: isActive 
-              ? _primaryBlue.withValues(alpha: 0.15) 
-              : (_isDark ? const Color(0xFF243042) : Colors.white),
-          borderRadius: BorderRadius.circular(12),
+          color: isActive ? _tokens.bgBrandSubtle : _tokens.bgSurface,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
           border: Border.all(
-            color: isActive ? _primaryBlue : _borderColor,
-            width: isActive ? 2 : 1,
+            color: isActive ? _tokens.actionPrimary : _borderColor,
+            width: isActive ? 1.5 : 1,
           ),
+          boxShadow: SirkuitShadows.card(_isDark),
         ),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: iconColor, size: 18),
+                SirkuitIconTile(
+                  icon: icon,
+                  hue: hue,
+                  size: SirkuitIconTileSize.s40,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: SirkuitSpacing.s8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1003,16 +1028,18 @@ class _ShopPageState extends State<ShopPage> {
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: isActive ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue) : _textDark,
+                        style: SirkuitTypography.labelMd(
+                          isActive ? _primaryBlue : _textDark,
                         ),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         subtitle,
-                        style: TextStyle(fontSize: 9, color: _textGray),
+                        style: SirkuitTypography.bodySm(_textGray).copyWith(
+                          fontSize: 10,
+                        ),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
@@ -1026,20 +1053,18 @@ class _ShopPageState extends State<ShopPage> {
                 right: -4,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
+                    horizontal: 5,
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.red,
+                    color: _tokens.badgePromo,
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: const Text(
-                    "HOT",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 7,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  child: Text(
+                    'HOT',
+                    style: SirkuitTypography.labelSm(
+                      _tokens.badgeOnPromo,
+                    ).copyWith(fontSize: 8, height: 1.1, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -1050,67 +1075,52 @@ class _ShopPageState extends State<ShopPage> {
   }
 
   // --- Category Icon with active highlight ---
-  Widget _buildCategoryIcon(IconData icon, String label) {
+  Widget _buildCategoryIcon(
+    SirkuitIconName icon,
+    SirkuitIconHue hue,
+    String label,
+  ) {
     final String mappedKey = _categoryMap[label] ?? label;
     final bool isActive = _selectedCategory == mappedKey;
 
     return GestureDetector(
       onTap: () {
         if (_selectedCategory == mappedKey) {
-          _selectCategory("Semua"); // Toggle off
+          _selectCategory('Semua');
         } else {
           _selectCategory(mappedKey);
         }
       },
       child: SizedBox(
-        width: 60,
+        width: 64,
         child: Column(
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              width: 54,
-              height: 54,
+              padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: isActive
-                    ? _primaryBlue.withValues(alpha: 0.2)
-                    : (_isDark ? const Color(0xFF243042) : Colors.white),
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isActive ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue) : _borderColor,
-                  width: isActive ? 2.5 : 1,
+                  color: isActive ? _tokens.actionPrimary : Colors.transparent,
+                  width: 2,
                 ),
-                boxShadow: isActive
-                    ? [
-                        BoxShadow(
-                          color: _primaryBlue.withValues(alpha: 0.2),
-                          blurRadius: 8,
-                          spreadRadius: 1,
-                        ),
-                      ]
-                    : [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
-                          blurRadius: 4,
-                        ),
-                      ],
               ),
-              child: Icon(
-                icon, 
-                color: isActive 
-                    ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue) 
-                    : (_isDark ? const Color(0xFF90CDF4) : _primaryBlue), 
-                size: 26,
+              child: SirkuitIconTile(
+                icon: icon,
+                hue: hue,
+                size: SirkuitIconTileSize.s48,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               label,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive ? (_isDark ? const Color(0xFF60A5FA) : _primaryBlue) : _textDark,
-                height: 1.2,
+              style: SirkuitTypography.bodySm(
+                isActive ? _primaryBlue : _textDark,
+              ).copyWith(
+                fontSize: 11,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                height: 1.25,
               ),
             ),
           ],
@@ -1125,227 +1135,199 @@ class _ShopPageState extends State<ShopPage> {
     int? promoDiscount,
   }) {
     final bool isPromoXtra = promoDiscount != null && promoDiscount > 0;
-    final String title = product["name"]!;
-    final String price = product["price"]!;
-    final String rating = product["rating"]!;
-    final String sold = product["sold"]!;
-    final String image = product["image"]!;
+    final String title = product['name'] ?? '';
+    final String price = product['price'] ?? '';
+    final String rating = product['rating'] ?? '';
+    final String sold = product['sold'] ?? '';
+    final String image = product['image'] ?? 'assets/images/product_1.png';
+    final String storeName = (product['partner'] ?? 'TITAN Tools').toString();
+
+    final String? originalPrice = isPromoXtra
+        ? 'Rp${((int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 100000) / (1.0 - (promoDiscount / 100.0))).round()}'
+            .replaceAllMapped(
+              RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+              (m) => '${m[1]}.',
+            )
+        : null;
 
     return GestureDetector(
       onTap: () => context.push('/product-detail', extra: product),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: Colors.grey.shade200, // placeholder background
+          color: _tokens.bgSurface,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          border: _isDark ? Border.all(color: _borderColor) : null,
+          boxShadow: SirkuitShadows.card(_isDark),
         ),
-        clipBehavior: Clip.antiAlias, // ensure image respects border radius
-        child: Stack(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Background Image Full Card
-            Positioned.fill(
-              child: image.startsWith('http')
-                  ? Image.network(
-                      image,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const Center(child: Icon(Icons.image, color: Colors.grey)),
-                    )
-                  : Image.asset(
-                      image,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const Center(child: Icon(Icons.image, color: Colors.grey)),
-                    ),
-            ),
-            // 2. Gradient Overlay for text readability
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.2),
-                      Colors.black.withValues(alpha: 0.8),
-                    ],
-                    stops: const [0.3, 0.6, 1.0],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-              ),
-            ),
-            // 3. Badges at top & Wishlist Toggle (Backlog 2.3 & 2.4)
-            Positioned(
-              top: 8,
-              left: 8,
-              right: 8,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            AspectRatio(
+              aspectRatio: 1,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _primaryBlue,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          "PRODUK",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      if (isPromoXtra) ...[
-                        const SizedBox(width: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _orangeSale,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            "HEMAT $promoDiscount%",
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
+                  Container(
+                    color: _tokens.bgMuted,
+                    child: image.startsWith('http')
+                        ? Image.network(
+                            image,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                Center(
+                              child: Icon(
+                                Icons.image_outlined,
+                                color: _tokens.textTertiary,
+                              ),
+                            ),
+                          )
+                        : Image.asset(
+                            image,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                Center(
+                              child: Icon(
+                                Icons.image_outlined,
+                                color: _tokens.textTertiary,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ],
                   ),
-                  // Wishlist Toggle Heart Button (Backlog 2.3)
-                  GestureDetector(
-                    onTap: () {
-                      WishlistHelper.toggleWishlist(context, {
-                        "name": title,
-                        "price": price,
-                        "image": image,
-                        "link": product["link"] ?? "https://shopee.co.id/brader_parts",
-                      });
-                      setState(() {});
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.45),
-                        shape: BoxShape.circle,
+                  if (isPromoXtra)
+                    Positioned(
+                      top: SirkuitSpacing.s8,
+                      left: SirkuitSpacing.s8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _tokens.badgePromo,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '-$promoDiscount%',
+                          style: SirkuitTypography.labelSm(_tokens.badgeOnPromo)
+                              .copyWith(fontWeight: FontWeight.w700),
+                        ),
                       ),
-                      child: Icon(
-                        WishlistHelper.isWishlisted(title)
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        color: WishlistHelper.isWishlisted(title)
-                            ? Colors.red
-                            : Colors.white,
-                        size: 16,
+                    ),
+                  Positioned(
+                    top: SirkuitSpacing.s8,
+                    right: SirkuitSpacing.s8,
+                    child: GestureDetector(
+                      onTap: () {
+                        WishlistHelper.toggleWishlist(context, {
+                          'name': title,
+                          'price': price,
+                          'image': image,
+                          'link':
+                              product['link'] ?? 'https://shopee.co.id/brader_parts',
+                        });
+                        setState(() {});
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: _tokens.bgSurface.withValues(alpha: 0.9),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          WishlistHelper.isWishlisted(title)
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          color: WishlistHelper.isWishlisted(title)
+                              ? _tokens.statusDanger
+                              : _tokens.textSecondary,
+                          size: 16,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            // 4. Info Area at bottom
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: 12,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Store/Brand Name (using a generic yellow store title for now as mockup)
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.storefront_rounded,
-                        color: Colors.amber,
-                        size: 12,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: SirkuitTypography.bodySm(_textDark).copyWith(
+                        fontSize: 13,
+                        height: 18 / 13,
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        "TITAN Tools", // Mocked store name
-                        style: const TextStyle(
-                          color: Colors.amber,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  // Product Name
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      height: 1.2,
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  // Rating & Sold
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        color: Colors.amber,
-                        size: 12,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        "$rating • $sold terjual",
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 10,
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          price,
+                          style: SirkuitTypography.priceMd(_tokens.textPrice)
+                              .copyWith(fontSize: 15),
                         ),
+                        if (originalPrice != null)
+                          Text(
+                            originalPrice,
+                            style: SirkuitTypography.bodySm(
+                              _tokens.textTertiary,
+                            ).copyWith(
+                              fontSize: 11,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (rating.isNotEmpty || sold.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const SirkuitIcon(SirkuitIconName.star, size: 12),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              rating.isNotEmpty
+                                  ? '$rating · $sold terjual'
+                                  : '$sold terjual',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SirkuitTypography.bodySm(_textGray)
+                                  .copyWith(fontSize: 11),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 6),
-                  // Price with Strike-through on Active Event (Backlog 2.4)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        price,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                    const Spacer(),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.storefront_rounded,
+                          size: 12,
+                          color: _tokens.textBrand,
                         ),
-                      ),
-                      if (isPromoXtra) ...[
-                        const SizedBox(width: 6),
-                          Text(
-                            "Rp${((int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 100000) / (1.0 - (promoDiscount / 100.0))).round()}"
-                                .replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.'),
-                          style: const TextStyle(
-                            color: Colors.white60,
-                            fontSize: 11,
-                            decoration: TextDecoration.lineThrough,
-                            decorationColor: Colors.white70,
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            storeName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SirkuitTypography.bodySm(_textGray)
+                                .copyWith(fontSize: 11),
                           ),
                         ),
                       ],
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

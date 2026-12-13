@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/analytics_tracker.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
@@ -17,15 +18,15 @@ class ProductDetailPage extends StatefulWidget {
 }
 
 class _ProductDetailPageState extends State<ProductDetailPage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-  final Color _orangeSale = const Color(0xFFFD761A);
-
   bool get _isDark => ThemeManager.isDark(context);
-  Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
-  Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
+  SirkuitColors get _tokens => ThemeManager.tokens(context);
+  Color get _primaryBlue => _tokens.actionPrimary;
+  Color get _orangeSale => _tokens.textPrice;
+  Color get _bgLight => _tokens.bgCanvas;
+  Color get _cardColor => _tokens.bgSurface;
+  Color get _textDark => _tokens.textPrimary;
+  Color get _textGray => _tokens.textSecondary;
+  Color get _borderColor => _tokens.borderDefault;
 
   int _currentImageIndex = 0;
   bool _isWishlisted = false;
@@ -651,24 +652,20 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         slivers: [
           // --- 1. Top App Bar ---
           SliverAppBar(
-            backgroundColor: _isDark ? ThemeManager.darkCard : _primaryBlue,
+            backgroundColor: _cardColor,
             pinned: true,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+              icon: Icon(Icons.arrow_back_rounded, color: _textDark),
               onPressed: () => Navigator.pop(context),
             ),
-            title: const Text(
+            title: Text(
               "Detail Produk",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+              style: SirkuitTypography.titleMd(_textDark),
             ),
             actions: [
               IconButton(
-                icon: const Icon(Icons.share_rounded, color: Colors.white),
+                icon: Icon(Icons.share_rounded, color: _textDark),
                 onPressed: () {},
               ),
               IconButton(
@@ -676,7 +673,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   _isWishlisted
                       ? Icons.favorite_rounded
                       : Icons.favorite_border_rounded,
-                  color: _isWishlisted ? Colors.red : Colors.white,
+                  color: _isWishlisted ? _tokens.statusDanger : _textDark,
                 ),
                 onPressed: () {
                   final isAdded = WishlistHelper.toggleWishlist(context, {
@@ -987,8 +984,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: SirkuitBreakpoints.productColumns(
+                MediaQuery.sizeOf(context).width,
+              ),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
               childAspectRatio: 0.66,
