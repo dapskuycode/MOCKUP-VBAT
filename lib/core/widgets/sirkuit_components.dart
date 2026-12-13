@@ -25,15 +25,15 @@ class SirkuitIconTile extends StatelessWidget {
   Color _tileBackground(bool isDark) {
     return switch (hue) {
       SirkuitIconHue.blue =>
-        isDark ? const Color(0xFF132A4A) : const Color(0xFFEEF4FC),
+        isDark ? const Color(0x2E4A84D4) : const Color(0xFFEEF4FC),
       SirkuitIconHue.orange =>
-        isDark ? const Color(0xFF3A1F0A) : const Color(0xFFFFF3EA),
+        isDark ? const Color(0x29FD761A) : const Color(0xFFFFF3EA),
       SirkuitIconHue.green =>
-        isDark ? const Color(0xFF103428) : const Color(0xFFE8F8F1),
+        isDark ? const Color(0x2910B981) : const Color(0xFFE8F8F1),
       SirkuitIconHue.amber =>
-        isDark ? const Color(0xFF2B2214) : const Color(0xFFFEF5DC),
+        isDark ? const Color(0x29F59E0B) : const Color(0xFFFEF5DC),
       SirkuitIconHue.sky =>
-        isDark ? const Color(0xFF102F42) : const Color(0xFFE7F6FE),
+        isDark ? const Color(0x290EA5E9) : const Color(0xFFE7F6FE),
     };
   }
 
@@ -375,7 +375,6 @@ class SirkuitProductCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-        border: isDark ? Border.all(color: tokens.borderDefault) : null,
         boxShadow: SirkuitShadows.card(isDark),
       ),
       clipBehavior: Clip.antiAlias,

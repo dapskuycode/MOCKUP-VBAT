@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/pulsing_signal_dot.dart';
 
@@ -76,7 +77,7 @@ class VbatBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool isDark = ThemeManager.isDark(context);
     final double bottomPadding = MediaQuery.of(context).viewPadding.bottom;
     const double barHeight = 64.0;
     final bool isCenterSelected =
@@ -277,7 +278,7 @@ class VbatNavRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool isDark = ThemeManager.isDark(context);
     final double topPadding = MediaQuery.of(context).padding.top;
 
     return Container(

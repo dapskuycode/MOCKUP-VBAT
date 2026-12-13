@@ -283,20 +283,19 @@ class SirkuitBreakpoints {
   }
 }
 
-/// Shadow standar Design System "Sirkuit" v1.
+/// Shadow standar Design System "Sirkuit" v1 (Figma `shadow/1`).
 class SirkuitShadows {
   static List<BoxShadow> card(bool isDark) {
-    if (isDark) return const [];
-    return [
+    return const [
       BoxShadow(
-        color: const Color(0xFF0F172A).withValues(alpha: 0.08),
-        blurRadius: 6,
-        offset: const Offset(0, 2),
+        color: Color(0x1A0F172A),
+        blurRadius: 3,
+        offset: Offset(0, 1),
       ),
       BoxShadow(
-        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+        color: Color(0x0F0F172A),
         blurRadius: 2,
-        offset: const Offset(0, 1),
+        offset: Offset(0, 1),
       ),
     ];
   }
