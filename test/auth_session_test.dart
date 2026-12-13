@@ -351,4 +351,57 @@ void main() {
       expect(SessionManager.userName, 'User 7');
     },
   );
+
+  test('forgot and reset password post to the reset API', () async {
+    adapter.respond = (_) => jsonBody({
+      'success': true,
+      'message': 'Jika email terdaftar, kode dikirim.',
+    });
+    final forgot = await SessionManager.forgotPasswordWithApi(' a@b.co ');
+    expect(forgot, {
+      'success': true,
+      'message': 'Jika email terdaftar, kode dikirim.',
+    });
+    expect(adapter.requests.last.path, '/auth/forgot-password');
+    expect(adapter.requests.last.data, {'email': 'a@b.co'});
+
+    final reset = await SessionManager.resetPasswordWithApi(
+      email: 'a@b.co',
+      code: '012345',
+      password: 'Secret123!',
+      passwordConfirmation: 'Secret123!',
+    );
+    expect(reset['success'], isTrue);
+    expect(adapter.requests.last.path, '/auth/reset-password');
+    expect(adapter.requests.last.data, {
+      'email': 'a@b.co',
+      'code': '012345',
+      'password': 'Secret123!',
+      'password_confirmation': 'Secret123!',
+    });
+  });
+
+  test('reset password surfaces 422 field errors and 429 throttling', () async {
+    adapter.respond = (_) => jsonBody({
+      'message': 'The given data was invalid.',
+      'errors': {
+        'code': ['Kode tidak valid atau kedaluwarsa.'],
+      },
+    }, 422);
+    Future<Map<String, dynamic>> reset() => SessionManager.resetPasswordWithApi(
+      email: 'a@b.co',
+      code: '000000',
+      password: 'x',
+      passwordConfirmation: 'x',
+    );
+    expect(await reset(), {
+      'success': false,
+      'message': 'Kode tidak valid atau kedaluwarsa.',
+    });
+
+    adapter.respond = (_) => jsonBody({'message': 'Too Many Attempts.'}, 429);
+    final throttled = await reset();
+    expect(throttled['success'], isFalse);
+    expect(throttled['message'], startsWith('Terlalu banyak percobaan'));
+  });
 }

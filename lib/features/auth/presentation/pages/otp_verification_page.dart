@@ -3,23 +3,48 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
 class OtpVerificationPage extends StatefulWidget {
-  const OtpVerificationPage({super.key});
+  final String email;
+  const OtpVerificationPage({super.key, required this.email});
 
   @override
   State<OtpVerificationPage> createState() => _OtpVerificationPageState();
 }
 
 class _OtpVerificationPageState extends State<OtpVerificationPage> {
+  static const int _length = 6;
   final List<TextEditingController> _controllers = List.generate(
-    4,
+    _length,
     (_) => TextEditingController(),
   );
+  bool _resending = false;
 
-  bool get _isComplete =>
-      _controllers.every((c) => c.text.trim().length == 1);
+  String get _code => _controllers.map((c) => c.text.trim()).join();
+  bool get _isComplete => RegExp(r'^\d{6}$').hasMatch(_code);
+
+  // The server checks the code only at reset; this page just collects it.
+  void _continue() => context.push(
+    '/reset-password',
+    extra: (email: widget.email, code: _code),
+  );
+
+  Future<void> _resend() async {
+    if (_resending) return;
+    setState(() => _resending = true);
+    final res = await SessionManager.forgotPasswordWithApi(widget.email);
+    if (!mounted) return;
+    setState(() => _resending = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          (res['message'] as String?) ?? 'Kode verifikasi dikirim ulang.',
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -63,15 +88,17 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                 ),
                 const SizedBox(height: SirkuitSpacing.s8),
                 Text(
-                  'Kode 4 digit telah dikirim ke email Anda.',
+                  'Masukkan kode 6 digit yang dikirim ke ${widget.email}.',
                   style: SirkuitTypography.bodyMd(tokens.textSecondary),
                 ),
                 const SizedBox(height: SirkuitSpacing.s24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(4, (index) {
+                  children: List.generate(_length, (index) {
                     return Padding(
-                      padding: EdgeInsets.only(right: index < 3 ? 12 : 0),
+                      padding: EdgeInsets.only(
+                        right: index < _length - 1 ? 8 : 0,
+                      ),
                       child: _buildOtpInput(context, index, tokens),
                     );
                   }),
@@ -81,22 +108,12 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Kirim ulang kode dalam ',
+                      'Belum menerima kode?',
                       style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                    ),
-                    Text(
-                      '00:59',
-                      style: SirkuitTypography.labelLg(tokens.textBrand),
                     ),
                     const SizedBox(width: SirkuitSpacing.s8),
                     TextButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Kode verifikasi dikirim ulang.'),
-                          ),
-                        );
-                      },
+                      onPressed: _resending ? null : _resend,
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         minimumSize: Size.zero,
@@ -111,10 +128,8 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                 ),
                 const SizedBox(height: SirkuitSpacing.s20),
                 SirkuitButton(
-                  label: 'Verifikasi',
-                  onPressed: _isComplete
-                      ? () => context.go('/reset-password')
-                      : null,
+                  label: 'Lanjutkan',
+                  onPressed: _isComplete ? _continue : null,
                 ),
               ],
             ),
@@ -124,14 +139,10 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     );
   }
 
-  Widget _buildOtpInput(
-    BuildContext context,
-    int index,
-    SirkuitColors tokens,
-  ) {
+  Widget _buildOtpInput(BuildContext context, int index, SirkuitColors tokens) {
     return SizedBox(
-      width: 60,
-      height: 60,
+      width: 44,
+      height: 56,
       child: TextField(
         controller: _controllers[index],
         textAlign: TextAlign.center,
@@ -143,7 +154,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
         ],
         onChanged: (value) {
           setState(() {});
-          if (value.length == 1 && index < 3) {
+          if (value.length == 1 && index < _length - 1) {
             FocusScope.of(context).nextFocus();
           }
         },

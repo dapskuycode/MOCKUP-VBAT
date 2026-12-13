@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
@@ -14,6 +15,7 @@ class ForgotPasswordPage extends StatefulWidget {
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final TextEditingController _emailController = TextEditingController();
   String? _errorText;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -21,14 +23,29 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_loading) return;
     final email = _emailController.text.trim();
     if (email.isEmpty || !email.contains('@') || !email.contains('.')) {
       setState(() => _errorText = 'Format email belum benar');
       return;
     }
-    setState(() => _errorText = null);
-    context.push('/otp-verification');
+    setState(() {
+      _errorText = null;
+      _loading = true;
+    });
+    final res = await SessionManager.forgotPasswordWithApi(email);
+    if (!mounted) return;
+    setState(() => _loading = false);
+    final message = res['message'] as String?;
+    if (message != null && message.isNotEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    }
+    if (res['success'] == true) {
+      context.push('/otp-verification', extra: email);
+    }
   }
 
   @override
@@ -84,6 +101,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 const SizedBox(height: SirkuitSpacing.s20),
                 SirkuitButton(
                   label: 'Kirim kode verifikasi',
+                  isLoading: _loading,
                   onPressed: _submit,
                 ),
               ],

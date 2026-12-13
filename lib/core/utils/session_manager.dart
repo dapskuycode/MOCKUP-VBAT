@@ -420,6 +420,70 @@ class SessionManager {
     }
   }
 
+  /// Minta kode reset kata sandi (POST /api/v1/auth/forgot-password).
+  /// Server selalu membalas pesan generik agar email terdaftar tidak bocor.
+  static Future<Map<String, dynamic>> forgotPasswordWithApi(String email) =>
+      _passwordPost('/auth/forgot-password', {'email': email.trim()});
+
+  /// Setel kata sandi baru dengan kode 6 digit (POST /api/v1/auth/reset-password).
+  static Future<Map<String, dynamic>> resetPasswordWithApi({
+    required String email,
+    required String code,
+    required String password,
+    required String passwordConfirmation,
+  }) => _passwordPost('/auth/reset-password', {
+    'email': email.trim(),
+    'code': code,
+    'password': password,
+    'password_confirmation': passwordConfirmation,
+  });
+
+  static Future<Map<String, dynamic>> _passwordPost(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final response = await _client(
+        BaseOptions(
+          baseUrl: apiBaseUrl,
+          connectTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 8),
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+        ),
+      ).post(path, data: body);
+      final data = response.data;
+      return {
+        'success': data is Map && data['success'] == true,
+        'message': data is Map ? data['message']?.toString() : null,
+      };
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      final data = e.response?.data;
+      String message = 'Gagal terhubung ke server backend';
+      if (status == 429) {
+        message =
+            'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+      } else if (data is Map) {
+        // Laravel 422: pesan per field lebih jelas daripada "The given data was invalid".
+        final errors = data['errors'];
+        final first = errors is Map && errors.isNotEmpty
+            ? errors.values.first
+            : null;
+        message =
+            (first is List && first.isNotEmpty ? first.first : first)
+                ?.toString() ??
+            data['message']?.toString() ??
+            message;
+      }
+      return {'success': false, 'message': message};
+    } catch (e) {
+      return {'success': false, 'message': 'Terjadi kesalahan: $e'};
+    }
+  }
+
   static final Map<String, DateTime> _verifiedAccess = {};
   static int _accessRequest = 0;
 

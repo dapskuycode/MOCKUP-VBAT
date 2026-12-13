@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
 class ResetPasswordPage extends StatefulWidget {
-  const ResetPasswordPage({super.key});
+  final String email;
+  final String code;
+  const ResetPasswordPage({super.key, required this.email, required this.code});
 
   @override
   State<ResetPasswordPage> createState() => _ResetPasswordPageState();
@@ -17,6 +20,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   bool _obscureNew = true;
   bool _obscureConfirm = true;
   String? _confirmError;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -25,13 +29,43 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_loading) return;
+    if (_newController.text.isEmpty) {
+      setState(() => _confirmError = 'Kata sandi baru wajib diisi');
+      return;
+    }
     if (_newController.text != _confirmController.text) {
       setState(() => _confirmError = 'Konfirmasi kata sandi tidak cocok');
       return;
     }
-    setState(() => _confirmError = null);
-    context.go('/login');
+    setState(() {
+      _confirmError = null;
+      _loading = true;
+    });
+    final res = await SessionManager.resetPasswordWithApi(
+      email: widget.email,
+      code: widget.code,
+      password: _newController.text,
+      passwordConfirmation: _confirmController.text,
+    );
+    if (!mounted) return;
+    setState(() => _loading = false);
+    final ok = res['success'] == true;
+    final message = res['message'] as String?;
+    // App-level messenger: the snackbar stays visible after going to /login.
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message?.isNotEmpty == true
+              ? message!
+              : (ok
+                    ? 'Kata sandi berhasil diubah. Silakan masuk.'
+                    : 'Kata sandi belum dapat diubah.'),
+        ),
+      ),
+    );
+    if (ok) context.go('/login');
   }
 
   @override
@@ -118,6 +152,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 const SizedBox(height: SirkuitSpacing.s24),
                 SirkuitButton(
                   label: 'Simpan kata sandi baru',
+                  isLoading: _loading,
                   onPressed: _submit,
                 ),
               ],

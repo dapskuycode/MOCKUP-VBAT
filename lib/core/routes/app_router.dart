@@ -89,11 +89,22 @@ class AppRouter {
       ),
       GoRoute(
         path: '/otp-verification',
-        builder: (context, state) => const OtpVerificationPage(),
+        // Email travels in `extra`; without it (deep link, restore) restart the flow.
+        redirect: (context, state) =>
+            state.extra is String ? null : '/forgot-password',
+        builder: (context, state) =>
+            OtpVerificationPage(email: state.extra as String),
       ),
       GoRoute(
         path: '/reset-password',
-        builder: (context, state) => const ResetPasswordPage(),
+        redirect: (context, state) =>
+            state.extra is ({String email, String code})
+            ? null
+            : '/forgot-password',
+        builder: (context, state) {
+          final args = state.extra as ({String email, String code});
+          return ResetPasswordPage(email: args.email, code: args.code);
+        },
       ),
       GoRoute(path: '/main', builder: (context, state) => const MainScaffold()),
       GoRoute(
