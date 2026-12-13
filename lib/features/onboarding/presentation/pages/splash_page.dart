@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -31,7 +33,8 @@ class _SplashPageState extends State<SplashPage> {
       } else {
         _timer?.cancel();
         final prefs = await SharedPreferences.getInstance();
-        final bool hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;
+        final bool hasSeenOnboarding =
+            prefs.getBool('has_seen_onboarding') ?? false;
         if (!mounted) return;
         if (hasSeenOnboarding) {
           context.go('/main');
@@ -50,61 +53,74 @@ class _SplashPageState extends State<SplashPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset(
-              'assets/images/vbat_logo_shadow.png',
-              height: 120,
-              errorBuilder: (context, error, stackTrace) => Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1B4F9B).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: const Icon(
-                  Icons.build_rounded,
-                  color: Color(0xFF1B4F9B),
-                  size: 50,
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              "Loading... $_percentage%",
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey.shade500,
-                fontFamily: 'Inter',
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              width: 160,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade200,
-                borderRadius: BorderRadius.circular(2),
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 50),
-                  width: 160 * (_percentage / 100),
-                  height: 4,
+      backgroundColor: tokens.bgBrand,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s24),
+          child: Column(
+            children: [
+              const Spacer(),
+              Image.asset(
+                'assets/images/vbat_logo_shadow.png',
+                height: 88,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  width: 88,
+                  height: 88,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1B4F9B),
-                    borderRadius: BorderRadius.circular(2),
+                    color: tokens.textOnBrand.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                  ),
+                  child: Icon(
+                    Icons.build_rounded,
+                    color: tokens.textOnBrand,
+                    size: 44,
                   ),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: SirkuitSpacing.s16),
+              Text(
+                'Belajar & belanja untuk teknisi HP',
+                textAlign: TextAlign.center,
+                style: SirkuitTypography.bodyMd(
+                  tokens.textOnBrand.withValues(alpha: 0.9),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'Memuat $_percentage%',
+                style: SirkuitTypography.bodySm(
+                  tokens.textOnBrand.withValues(alpha: 0.8),
+                ),
+              ),
+              const SizedBox(height: SirkuitSpacing.s8),
+              Container(
+                width: 180,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: tokens.textOnBrand.withValues(alpha: 0.24),
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 50),
+                    width: 180 * (_percentage / 100),
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: tokens.textOnBrand,
+                      borderRadius: BorderRadius.circular(
+                        SirkuitSpacing.rFull,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: SirkuitSpacing.s32),
+            ],
+          ),
         ),
       ),
     );
