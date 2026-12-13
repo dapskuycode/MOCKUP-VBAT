@@ -112,10 +112,27 @@ Aplikasi ini menggunakan teknologi modern dalam ekosistem Flutter:
    ```bash
    flutter run
    ```
-5. **Membangun Aplikasi APK Rilis (untuk Android):**
+5. **Membangun Aplikasi APK Rilis (untuk Android):** lihat bagian berikut.
+
+### Build Rilis Android (Keystore & Obfuscate)
+Build `release` membaca kunci dari `android/key.properties`. File itu dan keystore **tidak boleh masuk git** (sudah di `.gitignore`). Bila `key.properties` tidak ada, Gradle mencetak peringatan dan APK ditandatangani debug key: boleh untuk uji, **tidak boleh** diunggah ke Play Store.
+
+1. Buat upload keystore sekali saja, simpan di luar repo dan cadangkan (kunci hilang = tidak bisa update aplikasi):
    ```bash
-   flutter build apk --release --split-per-abi
+   keytool -genkey -v -keystore ~/vbat-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
    ```
+2. Buat `android/key.properties`:
+   ```properties
+   storePassword=<password keystore>
+   keyPassword=<password key>
+   keyAlias=upload
+   storeFile=C:/Users/<nama>/vbat-upload.jks
+   ```
+3. Build dengan URL API HTTPS (build rilis menolak HTTP), obfuscate, dan simpan simbol debug di luar APK:
+   ```bash
+   flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define=API_BASE_URL=https://<domain-api>/api/v1
+   ```
+   Simpan folder `build/symbols` per versi rilis; dipakai `flutter symbolize` untuk membaca stack trace crash.
 
 ---
 
