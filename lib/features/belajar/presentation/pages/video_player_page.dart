@@ -4,8 +4,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/theme/sirkuit_tokens.dart';
+import '../../../../core/theme/theme_manager.dart';
 import '../../../../core/utils/native_security_service.dart';
 import '../../../../core/utils/session_manager.dart';
+import '../../../../core/widgets/sirkuit_components.dart';
 import '../../data/repositories/playback_repository.dart';
 import '../bloc/playback_tracker.dart';
 
@@ -265,105 +268,268 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
     final snapshot = _tracker?.snapshot;
     final failure = _tracker?.failure;
+
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title ?? 'Video pembelajaran')),
+      backgroundColor: tokens.bgCanvas,
+      appBar: AppBar(
+        backgroundColor: tokens.bgSurface,
+        elevation: 0,
+        title: Text(
+          widget.title ?? 'Video pembelajaran',
+          style: SirkuitTypography.titleMd(tokens.textPrimary),
+        ),
+      ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (_loading)
-              const AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null) ...[
-              Text(_error!),
-              const SizedBox(height: 16),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.icon(
-                  onPressed: _load,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Buka sesi baru'),
-                ),
-              ),
-            ] else if (_controller != null) ...[
-              YoutubePlayer(
-                controller: _controller!,
-                builder: (context, player, controller) => player,
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    onPressed: _tracker?.canPlay == true ? _toggle : null,
-                    icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
-                    label: Text(_playing ? 'Jeda' : 'Putar'),
+        child: SirkuitAdaptiveBody(
+          maxWidth: 780,
+          padding: EdgeInsets.zero,
+          child: ListView(
+            padding: const EdgeInsets.all(SirkuitSpacing.s16),
+            children: [
+              if (_controller != null)
+                Container(
+                  margin: const EdgeInsets.only(bottom: SirkuitSpacing.s12),
+                  padding: const EdgeInsets.all(SirkuitSpacing.s12),
+                  decoration: BoxDecoration(
+                    color: tokens.bgBrandSubtle,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: _tracker?.canPlay == true ? _rewind : null,
-                    icon: const Icon(Icons.replay_10),
-                    label: const Text('Ulang 10 detik'),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.lock_clock_outlined,
+                        size: 18,
+                        color: tokens.textBrand,
+                      ),
+                      const SizedBox(width: SirkuitSpacing.s8),
+                      Expanded(
+                        child: Text(
+                          'Mode wajib tonton: video tidak dapat dipercepat agar progres tercatat akurat.',
+                          style: SirkuitTypography.bodySm(tokens.textBrand),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_loading)
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                      border: Border.all(color: tokens.borderDefault),
+                    ),
+                    child: const Center(child: CircularProgressIndicator()),
+                  ),
+                )
+              else if (_error != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                  decoration: BoxDecoration(
+                    color: tokens.bgSurface,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                    border: Border.all(color: tokens.borderDefault),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _error!,
+                        style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      FilledButton.icon(
+                        onPressed: _load,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: tokens.actionPrimary,
+                          foregroundColor: tokens.actionOnPrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r12,
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Buka sesi baru'),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else if (_controller != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                  child: YoutubePlayer(
+                    controller: _controller!,
+                    builder: (context, player, controller) => player,
+                  ),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                Wrap(
+                  spacing: SirkuitSpacing.s12,
+                  runSpacing: SirkuitSpacing.s8,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: _tracker?.canPlay == true ? _toggle : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: tokens.actionPrimary,
+                        foregroundColor: tokens.actionOnPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            SirkuitSpacing.r12,
+                          ),
+                        ),
+                      ),
+                      icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                      label: Text(_playing ? 'Jeda' : 'Putar'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _tracker?.canPlay == true ? _rewind : null,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: tokens.textBrand,
+                        side: BorderSide(color: tokens.borderStrong),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            SirkuitSpacing.r12,
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.replay_10),
+                      label: const Text('Ulang 10 detik'),
+                    ),
+                  ],
+                ),
+                if (snapshot != null) ...[
+                  const SizedBox(height: SirkuitSpacing.s16),
+                  Container(
+                    padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                      border: Border.all(color: tokens.borderDefault),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        LinearProgressIndicator(
+                          value: snapshot.percent / 100,
+                          minHeight: 6,
+                          borderRadius: BorderRadius.circular(
+                            SirkuitSpacing.rFull,
+                          ),
+                          backgroundColor: tokens.progressTrack,
+                          color: snapshot.completed
+                              ? tokens.progressDone
+                              : tokens.progressFill,
+                          semanticsLabel: 'Cakupan tontonan tersimpan',
+                          semanticsValue:
+                              '${snapshot.percent.toStringAsFixed(1)} persen',
+                        ),
+                        const SizedBox(height: SirkuitSpacing.s8),
+                        Text(
+                          snapshot.completed
+                              ? 'Video selesai · dikonfirmasi server'
+                              : 'Tersimpan: ${snapshot.percent.toStringAsFixed(1)}% · selesai pada cakupan 95%',
+                          style: SirkuitTypography.bodyMd(
+                            snapshot.completed
+                                ? tokens.textSuccess
+                                : tokens.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
+                if (snapshot?.completed == true) ...[
+                  const SizedBox(height: SirkuitSpacing.s12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: tokens.textBrand,
+                        side: BorderSide(color: tokens.actionPrimary),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            SirkuitSpacing.r12,
+                          ),
+                        ),
+                      ),
+                      child: const Text('Kembali ke silabus'),
+                    ),
+                  ),
+                ],
+                if (failure != null) ...[
+                  const SizedBox(height: SirkuitSpacing.s12),
+                  Container(
+                    padding: const EdgeInsets.all(SirkuitSpacing.s12),
+                    decoration: BoxDecoration(
+                      color: tokens.statusDanger.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          failure.message,
+                          style: SirkuitTypography.bodyMd(tokens.textDanger),
+                        ),
+                        const SizedBox(height: SirkuitSpacing.s8),
+                        FilledButton.icon(
+                          onPressed: _tracker?.busy == true ? null : _retry,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: tokens.actionPrimary,
+                            foregroundColor: tokens.actionOnPrimary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                SirkuitSpacing.r12,
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.sync),
+                          label: const Text('Sinkronkan kembali'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (snapshot?.needsResync == true && failure == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: SirkuitSpacing.s12),
+                    child: Text(
+                      'Posisi dikembalikan ke progres tersimpan. Tekan Putar untuk melanjutkan.',
+                      style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                    ),
+                  ),
+              ],
+              const SizedBox(height: SirkuitSpacing.s16),
+              Container(
+                padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                decoration: BoxDecoration(
+                  color: tokens.bgSurface,
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                  border: Border.all(color: tokens.borderDefault),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.title ?? 'Materi video',
+                      style: SirkuitTypography.titleMd(tokens.textPrimary),
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s8),
+                    Text(
+                      'Video memerlukan internet. Progres disimpan setiap 5 detik; bagian terakhir yang belum tersimpan mungkin perlu diulang.',
+                      style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                    ),
+                  ],
+                ),
               ),
-              if (snapshot != null) ...[
-                const SizedBox(height: 16),
-                LinearProgressIndicator(
-                  value: snapshot.percent / 100,
-                  semanticsLabel: 'Cakupan tontonan tersimpan',
-                  semanticsValue:
-                      '${snapshot.percent.toStringAsFixed(1)} persen',
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  snapshot.completed
-                      ? 'Video selesai · dikonfirmasi server'
-                      : 'Tersimpan: ${snapshot.percent.toStringAsFixed(1)}% · selesai pada cakupan 95%',
-                ),
-              ],
-              if (snapshot?.completed == true)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    child: const Text('Kembali ke silabus'),
-                  ),
-                ),
-              if (failure != null) ...[
-                const SizedBox(height: 12),
-                Text(failure.message),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.icon(
-                    onPressed: _tracker?.busy == true ? null : _retry,
-                    icon: const Icon(Icons.sync),
-                    label: const Text('Sinkronkan kembali'),
-                  ),
-                ),
-              ],
-              if (snapshot?.needsResync == true && failure == null)
-                const Padding(
-                  padding: EdgeInsets.only(top: 12),
-                  child: Text(
-                    'Posisi dikembalikan ke progres tersimpan. Tekan Putar untuk melanjutkan.',
-                  ),
-                ),
             ],
-            const SizedBox(height: 16),
-            Text(
-              widget.title ?? 'Materi video',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Video memerlukan internet. Progres disimpan setiap 5 detik; bagian terakhir yang belum tersimpan mungkin perlu diulang.',
-            ),
-          ],
+          ),
         ),
       ),
     );

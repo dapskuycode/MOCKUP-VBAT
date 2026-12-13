@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
 import '../../data/repositories/course_repository_impl.dart';
 import '../../domain/entities/course_entity.dart';
@@ -32,21 +33,50 @@ class CourseNotice extends StatelessWidget {
     this.button,
     this.onPressed,
   });
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(message, style: Theme.of(context).textTheme.bodyLarge),
-        if (button != null) ...[
-          const SizedBox(height: 16),
-          FilledButton(onPressed: onPressed, child: Text(button!)),
-        ],
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Container(
+          margin: const EdgeInsets.all(SirkuitSpacing.s16),
+          padding: const EdgeInsets.all(SirkuitSpacing.s24),
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+            border: Border.all(color: tokens.borderDefault),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                message,
+                style: SirkuitTypography.bodyLg(tokens.textPrimary),
+              ),
+              if (button != null) ...[
+                const SizedBox(height: SirkuitSpacing.s16),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: tokens.actionPrimary,
+                    foregroundColor: tokens.actionOnPrimary,
+                    minimumSize: const Size(0, SirkuitSpacing.minTouchTarget),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                    ),
+                  ),
+                  onPressed: onPressed,
+                  child: Text(button!),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 Widget? courseRequestState(
@@ -79,33 +109,41 @@ Widget? courseRequestState(
 class CourseAccessBanner extends StatelessWidget {
   final CourseEntity course;
   const CourseAccessBanner({super.key, required this.course});
+
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: ThemeManager.isDark(context)
-          ? ThemeManager.darkCard
-          : Colors.white,
-      border: Border.all(color: const Color(0xFF737373)),
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          accessMessage(course.access.state),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        if (course.access.expiresAt != null)
+  Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(SirkuitSpacing.s16),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        border: Border.all(color: tokens.borderDefault),
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Text(
-            'Batas masa akses: ${course.access.expiresAt!.toLocal().toString().substring(0, 16)}',
+            accessMessage(course.access.state),
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
           ),
-        if (!course.access.hasAccess)
-          const Text(
-            'Silabus tetap dapat dilihat. Materi memerlukan akses yang sesuai.',
-          ),
-      ],
-    ),
-  );
+          if (course.access.expiresAt != null) ...[
+            const SizedBox(height: SirkuitSpacing.s4),
+            Text(
+              'Batas masa akses: ${course.access.expiresAt!.toLocal().toString().substring(0, 16)}',
+              style: SirkuitTypography.bodySm(tokens.textSecondary),
+            ),
+          ],
+          if (!course.access.hasAccess) ...[
+            const SizedBox(height: SirkuitSpacing.s4),
+            Text(
+              'Silabus tetap dapat dilihat. Materi memerlukan akses yang sesuai.',
+              style: SirkuitTypography.bodySm(tokens.textSecondary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

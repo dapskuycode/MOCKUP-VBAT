@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/theme/sirkuit_tokens.dart';
+import '../../../../core/theme/theme_manager.dart';
+import '../../../../core/widgets/sirkuit_components.dart';
 import '../../data/repositories/quiz_repository.dart';
 import '../bloc/quiz_controller.dart';
 
@@ -114,10 +117,16 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
     final quiz = _quiz;
     if (quiz == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Kuis')),
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          elevation: 0,
+          title: Text('Kuis', style: SirkuitTypography.titleMd(tokens.textPrimary)),
+        ),
         body: const Padding(
           padding: EdgeInsets.all(24),
           child: Text(
@@ -140,188 +149,298 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
             if (!didPop) _confirmLeave();
           },
           child: Scaffold(
-            appBar: AppBar(title: const Text('Kuis')),
+            backgroundColor: tokens.bgCanvas,
+            appBar: AppBar(
+              backgroundColor: tokens.bgSurface,
+              elevation: 0,
+              title: Text(
+                'Kuis',
+                style: SirkuitTypography.titleMd(tokens.textPrimary),
+              ),
+            ),
             body: SafeArea(
-              child: ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  Text(title, style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 12),
-                  if (quiz.busy)
-                    const LinearProgressIndicator(
-                      semanticsLabel: 'Menyinkronkan kuis',
-                    ),
-                  if (failure != null) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      failure.message,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: FilledButton.icon(
-                        onPressed: quiz.busy
-                            ? null
-                            : !quiz.current
-                            ? () => Navigator.of(context).maybePop()
-                            : failure.retryable
-                            ? quiz.retry
-                            : quiz.load,
-                        icon: const Icon(Icons.refresh),
-                        label: Text(
-                          !quiz.current
-                              ? 'Kembali'
-                              : failure.retryable
-                              ? 'Coba sinkronkan lagi'
-                              : 'Muat ulang kuis',
+              child: SirkuitAdaptiveBody(
+                maxWidth: 720,
+                padding: EdgeInsets.zero,
+                child: ListView(
+                  padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                  children: [
+                    Text(title, style: SirkuitTypography.titleLg(tokens.textPrimary)),
+                    const SizedBox(height: SirkuitSpacing.s12),
+                    if (quiz.busy)
+                      const LinearProgressIndicator(
+                        semanticsLabel: 'Menyinkronkan kuis',
+                      ),
+                    if (failure != null) ...[
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      Container(
+                        padding: const EdgeInsets.all(SirkuitSpacing.s12),
+                        decoration: BoxDecoration(
+                          color: tokens.statusDanger.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              failure.message,
+                              style: SirkuitTypography.bodyMd(tokens.textDanger),
+                            ),
+                            const SizedBox(height: SirkuitSpacing.s8),
+                            FilledButton.icon(
+                              onPressed: quiz.busy
+                                  ? null
+                                  : !quiz.current
+                                  ? () => Navigator.of(context).maybePop()
+                                  : failure.retryable
+                                  ? quiz.retry
+                                  : quiz.load,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: tokens.actionPrimary,
+                                foregroundColor: tokens.actionOnPrimary,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                                ),
+                              ),
+                              icon: const Icon(Icons.refresh),
+                              label: Text(
+                                !quiz.current
+                                    ? 'Kembali'
+                                    : failure.retryable
+                                    ? 'Coba sinkronkan lagi'
+                                    : 'Muat ulang kuis',
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                  if (attempt == null && overview != null) ...[
-                    Text(
-                      'Nilai lulus: ${overview.passingScore}/100 · nilai ${_policy(overview.gradingPolicy)}',
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      overview.timeLimitMinutes == null
-                          ? 'Tanpa batas waktu'
-                          : 'Waktu: ${overview.timeLimitMinutes} menit, dihitung server',
-                    ),
-                    Text(
-                      overview.remaining == null
-                          ? 'Percobaan tanpa batas'
-                          : 'Sisa percobaan: ${overview.remaining}',
-                    ),
-                  ],
-                  if (attempt?.active == true) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      'Nilai lulus: ${attempt!.passingScore}/100 · nilai ${_policy(attempt.gradingPolicy)}',
-                    ),
-                    Text(
-                      attempt.deadline == null
-                          ? 'Tanpa batas waktu'
-                          : 'Sisa waktu: ${_time(quiz.remainingSeconds!)}',
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      failure != null || quiz.dirty || quiz.hasPending
-                          ? 'Ada jawaban belum tersimpan'
-                          : 'Semua jawaban saat ini tersimpan di server',
-                    ),
-                    const SizedBox(height: 24),
-                    ..._question(quiz),
-                    const SizedBox(height: 20),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: quiz.busy || failure != null
-                              ? null
-                              : quiz.flush,
-                          icon: const Icon(Icons.save_outlined),
-                          label: const Text('Simpan sekarang'),
+                    ],
+                    if (attempt == null && overview != null) ...[
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      Container(
+                        padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                        decoration: BoxDecoration(
+                          color: tokens.bgSurface,
+                          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                          border: Border.all(color: tokens.borderDefault),
                         ),
-                        FilledButton.icon(
-                          onPressed: quiz.busy || !quiz.canAnswer
-                              ? null
-                              : _confirmSubmit,
-                          icon: const Icon(Icons.check),
-                          label: const Text('Kumpulkan jawaban'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Nilai lulus: ${overview.passingScore}/100 · nilai ${_policy(overview.gradingPolicy)}',
+                              style: SirkuitTypography.titleSm(tokens.textPrimary),
+                            ),
+                            const SizedBox(height: SirkuitSpacing.s8),
+                            Text(
+                              overview.timeLimitMinutes == null
+                                  ? 'Tanpa batas waktu'
+                                  : 'Waktu: ${overview.timeLimitMinutes} menit, dihitung server',
+                              style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                            ),
+                            Text(
+                              overview.remaining == null
+                                  ? 'Percobaan tanpa batas'
+                                  : 'Sisa percobaan: ${overview.remaining}',
+                              style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (attempt?.active == true) ...[
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      Container(
+                        padding: const EdgeInsets.all(SirkuitSpacing.s12),
+                        decoration: BoxDecoration(
+                          color: tokens.bgSurface,
+                          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                          border: Border.all(color: tokens.borderDefault),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Nilai lulus: ${attempt!.passingScore}/100 · nilai ${_policy(attempt.gradingPolicy)}',
+                              style: SirkuitTypography.labelMd(tokens.textPrimary),
+                            ),
+                            Text(
+                              attempt.deadline == null
+                                  ? 'Tanpa batas waktu'
+                                  : 'Sisa waktu: ${_time(quiz.remainingSeconds!)}',
+                              style: SirkuitTypography.bodySm(tokens.textSecondary),
+                            ),
+                            const SizedBox(height: SirkuitSpacing.s4),
+                            Text(
+                              failure != null || quiz.dirty || quiz.hasPending
+                                  ? 'Ada jawaban belum tersimpan'
+                                  : 'Semua jawaban saat ini tersimpan di server',
+                              style: SirkuitTypography.labelSm(
+                                failure != null || quiz.dirty || quiz.hasPending
+                                    ? tokens.statusWarning
+                                    : tokens.textSuccess,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      ..._question(quiz, tokens),
+                      const SizedBox(height: SirkuitSpacing.s20),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: quiz.busy || failure != null ? null : quiz.flush,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: tokens.textBrand,
+                              side: BorderSide(color: tokens.borderStrong),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                              ),
+                            ),
+                            icon: const Icon(Icons.save_outlined),
+                            label: const Text('Simpan sekarang'),
+                          ),
+                          FilledButton.icon(
+                            onPressed: quiz.busy || !quiz.canAnswer ? null : _confirmSubmit,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: tokens.actionPrimary,
+                              foregroundColor: tokens.actionOnPrimary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                              ),
+                            ),
+                            icon: const Icon(Icons.check),
+                            label: const Text('Kumpulkan jawaban'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      Text(
+                        'Jawaban disimpan otomatis setelah jeda mengetuk. Tunggu konfirmasi tersimpan sebelum menutup aplikasi. Jika waktu habis, server menilai jawaban yang sudah tersimpan.',
+                        style: SirkuitTypography.bodySm(tokens.textTertiary),
+                      ),
+                    ] else if (attempt != null) ...[
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      Container(
+                        padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                        decoration: BoxDecoration(
+                          color: tokens.bgSurface,
+                          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                          border: Border.all(color: tokens.borderDefault),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              attempt.status == 'invalidated'
+                                  ? 'Sumber materi berubah'
+                                  : attempt.gradeStatus == 'pending_review'
+                                  ? 'Menunggu penilaian'
+                                  : attempt.passed
+                                  ? 'Kuis lulus'
+                                  : 'Kuis belum lulus',
+                              style: SirkuitTypography.titleLg(tokens.textPrimary),
+                            ),
+                            if (attempt.score != null)
+                              Text(
+                                'Nilai: ${_score(attempt.score!)}/100 · minimum ${attempt.passingScore}',
+                                style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                              ),
+                            if (attempt.gradeStatus == 'pending_review')
+                              Text(
+                                'Jawaban menunggu review. Nilai dan feedback hanya tampil setelah dipublikasikan.',
+                                style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                              ),
+                            for (final feedback in attempt.feedback)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                  'Soal ${attempt.questions.indexWhere((q) => q.id == feedback['question_id']) + 1}: ${feedback['points']} poin. ${feedback['feedback']}',
+                                  style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                                ),
+                              ),
+                            if (attempt.status == 'expired')
+                              Text(
+                                'Waktu habis. Hasil dihitung dari jawaban yang tersimpan sebelum deadline.',
+                                style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                              ),
+                            if (attempt.status == 'invalidated')
+                              Text(
+                                'Attempt lama tidak dinilai. Buka ringkasan untuk memulai pada sumber terbaru.',
+                                style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      if (overview == null)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton(
+                            onPressed: quiz.busy ? null : quiz.load,
+                            child: const Text(
+                              'Lihat ringkasan dan percobaan tersisa',
+                            ),
+                          ),
+                        ),
+                      if (overview != null) ...[
+                        Text(
+                          'Nilai ${_policy(overview.gradingPolicy)}: ${overview.bestScore == null ? 'Belum ada' : _score(overview.bestScore!)}/100',
+                          style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                        ),
+                        Text(
+                          overview.remaining == null
+                              ? 'Percobaan tanpa batas'
+                              : 'Sisa percobaan: ${overview.remaining}',
+                          style: SirkuitTypography.bodySm(tokens.textSecondary),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Jawaban disimpan otomatis setelah jeda mengetuk. Tunggu konfirmasi tersimpan sebelum menutup aplikasi. Jika waktu habis, server menilai jawaban yang sudah tersimpan.',
-                    ),
-                  ] else if (attempt != null) ...[
-                    const SizedBox(height: 20),
-                    Text(
-                      attempt.status == 'invalidated'
-                          ? 'Sumber materi berubah'
-                          : attempt.gradeStatus == 'pending_review'
-                          ? 'Menunggu penilaian'
-                          : attempt.passed
-                          ? 'Kuis lulus'
-                          : 'Kuis belum lulus',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    if (attempt.score != null)
-                      Text(
-                        'Nilai: ${_score(attempt.score!)}/100 · minimum ${attempt.passingScore}',
-                      ),
-                    if (attempt.gradeStatus == 'pending_review')
-                      const Text(
-                        'Jawaban menunggu review. Nilai dan feedback hanya tampil setelah dipublikasikan.',
-                      ),
-                    for (final feedback in attempt.feedback)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          'Soal ${attempt.questions.indexWhere((q) => q.id == feedback['question_id']) + 1}: ${feedback['points']} poin. ${feedback['feedback']}',
-                        ),
-                      ),
-                    if (attempt.status == 'expired')
-                      const Text(
-                        'Waktu habis. Hasil dihitung dari jawaban yang tersimpan sebelum deadline.',
-                      ),
-                    if (attempt.status == 'invalidated')
-                      const Text(
-                        'Attempt lama tidak dinilai. Buka ringkasan untuk memulai pada sumber terbaru.',
-                      ),
-                    const SizedBox(height: 12),
-                    if (overview == null)
+                      const SizedBox(height: SirkuitSpacing.s8),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: OutlinedButton(
-                          onPressed: quiz.busy ? null : quiz.load,
-                          child: const Text(
-                            'Lihat ringkasan dan percobaan tersisa',
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          child: const Text('Kembali ke silabus'),
+                        ),
+                      ),
+                    ],
+                    if (overview != null &&
+                        attempt?.active != true &&
+                        overview.canStart &&
+                        failure == null) ...[
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: FilledButton.icon(
+                          onPressed: quiz.busy
+                              ? null
+                              : () {
+                                  _index = 0;
+                                  quiz.start();
+                                },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: tokens.actionPrimary,
+                            foregroundColor: tokens.actionOnPrimary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                            ),
+                          ),
+                          icon: const Icon(Icons.play_arrow),
+                          label: Text(
+                            attempt == null ? 'Mulai kuis' : 'Coba lagi',
                           ),
                         ),
                       ),
-                    if (overview != null) ...[
-                      Text(
-                        'Nilai ${_policy(overview.gradingPolicy)}: ${overview.bestScore == null ? 'Belum ada' : _score(overview.bestScore!)}/100',
-                      ),
-                      Text(
-                        overview.remaining == null
-                            ? 'Percobaan tanpa batas'
-                            : 'Sisa percobaan: ${overview.remaining}',
-                      ),
                     ],
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      child: const Text('Kembali ke silabus'),
-                    ),
-                  ],
-                  if (overview != null &&
-                      attempt?.active != true &&
-                      overview.canStart &&
-                      failure == null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: FilledButton.icon(
-                        onPressed: quiz.busy
-                            ? null
-                            : () {
-                                _index = 0;
-                                quiz.start();
-                              },
-                        icon: const Icon(Icons.play_arrow),
-                        label: Text(
-                          attempt == null ? 'Mulai kuis' : 'Coba lagi',
-                        ),
+                    if (overview != null && !overview.canStart && attempt == null)
+                      const Text(
+                        'Percobaan belum tersedia. Periksa batas percobaan dan hasil kuis.',
                       ),
-                    ),
-                  if (overview != null && !overview.canStart && attempt == null)
-                    const Text(
-                      'Percobaan belum tersedia. Periksa batas percobaan dan hasil kuis.',
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -330,14 +449,34 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
     );
   }
 
-  List<Widget> _question(QuizController quiz) {
+  List<Widget> _question(QuizController quiz, SirkuitColors tokens) {
     final questions = quiz.attempt!.questions;
     final index = _index.clamp(0, questions.length - 1);
     final question = questions[index];
     return [
       Text(
         'Soal ${index + 1} dari ${questions.length}',
-        style: Theme.of(context).textTheme.labelLarge,
+        style: SirkuitTypography.labelLg(tokens.textPrimary),
+      ),
+      const SizedBox(height: SirkuitSpacing.s8),
+      Row(
+        children: [
+          for (var i = 0; i < questions.length; i++)
+            Expanded(
+              child: Container(
+                height: 4,
+                margin: EdgeInsets.only(right: i < questions.length - 1 ? 4 : 0),
+                decoration: BoxDecoration(
+                  color: i < index
+                      ? tokens.progressDone
+                      : i == index
+                      ? tokens.actionPrimary
+                      : tokens.progressTrack,
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
+                ),
+              ),
+            ),
+        ],
       ),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
@@ -367,9 +506,20 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
         value: quiz.flagged.contains(question.id),
         onChanged: quiz.canAnswer ? (_) => quiz.toggleFlag(question.id) : null,
       ),
-      const SizedBox(height: 12),
-      Text(question.text, style: Theme.of(context).textTheme.titleMedium),
-      const SizedBox(height: 8),
+      const SizedBox(height: SirkuitSpacing.s8),
+      Container(
+        padding: const EdgeInsets.all(SirkuitSpacing.s16),
+        decoration: BoxDecoration(
+          color: tokens.bgSurface,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          border: Border.all(color: tokens.borderDefault),
+        ),
+        child: Text(
+          question.text,
+          style: SirkuitTypography.titleSm(tokens.textPrimary),
+        ),
+      ),
+      const SizedBox(height: SirkuitSpacing.s12),
       if (question.type == 'mcq')
         RadioGroup<String>(
           groupValue: quiz.selected[question.id],
@@ -377,11 +527,33 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
           child: Column(
             children: [
               for (final option in question.options)
-                RadioListTile<String>(
-                  value: option.value,
-                  title: Text(option.label),
-                  enabled: quiz.canAnswer,
-                  contentPadding: EdgeInsets.zero,
+                Padding(
+                  padding: const EdgeInsets.only(bottom: SirkuitSpacing.s8),
+                  child: Material(
+                    color: quiz.selected[question.id] == option.value
+                        ? tokens.bgBrandSubtle
+                        : tokens.bgSurface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                      side: BorderSide(
+                        color: quiz.selected[question.id] == option.value
+                            ? tokens.actionPrimary
+                            : tokens.borderDefault,
+                        width:
+                            quiz.selected[question.id] == option.value ? 1.5 : 1,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: RadioListTile<String>(
+                      value: option.value,
+                      title: Text(option.label),
+                      enabled: quiz.canAnswer,
+                      activeColor: tokens.actionPrimary,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: SirkuitSpacing.s12,
+                      ),
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -400,7 +572,11 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
             labelText: question.type == 'case_study'
                 ? 'Analisis dan bukti Anda'
                 : 'Jawaban Anda',
-            border: const OutlineInputBorder(),
+            filled: true,
+            fillColor: tokens.bgSurface,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            ),
           ),
           onChanged: (value) => quiz.choose(question.id, value),
         ),

@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
+import '../../../../core/widgets/sirkuit_components.dart';
 import '../../data/repositories/assignment_repository.dart';
 import '../bloc/assignment_controller.dart';
 
@@ -160,17 +162,27 @@ class _AssignmentPageState extends State<AssignmentPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = ThemeManager.isDark(context);
-    final bgColor = isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
+    final tokens = ThemeManager.tokens(context);
+    final bgColor = tokens.bgCanvas;
 
     if (widget.assignmentId == null || widget.assignmentId! < 1) {
       return Scaffold(
         backgroundColor: bgColor,
-        appBar: AppBar(title: const Text('Tugas Praktik')),
-        body: const Center(
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          elevation: 0,
+          title: Text(
+            'Tugas Praktik',
+            style: SirkuitTypography.titleMd(tokens.textPrimary),
+          ),
+        ),
+        body: Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('ID tugas tidak valid. Buka tugas dari Silabus Kelas.'),
+            padding: const EdgeInsets.all(SirkuitSpacing.s24),
+            child: Text(
+              'ID tugas tidak valid. Buka tugas dari Silabus Kelas.',
+              style: SirkuitTypography.bodyMd(tokens.textSecondary),
+            ),
           ),
         ),
       );
@@ -182,60 +194,69 @@ class _AssignmentPageState extends State<AssignmentPage> {
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        title: Text(detail?.title ?? 'Tugas Praktik'),
+        backgroundColor: tokens.bgSurface,
+        elevation: 0,
+        title: Text(
+          detail?.title ?? 'Tugas Praktik',
+          style: SirkuitTypography.titleMd(tokens.textPrimary),
+        ),
         actions: [
           IconButton(
             tooltip: 'Muat ulang tugas',
             onPressed: ctrl.busy ? null : ctrl.load,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh, color: tokens.textPrimary),
           ),
         ],
       ),
       body: SafeArea(
         child: detail == null
             ? _buildInitialState(ctrl)
-            : RefreshIndicator(
-                onRefresh: ctrl.load,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    if (ctrl.failure != null)
-                      _BannerBox(
-                        message: ctrl.failure!.message,
-                        isError: true,
-                        onRetry: ctrl.failure!.retryable ? ctrl.load : null,
-                      ),
-                    if (ctrl.statusMessage != null)
-                      _BannerBox(
-                        message: ctrl.statusMessage!,
-                        isError: false,
-                      ),
-                    _HeaderCard(detail: detail),
-                    const SizedBox(height: 12),
-                    _InstructionsCard(detail: detail),
-                    if (detail.latestSubmission != null) ...[
-                      const SizedBox(height: 12),
-                      _SubmissionReceiptCard(
-                        detail: detail,
-                        submission: detail.latestSubmission!,
-                      ),
+            : SirkuitAdaptiveBody(
+                maxWidth: 740,
+                padding: EdgeInsets.zero,
+                child: RefreshIndicator(
+                  onRefresh: ctrl.load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                    children: [
+                      if (ctrl.failure != null)
+                        _BannerBox(
+                          message: ctrl.failure!.message,
+                          isError: true,
+                          onRetry: ctrl.failure!.retryable ? ctrl.load : null,
+                        ),
+                      if (ctrl.statusMessage != null)
+                        _BannerBox(
+                          message: ctrl.statusMessage!,
+                          isError: false,
+                        ),
+                      _HeaderCard(detail: detail),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      _InstructionsCard(detail: detail),
+                      if (detail.latestSubmission != null) ...[
+                        const SizedBox(height: SirkuitSpacing.s12),
+                        _SubmissionReceiptCard(
+                          detail: detail,
+                          submission: detail.latestSubmission!,
+                        ),
+                      ],
+                      if (detail.canSubmit) ...[
+                        const SizedBox(height: SirkuitSpacing.s12),
+                        _ComposerCard(
+                          controller: ctrl,
+                          detail: detail,
+                          textController: _textController,
+                          onAddAttachment: _handleAddAttachment,
+                          onSubmit: _confirmAndSubmit,
+                        ),
+                      ],
+                      if (detail.submissionHistory.length > 1) ...[
+                        const SizedBox(height: SirkuitSpacing.s12),
+                        _HistoryCard(history: detail.submissionHistory),
+                      ],
                     ],
-                    if (detail.canSubmit) ...[
-                      const SizedBox(height: 12),
-                      _ComposerCard(
-                        controller: ctrl,
-                        detail: detail,
-                        textController: _textController,
-                        onAddAttachment: _handleAddAttachment,
-                        onSubmit: _confirmAndSubmit,
-                      ),
-                    ],
-                    if (detail.submissionHistory.length > 1) ...[
-                      const SizedBox(height: 12),
-                      _HistoryCard(history: detail.submissionHistory),
-                    ],
-                  ],
+                  ),
                 ),
               ),
       ),

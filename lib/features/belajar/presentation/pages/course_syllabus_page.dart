@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
+import '../../../../core/widgets/sirkuit_components.dart';
 import '../../domain/entities/course_entity.dart';
 import '../../domain/repositories/course_repository.dart';
 import '../bloc/course_cubit.dart';
@@ -178,42 +180,99 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                 children: [
                   Text(
                     data.course.title,
-                    style: Theme.of(context).textTheme.headlineSmall,
+                    style: SirkuitTypography.titleLg(
+                      ThemeManager.tokens(context).textPrimary,
+                    ),
                   ),
                   if (data.course.description.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(data.course.description),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: SirkuitSpacing.s12,
+                      ),
+                      child: Text(
+                        data.course.description,
+                        style: SirkuitTypography.bodyMd(
+                          ThemeManager.tokens(context).textSecondary,
+                        ),
+                      ),
                     ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: SirkuitSpacing.s12),
                   CourseAccessBanner(course: data.course),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: SirkuitSpacing.s16),
+                  if (data.course.progressAvailable) ...[
+                    SirkuitProgressBar(
+                      progress:
+                          ((data.course.progressPercent ?? 0) / 100).clamp(
+                            0.0,
+                            1.0,
+                          ),
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s8),
+                  ],
                   Text(
                     data.course.progressAvailable
                         ? 'Progres kelas: ${data.course.progressPercent!.toStringAsFixed(0)}% aktivitas wajib selesai.'
                         : 'Progres terverifikasi belum tersedia.',
+                    style: SirkuitTypography.bodyMd(
+                      ThemeManager.tokens(context).textSecondary,
+                    ),
                   ),
-                  if (data.nextUnit?.canOpen == true)
+                  if (data.nextUnit?.canOpen == true) ...[
+                    const SizedBox(height: SirkuitSpacing.s12),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: FilledButton.icon(
                         onPressed: () => _open(_path(data.nextUnit!)),
+                        style: FilledButton.styleFrom(
+                          backgroundColor:
+                              ThemeManager.tokens(context).actionPrimary,
+                          foregroundColor:
+                              ThemeManager.tokens(context).actionOnPrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r12,
+                            ),
+                          ),
+                        ),
                         icon: const Icon(Icons.play_arrow),
                         label: const Text('Lanjutkan belajar'),
                       ),
                     ),
-                  const SizedBox(height: 16),
+                  ],
+                  const SizedBox(height: SirkuitSpacing.s16),
                   if (modules.isEmpty)
                     const Text('Belum ada modul yang diterbitkan.'),
                   for (final module in modules) ...[
                     if (widget.moduleId == null)
                       Card(
+                        color: ThemeManager.tokens(context).bgSurface,
+                        elevation: 0,
+                        margin: const EdgeInsets.only(bottom: SirkuitSpacing.s8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            SirkuitSpacing.r16,
+                          ),
+                          side: BorderSide(
+                            color: ThemeManager.tokens(context).borderDefault,
+                          ),
+                        ),
                         child: ListTile(
-                          title: Text(module.title),
+                          title: Text(
+                            module.title,
+                            style: SirkuitTypography.labelLg(
+                              ThemeManager.tokens(context).textPrimary,
+                            ),
+                          ),
                           subtitle: Text(
                             '${module.activities.length} aktivitas${module.progressPercent == null ? '' : ' · selesai ${module.progressPercent!.toStringAsFixed(0)}%'}',
+                            style: SirkuitTypography.bodySm(
+                              ThemeManager.tokens(context).textSecondary,
+                            ),
                           ),
-                          trailing: const Icon(Icons.chevron_right),
+                          trailing: Icon(
+                            Icons.chevron_right,
+                            color: ThemeManager.tokens(context).textTertiary,
+                          ),
                           onTap: () => _open(
                             '/courses/${data.course.id}/modules/${module.id}',
                           ),
@@ -222,14 +281,30 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                     else ...[
                       Text(
                         module.title,
-                        style: Theme.of(context).textTheme.titleLarge,
+                        style: SirkuitTypography.titleMd(
+                          ThemeManager.tokens(context).textPrimary,
+                        ),
                       ),
                       if (module.progressPercent != null)
                         Text(
                           'Progres modul: ${module.progressPercent!.toStringAsFixed(0)}%',
+                          style: SirkuitTypography.bodySm(
+                            ThemeManager.tokens(context).textBrand,
+                          ),
                         ),
                       if (module.description.isNotEmpty)
-                        Text(module.description),
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            top: SirkuitSpacing.s4,
+                            bottom: SirkuitSpacing.s8,
+                          ),
+                          child: Text(
+                            module.description,
+                            style: SirkuitTypography.bodyMd(
+                              ThemeManager.tokens(context).textSecondary,
+                            ),
+                          ),
+                        ),
                       if (module.activities.isEmpty)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 16),
@@ -237,17 +312,61 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                         ),
                       for (final activity in module.activities)
                         Card(
+                          color: ThemeManager.tokens(context).bgSurface,
+                          elevation: 0,
+                          margin: const EdgeInsets.only(
+                            bottom: SirkuitSpacing.s8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r16,
+                            ),
+                            side: BorderSide(
+                              color: activity.completed
+                                  ? ThemeManager.tokens(context)
+                                        .statusSuccess
+                                        .withValues(alpha: 0.45)
+                                  : ThemeManager.tokens(context).borderDefault,
+                            ),
+                          ),
                           child: ListTile(
-                            title: Text(activity.title),
-                            subtitle: Text(_activityMessage(activity)),
+                            title: Text(
+                              activity.title,
+                              style: SirkuitTypography.labelLg(
+                                activity.canOpen
+                                    ? ThemeManager.tokens(context).textPrimary
+                                    : ThemeManager.tokens(context).textTertiary,
+                              ),
+                            ),
+                            subtitle: Text(
+                              _activityMessage(activity),
+                              style: SirkuitTypography.bodySm(
+                                activity.completed
+                                    ? ThemeManager.tokens(context).textSuccess
+                                    : ThemeManager.tokens(context).textSecondary,
+                              ),
+                            ),
                             leading: Icon(
-                              activity.canOpen
-                                  ? (activity.kind == 'quiz'
-                                        ? Icons.quiz_outlined
-                                        : activity.kind == 'assignment'
-                                        ? Icons.assignment_outlined
-                                        : Icons.play_circle_outline)
-                                  : Icons.lock_outline,
+                              !activity.canOpen
+                                  ? Icons.lock_outline
+                                  : activity.completed
+                                  ? Icons.check_circle_rounded
+                                  : activity.kind == 'quiz'
+                                  ? Icons.quiz_outlined
+                                  : activity.kind == 'assignment'
+                                  ? Icons.assignment_outlined
+                                  : activity.materialType == 'text_content'
+                                  ? Icons.article_outlined
+                                  : activity.materialType == 'external_link'
+                                  ? Icons.link_rounded
+                                  : activity.materialType == 'pdf_document'
+                                  ? Icons.picture_as_pdf_outlined
+                                  : Icons.play_circle_outline,
+                              color: !activity.canOpen
+                                  ? ThemeManager.tokens(context).textTertiary
+                                  : activity.completed
+                                  ? ThemeManager.tokens(context).statusSuccess
+                                  : ThemeManager.tokens(context).textBrand,
                             ),
                             onTap: activity.canOpen
                                 ? () => _open(_path(activity))
@@ -261,11 +380,17 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
             );
           }
         }
+        final tokens = ThemeManager.tokens(context);
         return Scaffold(
-          backgroundColor: ThemeManager.isDark(context)
-              ? ThemeManager.darkBg
-              : const Color(0xFFF5F7FA),
-          appBar: AppBar(title: Text(title)),
+          backgroundColor: tokens.bgCanvas,
+          appBar: AppBar(
+            backgroundColor: tokens.bgSurface,
+            elevation: 0,
+            title: Text(
+              title,
+              style: SirkuitTypography.titleMd(tokens.textPrimary),
+            ),
+          ),
           body: SafeArea(child: body ?? const SizedBox.shrink()),
         );
       },

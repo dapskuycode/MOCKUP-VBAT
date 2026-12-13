@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/theme/sirkuit_tokens.dart';
+import '../../../../core/theme/theme_manager.dart';
 import '../../../../core/utils/session_manager.dart';
+import '../../../../core/widgets/sirkuit_components.dart';
 import '../../data/repositories/material_completion_repository.dart';
 import '../widgets/course_widgets.dart';
 import '../widgets/material_completion_bar.dart';
@@ -147,10 +150,19 @@ class _MaterialTextPageState extends State<MaterialTextPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
     final content = _content;
     final isText = content?.materialType == 'text_content';
     return Scaffold(
-      appBar: AppBar(title: Text(content?.title ?? 'Materi')),
+      backgroundColor: tokens.bgCanvas,
+      appBar: AppBar(
+        backgroundColor: tokens.bgSurface,
+        elevation: 0,
+        title: Text(
+          content?.title ?? 'Materi',
+          style: SirkuitTypography.titleMd(tokens.textPrimary),
+        ),
+      ),
       body: SafeArea(
         child: content == null
             ? (_loading
@@ -160,50 +172,111 @@ class _MaterialTextPageState extends State<MaterialTextPage> {
                       button: 'Muat ulang',
                       onPressed: _load,
                     ))
-            : Column(
-                children: [
-                  Expanded(
-                    child: isText
-                        ? SingleChildScrollView(
-                            controller: _scroll,
-                            padding: const EdgeInsets.all(16),
-                            child: Text(content.contentText!),
-                          )
-                        : ListView(
-                            padding: const EdgeInsets.all(16),
-                            children: [
-                              const Text(
-                                'Materi ini ada di situs luar. Buka tautan, baca sampai selesai, lalu kembali ke aplikasi untuk konfirmasi.',
-                              ),
-                              const SizedBox(height: 12),
-                              SelectableText(content.externalUrl!),
-                              const SizedBox(height: 12),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: OutlinedButton.icon(
-                                  onPressed: _busy ? null : _openLink,
-                                  icon: const Icon(Icons.open_in_new),
-                                  label: const Text('Buka tautan'),
+            : SirkuitAdaptiveBody(
+                maxWidth: 760,
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: isText
+                          ? SingleChildScrollView(
+                              controller: _scroll,
+                              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                                decoration: BoxDecoration(
+                                  color: tokens.bgSurface,
+                                  borderRadius: BorderRadius.circular(
+                                    SirkuitSpacing.r16,
+                                  ),
+                                  border: Border.all(
+                                    color: tokens.borderDefault,
+                                  ),
+                                ),
+                                child: Text(
+                                  content.contentText!,
+                                  style: SirkuitTypography.bodyLg(
+                                    tokens.textPrimary,
+                                  ),
                                 ),
                               ),
-                            ],
-                          ),
-                  ),
-                  MaterialCompletionBar(
-                    label: isText
-                        ? 'Tandai selesai'
-                        : 'Saya sudah selesai membaca',
-                    hint: isText
-                        ? 'Gulir sampai akhir bacaan untuk mengaktifkan tombol.'
-                        : 'Buka tautan terlebih dahulu untuk mengaktifkan tombol.',
-                    completed: _completed,
-                    onConfirm: _reachedEnd && !_busy && _failure == null
-                        ? () => _mark('confirm')
-                        : null,
-                    error: _failure?.message,
-                    onReload: _load,
-                  ),
-                ],
+                            )
+                          : ListView(
+                              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(
+                                    SirkuitSpacing.s16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: tokens.bgSurface,
+                                    borderRadius: BorderRadius.circular(
+                                      SirkuitSpacing.r16,
+                                    ),
+                                    border: Border.all(
+                                      color: tokens.borderDefault,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Materi ini ada di situs luar. Buka tautan, baca sampai selesai, lalu kembali ke aplikasi untuk konfirmasi.',
+                                        style: SirkuitTypography.bodyMd(
+                                          tokens.textSecondary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: SirkuitSpacing.s12),
+                                      SelectableText(
+                                        content.externalUrl!,
+                                        style: SirkuitTypography.labelMd(
+                                          tokens.textBrand,
+                                        ),
+                                      ),
+                                      const SizedBox(height: SirkuitSpacing.s16),
+                                      Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: OutlinedButton.icon(
+                                          onPressed: _busy ? null : _openLink,
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: tokens.textBrand,
+                                            side: BorderSide(
+                                              color: tokens.actionPrimary,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    SirkuitSpacing.r12,
+                                                  ),
+                                            ),
+                                          ),
+                                          icon: const Icon(Icons.open_in_new),
+                                          label: const Text('Buka tautan'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                    MaterialCompletionBar(
+                      label: isText
+                          ? 'Tandai selesai'
+                          : 'Saya sudah selesai membaca',
+                      hint: isText
+                          ? 'Gulir sampai akhir bacaan untuk mengaktifkan tombol.'
+                          : 'Buka tautan terlebih dahulu untuk mengaktifkan tombol.',
+                      completed: _completed,
+                      onConfirm: _reachedEnd && !_busy && _failure == null
+                          ? () => _mark('confirm')
+                          : null,
+                      error: _failure?.message,
+                      onReload: _load,
+                    ),
+                  ],
+                ),
               ),
       ),
     );
