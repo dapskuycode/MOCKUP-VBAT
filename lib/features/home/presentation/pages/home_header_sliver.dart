@@ -6,7 +6,14 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/camera_picker_helper.dart';
 
 class HomeHeaderSliver extends StatelessWidget {
-  const HomeHeaderSliver({super.key});
+  final String searchHint;
+  final bool wishlistFirst;
+
+  const HomeHeaderSliver({
+    super.key,
+    this.searchHint = 'Cari kursus atau sparepart...',
+    this.wishlistFirst = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +59,7 @@ class HomeHeaderSliver extends StatelessWidget {
                           const SizedBox(width: SirkuitSpacing.s8),
                           Expanded(
                             child: Text(
-                              'Cari kursus atau sparepart...',
+                              searchHint,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: SirkuitTypography.bodyMd(
@@ -84,34 +91,48 @@ class HomeHeaderSliver extends StatelessWidget {
             ),
           ),
           const SizedBox(width: SirkuitSpacing.s12),
-          // Notification Icon (Figma 45:4005: 26dp notifications)
-          InkResponse(
-            onTap: () => context.push('/notification'),
-            radius: 22,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Icon(
-                Icons.notifications_rounded,
-                color: tokens.textOnBrand,
-                size: 26,
-              ),
+          // Notification & Wishlist Icons (Figma 45:4005 Beranda / 10:465 Belanja)
+          if (wishlistFirst) ...[
+            _headerActionButton(
+              icon: Icons.favorite_border_rounded,
+              color: tokens.textOnBrand,
+              onTap: () => context.push('/wishlist'),
             ),
-          ),
-          const SizedBox(width: 2),
-          // Wishlist Icon (Figma 45:4006: 26dp favorite_border)
-          InkResponse(
-            onTap: () => context.push('/wishlist'),
-            radius: 22,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Icon(
-                Icons.favorite_border_rounded,
-                color: tokens.textOnBrand,
-                size: 26,
-              ),
+            const SizedBox(width: 2),
+            _headerActionButton(
+              icon: Icons.notifications_rounded,
+              color: tokens.textOnBrand,
+              onTap: () => context.push('/notification'),
             ),
-          ),
+          ] else ...[
+            _headerActionButton(
+              icon: Icons.notifications_rounded,
+              color: tokens.textOnBrand,
+              onTap: () => context.push('/notification'),
+            ),
+            const SizedBox(width: 2),
+            _headerActionButton(
+              icon: Icons.favorite_border_rounded,
+              color: tokens.textOnBrand,
+              onTap: () => context.push('/wishlist'),
+            ),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _headerActionButton({
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkResponse(
+      onTap: onTap,
+      radius: 22,
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Icon(icon, color: color, size: 26),
       ),
     );
   }
