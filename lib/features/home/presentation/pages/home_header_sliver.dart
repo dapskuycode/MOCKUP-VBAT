@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -13,6 +14,7 @@ class HomeHeaderSliver extends StatelessWidget {
 
     return SliverAppBar(
       backgroundColor: tokens.bgBrand,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
       pinned: true,
       floating: true,
       elevation: 0,

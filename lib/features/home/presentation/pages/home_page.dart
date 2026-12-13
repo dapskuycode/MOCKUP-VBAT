@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -654,11 +654,11 @@ class _HomePageState extends State<HomePage> {
 
   Widget _adImagePlaceholder() {
     return Container(
-      color: const Color(0xFFF1F5F9),
+      color: _tokens.bgMuted,
       alignment: Alignment.center,
-      child: const Icon(
+      child: Icon(
         Icons.image_not_supported_outlined,
-        color: Color(0xFF94A3B8),
+        color: _tokens.textTertiary,
         size: 36,
       ),
     );
@@ -1558,7 +1558,6 @@ class _HomePageState extends State<HomePage> {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-            border: _isDark ? Border.all(color: _tokens.borderDefault) : null,
             boxShadow: SirkuitShadows.card(_isDark),
           ),
           clipBehavior: Clip.antiAlias,
@@ -2172,10 +2171,11 @@ class _SlidingBannerCardWidgetState extends State<SlidingBannerCardWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: tokens.borderDefault),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -2316,20 +2316,22 @@ class PartnerLogoCardWidget extends StatelessWidget {
   const PartnerLogoCardWidget({super.key, required this.partner});
 
   void _showPartnerDetailDialog(BuildContext context, String partnerName) {
+    final tokens = ThemeManager.tokens(context);
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: tokens.bgSurface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(Icons.verified_rounded, color: Colors.blue),
+            Icon(Icons.verified_rounded, color: tokens.textBrand),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 partnerName,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF001944),
+                  color: tokens.textPrimary,
                 ),
               ),
             ),
@@ -2339,12 +2341,12 @@ class PartnerLogoCardWidget extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               "Mitra Distribusi Resmi & Terverifikasi VBat Ponsel.",
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
-                color: Color(0xFF001944),
+                color: tokens.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -2352,7 +2354,7 @@ class PartnerLogoCardWidget extends StatelessWidget {
               "Menyediakan suku cadang smartphone asli bergaransi, tools perbaikan presisi, serta dukungan pasokan reguler untuk seluruh alumni dan teknisi VBat.",
               style: TextStyle(
                 fontSize: 12,
-                color: Colors.grey.shade600,
+                color: tokens.textSecondary,
                 height: 1.4,
               ),
             ),
@@ -2360,14 +2362,14 @@ class PartnerLogoCardWidget extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.blue.shade50,
+                color: tokens.bgBrandSubtle,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.verified_user_rounded,
-                    color: Colors.blue,
+                    color: tokens.textBrand,
                     size: 18,
                   ),
                   const SizedBox(width: 8),
@@ -2377,7 +2379,7 @@ class PartnerLogoCardWidget extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: Colors.blue.shade900,
+                        color: tokens.textBrand,
                       ),
                     ),
                   ),
@@ -2397,8 +2399,8 @@ class PartnerLogoCardWidget extends StatelessWidget {
               SessionManager.currentTabIndex.value = 1;
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1B4F9B),
-              foregroundColor: Colors.white,
+              backgroundColor: tokens.actionPrimary,
+              foregroundColor: tokens.actionOnPrimary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -2412,20 +2414,16 @@ class PartnerLogoCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     return GestureDetector(
       onTap: () => _showPartnerDetailDialog(context, partner["name"]),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: tokens.bgSurface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.01),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          border: Border.all(color: tokens.borderDefault),
+          boxShadow: SirkuitShadows.card(isDark),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -2438,9 +2436,9 @@ class PartnerLogoCardWidget extends StatelessWidget {
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    color: partner["color"] ?? Colors.white,
+                    color: partner["color"] ?? tokens.bgMuted,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: tokens.borderDefault),
                   ),
                   child: partner["image"] != null
                       ? ClipOval(
@@ -2463,9 +2461,9 @@ class PartnerLogoCardWidget extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
-                      color: partner["badge"] ?? Colors.blue,
+                      color: partner["badge"] ?? tokens.actionPrimary,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
+                      border: Border.all(color: tokens.bgSurface, width: 1.5),
                     ),
                     child: const Icon(
                       Icons.check,
@@ -2479,30 +2477,30 @@ class PartnerLogoCardWidget extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               partner["name"],
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF001944),
+                color: tokens.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
             // CW-05: klaim "Mitra Terverifikasi" dihapus karena tidak
             // berasal dari data.
-            const Text(
+            Text(
               "Mitra Resmi VBAT",
-              style: TextStyle(fontSize: 9, color: Colors.grey),
+              style: TextStyle(fontSize: 9, color: tokens.textSecondary),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFF1B4F9B).withValues(alpha: 0.08),
+                color: tokens.bgBrandSubtle,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
+              child: Text(
                 "Lihat Detail",
                 style: TextStyle(
-                  color: Color(0xFF1B4F9B),
+                  color: tokens.textBrand,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                 ),
