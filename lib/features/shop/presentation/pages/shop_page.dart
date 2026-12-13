@@ -27,7 +27,6 @@ class ShopPage extends StatefulWidget {
 class _ShopPageState extends State<ShopPage> {
   SirkuitColors get _tokens => ThemeManager.tokens(context);
   Color get _primaryBlue => _tokens.textBrand;
-  Color get _orangeSale => _tokens.badgePromo;
 
   bool get _isDark => ThemeManager.isDark(context);
   Color get _bgLight => _tokens.bgCanvas;
@@ -74,6 +73,7 @@ class _ShopPageState extends State<ShopPage> {
       "discount_percentage": 0,
       "image": "assets/images/product_lcd.png",
       "partner": "BraderParts",
+      "tier": "DIAMOND",
       "link": "https://shopee.co.id/brader_parts",
     },
     {
@@ -83,6 +83,7 @@ class _ShopPageState extends State<ShopPage> {
       "discount_percentage": 0,
       "image": "assets/images/product_battery.png",
       "partner": "BraderParts",
+      "tier": "DIAMOND",
       "link": "https://shopee.co.id/brader_parts",
     },
     {
@@ -92,6 +93,7 @@ class _ShopPageState extends State<ShopPage> {
       "discount_percentage": 0,
       "image": "assets/images/product_1.png",
       "partner": "TITAN Tools",
+      "tier": "PLATINUM",
       "link": "https://shopee.co.id/titan_tools",
     },
     {
@@ -101,6 +103,7 @@ class _ShopPageState extends State<ShopPage> {
       "discount_percentage": 0,
       "image": "assets/images/product_1.png",
       "partner": "TITAN Tools",
+      "tier": "PLATINUM",
       "link": "https://shopee.co.id/titan_tools",
     },
     {
@@ -110,6 +113,7 @@ class _ShopPageState extends State<ShopPage> {
       "discount_percentage": 0,
       "image": "assets/images/product_1.png",
       "partner": "TITAN Tools",
+      "tier": "PLATINUM",
       "link": "https://shopee.co.id/titan_tools",
     },
     {
@@ -119,6 +123,7 @@ class _ShopPageState extends State<ShopPage> {
       "discount_percentage": 0,
       "image": "assets/images/product_1.png",
       "partner": "TITAN Tools",
+      "tier": "PLATINUM",
       "link": "https://shopee.co.id/titan_tools",
     },
     {
@@ -128,6 +133,7 @@ class _ShopPageState extends State<ShopPage> {
       "discount_percentage": 0,
       "image": "assets/images/product_battery.png",
       "partner": "BT-ACC",
+      "tier": "GOLD",
       "link": "https://shopee.co.id",
     },
   ];
@@ -155,6 +161,9 @@ class _ShopPageState extends State<ShopPage> {
     final list = sourceList.map((p) {
       final origPrice = _formatRupiah(p['price'] ?? 0);
       final discPrice = _formatRupiah(p['discount_price'] ?? p['price'] ?? 0);
+      final rawTier = p['sponsor'] != null && p['sponsor']['tier'] != null
+          ? p['sponsor']['tier']
+          : (p['tier'] ?? 'PARTNER');
       return {
         "id": (p['id'] ?? 0).toString(),
         "name": (p['name'] ?? '').toString(),
@@ -167,6 +176,7 @@ class _ShopPageState extends State<ShopPage> {
         "image": (p['image'] ?? 'assets/images/product_1.png').toString(),
         "link": (p['shopee_url'] ?? p['link'] ?? 'https://shopee.co.id/brader_parts').toString(),
         "partner": (p['sponsor'] != null && p['sponsor']['name'] != null ? p['sponsor']['name'] : (p['partner'] ?? 'Mitra VBAT')).toString(),
+        "tier": rawTier.toString().toUpperCase(),
       };
     }).toList();
 
@@ -397,6 +407,8 @@ class _ShopPageState extends State<ShopPage> {
     if (_displayedProducts.isEmpty && _availableFilteredProducts.isNotEmpty) {
       _resetAndPopulateDisplayedProducts();
     }
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
     return Scaffold(
       backgroundColor: _bgLight,
@@ -405,249 +417,291 @@ class _ShopPageState extends State<ShopPage> {
         color: _primaryBlue,
         child: CustomScrollView(
           controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
           slivers: [
-          // --- 1. Header ---
-          const HomeHeaderSliver(),
+            // --- 1. Header (`SearchBar` + Wishlist + Notif) ---
+            const HomeHeaderSliver(),
 
-          // --- 1.1 Promo Event Ticker & Carousel (Disinkronkan langsung dari DB Web Event - EVENT-02) ---
-          if (_activeEvents.isNotEmpty)
+            // --- 1.1 Promo Event Carousel (`10:468`) ---
+            if (_activeEvents.isNotEmpty)
+              SliverToBoxAdapter(
+                child: EventPromoCarousel(
+                  events: _activeEvents,
+                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                ),
+              ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: SirkuitSpacing.s16)),
+
+            // --- 2. Quick Filter Row (3 Kartu Sejajar `10:473`) ---
             SliverToBoxAdapter(
-              child: EventPromoCarousel(
-                events: _activeEvents,
-                margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              ),
-            ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-          // --- 2. Quick Filter Row (Sirkuit IconTile) ---
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 60,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s16),
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  _buildQuickFilter(
-                    SirkuitIconName.tools,
-                    SirkuitIconHue.blue,
-                    'Semua Alat',
-                    '200+ produk',
-                    isActive: _selectedCategory == 'Semua',
-                    onTap: () {
-                      _selectCategory('Semua');
-                      _scrollController.animateTo(
-                        400,
-                        duration: const Duration(milliseconds: 500),
-                        curve: Curves.easeInOut,
-                      );
-                    },
-                  ),
-                  const SizedBox(width: SirkuitSpacing.s8),
-                  _buildQuickFilter(
-                    SirkuitIconName.bestdeal,
-                    SirkuitIconHue.orange,
-                    'Best Deal',
-                    'Diskon terbaik',
-                    isHot: true,
-                    isActive: false,
-                    onTap: () {
-                      context.push('/best-deals');
-                    },
-                  ),
-                  const SizedBox(width: SirkuitSpacing.s8),
-                  _buildQuickFilter(
-                    SirkuitIconName.partner,
-                    SirkuitIconHue.green,
-                    'Mitra Resmi',
-                    'Produk terjamin',
-                    isActive: false,
-                    onTap: () {
-                      _scrollController.animateTo(
-                        250,
-                        duration: const Duration(milliseconds: 500),
-                        curve: Curves.easeInOut,
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // --- 3. Kategori Icon Grid (5 Ikon Duotone Sirkuit) ---
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                SirkuitSpacing.s16,
-                SirkuitSpacing.s20,
-                SirkuitSpacing.s16,
-                SirkuitSpacing.s20,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildCategoryIcon(
-                    SirkuitIconName.lcd,
-                    SirkuitIconHue.blue,
-                    'LCD & Layar',
-                  ),
-                  _buildCategoryIcon(
-                    SirkuitIconName.battery,
-                    SirkuitIconHue.green,
-                    'Baterai',
-                  ),
-                  _buildCategoryIcon(
-                    SirkuitIconName.connector,
-                    SirkuitIconHue.amber,
-                    'Konektor\nCharging',
-                  ),
-                  _buildCategoryIcon(
-                    SirkuitIconName.tools,
-                    SirkuitIconHue.orange,
-                    'Tools & Alat',
-                  ),
-                  _buildCategoryIcon(
-                    SirkuitIconName.accessories,
-                    SirkuitIconHue.sky,
-                    'Aksesoris',
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // --- 4. Brand & Partner Resmi (Urut Tingkat Tertinggi, Deskripsi & Semua Produk) ---
-          const SliverToBoxAdapter(
-            child: _BrandPartnerShowcase(),
-          ),
-
-          // --- 5. Flash Sale (Harmonisasi dengan Beranda) ---
-          SliverToBoxAdapter(
-            child: Container(
-              color: _cardColor,
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [_orangeSale, const Color(0xFFFF9800)],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: [
-                            BoxShadow(
-                              color: _orangeSale.withValues(alpha: 0.3),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: const [
-                            Icon(
-                              Icons.workspace_premium_rounded,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              "BEST DEAL",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_activeEvent != null && _activeEvent!['has_active'] == true) ...[
-                        const SizedBox(width: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.red.shade50,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: Colors.red.shade100),
-                          ),
-                          child: Text(
-                            _formatDuration(_flashSaleTime),
-                            style: TextStyle(
-                              color: Colors.red.shade700,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                              fontFamily: 'monospace',
-                            ),
-                          ),
-                        ),
-                      ],
-                      const Spacer(),
-                      InkWell(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SirkuitSpacing.s16,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildQuickFilter(
+                        SirkuitIconName.tools,
+                        'Semua Alat',
+                        'Semua',
+                        isActive: _selectedCategory == 'Semua',
                         onTap: () {
-                          context.push('/best-deals');
+                          _selectCategory('Semua');
+                          _scrollController.animateTo(
+                            420,
+                            duration: const Duration(milliseconds: 500),
+                            curve: Curves.easeInOut,
+                          );
                         },
-                        borderRadius: BorderRadius.circular(6),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                      ),
+                    ),
+                    const SizedBox(width: SirkuitSpacing.s8),
+                    Expanded(
+                      child: _buildQuickFilter(
+                        SirkuitIconName.bestdeal,
+                        'Best Deal',
+                        'Diskon terbaik',
+                        isActive: false,
+                        onTap: () => context.push('/best-deals'),
+                      ),
+                    ),
+                    const SizedBox(width: SirkuitSpacing.s8),
+                    Expanded(
+                      child: _buildQuickFilter(
+                        SirkuitIconName.partner,
+                        'Mitra Resmi',
+                        'Produk terjamin',
+                        isActive: false,
+                        onTap: () {
+                          _scrollController.animateTo(
+                            260,
+                            duration: const Duration(milliseconds: 500),
+                            curve: Curves.easeInOut,
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // --- 3. Kategori Icon Grid (5 Ikon Duotone Sirkuit `10:486`) ---
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  SirkuitSpacing.s16,
+                  SirkuitSpacing.s20,
+                  SirkuitSpacing.s16,
+                  SirkuitSpacing.s20,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildCategoryIcon(
+                      SirkuitIconName.lcd,
+                      SirkuitIconHue.blue,
+                      'LCD & Layar',
+                    ),
+                    _buildCategoryIcon(
+                      SirkuitIconName.battery,
+                      SirkuitIconHue.green,
+                      'Baterai',
+                    ),
+                    _buildCategoryIcon(
+                      SirkuitIconName.connector,
+                      SirkuitIconHue.amber,
+                      'Konektor\nCharging',
+                    ),
+                    _buildCategoryIcon(
+                      SirkuitIconName.tools,
+                      SirkuitIconHue.orange,
+                      'Tools & Alat',
+                    ),
+                    _buildCategoryIcon(
+                      SirkuitIconName.accessories,
+                      SirkuitIconHue.sky,
+                      'Aksesoris',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // --- 4. Brand & Mitra Resmi (`StoreRow` `10:510` · `CW-09`) ---
+            const SliverToBoxAdapter(child: _BrandPartnerShowcase()),
+
+            // --- 4.1 Toko Resmi VBAT (`94:5901`) ---
+            SliverToBoxAdapter(
+              child: Material(
+                color: _cardColor,
+                child: InkWell(
+                  onTap: () => context.push('/ebooks'),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SirkuitSpacing.s16,
+                      vertical: SirkuitSpacing.s12,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(color: _borderColor),
+                        bottom: BorderSide(color: _borderColor),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: _tokens.bgBrandSubtle,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            Icons.menu_book_rounded,
+                            color: _primaryBlue,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: SirkuitSpacing.s12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                "Lihat Semua",
-                                style: TextStyle(
-                                  color: _primaryBlue,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
+                                'Toko Resmi VBAT',
+                                style: SirkuitTypography.labelLg(_textDark),
                               ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: _primaryBlue,
-                                size: 16,
+                              Text(
+                                'E-book, kaos & merchandise alumni',
+                                style: SirkuitTypography.bodySm(_textGray),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    ],
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: _tokens.textTertiary,
+                          size: 22,
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 16),
+                ),
+              ),
+            ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: SirkuitSpacing.s20)),
+
+            // --- 5. Best Deal Horizontal Strip (`10:549` + `10:552`) ---
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SirkuitSpacing.s16,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Wrap(
+                            spacing: SirkuitSpacing.s8,
+                            runSpacing: SirkuitSpacing.s4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                'Best Deal',
+                                style: SirkuitTypography.titleMd(_textDark),
+                              ),
+                              if (_activeEvent != null &&
+                                  _activeEvent!['has_active'] == true)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _tokens.bgPromoSubtle,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    _formatDuration(_flashSaleTime),
+                                    style: SirkuitTypography.labelSm(
+                                      _tokens.textPrice,
+                                    ).copyWith(fontFamily: 'monospace'),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () => context.push('/best-deals'),
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              'Lihat semua',
+                              style: SirkuitTypography.labelMd(_primaryBlue),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s12),
                   SizedBox(
-                    height: 170,
+                    height: largeText ? 310 : 272,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SirkuitSpacing.s16,
+                      ),
                       physics: const BouncingScrollPhysics(),
                       itemCount: _bestDeals.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(width: SirkuitSpacing.s12),
                       itemBuilder: (context, idx) {
                         final item = _bestDeals[idx];
                         final origPrice = _formatRupiah(item['price'] ?? 0);
-                        final discPrice = _formatRupiah(item['discount_price'] ?? item['price'] ?? 0);
-                        final discPercent = "${item['discount_percentage'] ?? 15}%";
+                        final discPrice = _formatRupiah(
+                          item['discount_price'] ?? item['price'] ?? 0,
+                        );
+                        final int discNum =
+                            (item['discount_percentage'] as num?)?.toInt() ?? 0;
+                        final String? discLabel =
+                            discNum > 0 ? '-$discNum%' : null;
+                        final String partnerName = (item['sponsor'] != null &&
+                                item['sponsor']['name'] != null
+                            ? item['sponsor']['name']
+                            : (item['partner'] ?? 'Mitra VBAT'))
+                            .toString();
+                        final String partnerTier = (item['sponsor'] != null &&
+                                item['sponsor']['tier'] != null
+                            ? item['sponsor']['tier']
+                            : (item['tier'] ?? 'PARTNER'))
+                            .toString()
+                            .toUpperCase();
                         return _buildFlashSaleCard(
                           item['name'] ?? '',
                           discPrice,
                           origPrice,
-                          discPercent,
+                          discLabel,
                           item['image'] ?? 'assets/images/product_battery.png',
+                          partnerName: partnerName,
+                          partnerTier: partnerTier,
+                          link: (item['shopee_url'] ??
+                                  item['link'] ??
+                                  'https://shopee.co.id/brader_parts')
+                              .toString(),
                         );
                       },
                     ),
@@ -655,107 +709,119 @@ class _ShopPageState extends State<ShopPage> {
                 ],
               ),
             ),
-          ),
 
-          // --- 6. Rekomendasi Header ---
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Row(
-                children: [
-                  Text(
-                    "Rekomendasi Untukmu",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: _textDark,
-                    ),
-                  ),
-                  if (_selectedCategory != "Semua") ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _primaryBlue.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _selectedCategory,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: _primaryBlue,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          GestureDetector(
-                            onTap: () => _selectCategory("Semua"),
-                            child: Icon(
-                              Icons.close_rounded,
-                              size: 14,
-                              color: _primaryBlue,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-
-          // --- 7. Grid Rekomendasi with sponsor banners (Acak & Infinity Scroll) ---
-          ..._buildRecommendationSlivers(_displayedProducts),
-
-          // Empty state jika kategori terpilih belum memiliki produk
-          if (_displayedProducts.isEmpty && !_isLoadingMore)
+            // --- 6. Rekomendasi Header (`10:598`) ---
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 40),
-                child: Center(
-                  child: Column(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                child: Wrap(
+                  spacing: SirkuitSpacing.s8,
+                  runSpacing: SirkuitSpacing.s8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'Rekomendasi untukmu',
+                      style: SirkuitTypography.titleMd(_textDark),
+                    ),
+                    if (_selectedCategory != 'Semua')
+                      GestureDetector(
+                        onTap: () => _selectCategory('Semua'),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _tokens.bgBrandSubtle,
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.rFull,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _selectedCategory,
+                                style: SirkuitTypography.labelSm(_primaryBlue),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.close_rounded,
+                                size: 14,
+                                color: _primaryBlue,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+
+            // --- 7. Grid Rekomendasi + Sponsor Banner (`10:600`) ---
+            ..._buildRecommendationSlivers(_displayedProducts),
+
+            // Empty state jika kategori terpilih belum memiliki produk
+            if (_displayedProducts.isEmpty && !_isLoadingMore)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(SirkuitSpacing.s24),
+                  child: SirkuitStateView(
+                    icon: SirkuitIconName.box,
+                    hue: SirkuitIconHue.blue,
+                    title: 'Belum ada produk',
+                    description: 'Belum ada produk untuk kategori ini.',
+                  ),
+                ),
+              ),
+
+            // Skeleton loading placeholder & footer (`52:5346`)
+            if (_isLoadingMore) ...[
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                sliver: SliverGrid(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: SirkuitBreakpoints.productColumns(screenWidth),
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: largeText ? 0.48 : 0.566,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => const ProductCardSkeleton(),
+                    childCount: 2,
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 24),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.inventory_2_outlined, size: 48, color: _textGray.withValues(alpha: 0.5)),
-                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: _primaryBlue,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Text(
-                        "Belum ada produk untuk kategori ini",
-                        style: TextStyle(color: _textGray, fontSize: 13, fontWeight: FontWeight.w600),
+                        'Memuat lainnya…',
+                        style: SirkuitTypography.bodySm(_textGray).copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-
-          // Skeleton loading placeholder (2 kolom, 4 card shimmer)
-          if (_isLoadingMore)
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              sliver: SliverGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: SirkuitBreakpoints.productColumns(
-                    MediaQuery.sizeOf(context).width,
-                  ),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 0.65,
-                ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => const ProductCardSkeleton(),
-                  childCount: 4,
-                ),
-              ),
-            ),
-          const SliverToBoxAdapter(child: SizedBox(height: 100)),
-        ],
-      ),
+            ],
+            const SliverToBoxAdapter(child: SizedBox(height: 100)),
+          ],
+        ),
       ),
     );
   }
@@ -764,6 +830,8 @@ class _ShopPageState extends State<ShopPage> {
   List<Widget> _buildRecommendationSlivers(
     List<Map<String, String>> products,
   ) {
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
     List<Widget> slivers = [];
     int groupSize = 6;
     int groupIndex = 0;
@@ -777,15 +845,13 @@ class _ShopPageState extends State<ShopPage> {
 
       slivers.add(
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           sliver: SliverGrid(
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: SirkuitBreakpoints.productColumns(
-                MediaQuery.sizeOf(context).width,
-              ),
-              mainAxisSpacing: 6,
-              crossAxisSpacing: 6,
-              childAspectRatio: 0.68,
+              crossAxisCount: SirkuitBreakpoints.productColumns(screenWidth),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: largeText ? 0.48 : 0.566,
             ),
             delegate: SliverChildBuilderDelegate((context, index) {
               final productIndex = (startIndex + index) % products.length;
@@ -836,245 +902,130 @@ class _ShopPageState extends State<ShopPage> {
   Widget _buildSponsorBanner(int groupIndex) {
     return HorizontalSponsorSlider(
       banners: _horizontalSponsorBanners,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      aspectRatio: 2.7, // Disesuaikan persis dengan ukuran horizontal slider di Beranda
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      aspectRatio: 2.7,
       borderRadius: 12,
     );
   }
 
-  // --- Flash Sale Card (sama persis dengan Beranda) ---
+  // --- Best Deal Card (`SirkuitProductCard(compact: true)`) ---
   Widget _buildFlashSaleCard(
     String name,
     String price,
     String originalPrice,
-    String discount,
-    String assetImage,
-  ) {
-    return GestureDetector(
-      onTap: () {
-        context.push(
-          '/product-detail',
-          extra: {
-            "name": name,
-            "price": price,
-            "image": assetImage,
-            "rating": "4.9",
-            "sold": "250+",
-            "link":
-                "https://shopee.co.id/Braderparts-Baterai-Battery-Batre-BL-58BX-for-Infinix-Hot-9-Play-Hot-10-Play-Hot-10S-Hot-11-Play-Hot-12-Play-i.57356590.22913463095?extraParams=%7B%22display_model_id%22%3A350188294975%2C%22model_selection_logic%22%3A3%7D&sp_atk=f8d0ca69-2d93-4324-b982-5cd7d983550e&xptdk=f8d0ca69-2d93-4324-b982-5cd7d983550e",
-          },
-        );
-      },
-      child: Container(
-        width: 130,
-        decoration: BoxDecoration(
-          color: _isDark ? const Color(0xFF243042) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _borderColor),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Stack(
-                children: [
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: _isDark ? const Color(0xFF1E2430) : Colors.grey.shade50,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(12),
-                      ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(12),
-                      ),
-                      child: assetImage.startsWith('http')
-                          ? Image.network(
-                              assetImage,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const Center(
-                                    child: Icon(
-                                      Icons.phone_android_rounded,
-                                      color: Colors.grey,
-                                      size: 36,
-                                    ),
-                                  ),
-                            )
-                          : Image.asset(
-                              assetImage,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const Center(
-                                    child: Icon(
-                                      Icons.phone_android_rounded,
-                                      color: Colors.grey,
-                                      size: 36,
-                                    ),
-                                  ),
-                            ),
-                    ),
-                  ),
-                  if (discount != "0%" && discount != "0")
-                    Positioned(
-                      top: 6,
-                      left: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.red,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          discount,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+    String? discount,
+    String assetImage, {
+    required String partnerName,
+    required String partnerTier,
+    required String link,
+  }) {
+    final Widget imageWidget = Container(
+      color: _tokens.bgMuted,
+      child: assetImage.startsWith('http')
+          ? Image.network(
+              assetImage,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.phone_android_rounded,
+                  color: _tokens.textTertiary,
+                  size: 32,
+                ),
+              ),
+            )
+          : Image.asset(
+              assetImage,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.phone_android_rounded,
+                  color: _tokens.textTertiary,
+                  size: 32,
+                ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: _textDark,
-                    ),
-                  ),
-                  if (discount != "0%" && discount != "0") ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      originalPrice,
-                      style: TextStyle(
-                        fontSize: 9,
-                        color: Colors.grey.shade400,
-                        decoration: TextDecoration.lineThrough,
-                      ),
-                    ),
-                  ],
-                  Text(
-                    price,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: _orangeSale,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+    );
+
+    return SizedBox(
+      width: 136,
+      child: SirkuitProductCard(
+        compact: true,
+        title: name,
+        price: price,
+        originalPrice: discount != null ? originalPrice : null,
+        discountLabel: discount,
+        storeName: partnerName,
+        storeTier: partnerTier,
+        storeTierIcon: SponsorTierStore.iconFor(partnerTier),
+        image: imageWidget,
+        onTap: () {
+          context.push(
+            '/product-detail',
+            extra: {
+              'name': name,
+              'price': price,
+              'image': assetImage,
+              'rating': '4.9',
+              'sold': '250+',
+              'partner': partnerName,
+              'link': link,
+            },
+          );
+        },
       ),
     );
   }
 
-  // --- Quick Filter with active state ---
+  // --- Quick Filter Card (`10:473`) ---
   Widget _buildQuickFilter(
     SirkuitIconName icon,
-    SirkuitIconHue hue,
     String title,
     String subtitle, {
-    bool isHot = false,
     bool isActive = false,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 152,
-        padding: const EdgeInsets.all(SirkuitSpacing.s8),
-        decoration: BoxDecoration(
-          color: isActive ? _tokens.bgBrandSubtle : _tokens.bgSurface,
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-          border: Border.all(
-            color: isActive ? _tokens.actionPrimary : _borderColor,
-            width: isActive ? 1.5 : 1,
+    return Material(
+      color: isActive ? _tokens.bgBrandSubtle : _tokens.bgSurface,
+      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            border: isActive
+                ? Border.all(color: _tokens.actionPrimary, width: 1.5)
+                : (_isDark ? Border.all(color: _borderColor) : null),
+            boxShadow: isActive ? null : SirkuitShadows.card(_isDark),
           ),
-          boxShadow: SirkuitShadows.card(_isDark),
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Row(
-              children: [
-                SirkuitIconTile(
-                  icon: icon,
-                  hue: hue,
-                  size: SirkuitIconTileSize.s40,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SirkuitIcon(icon, size: 24),
+              const SizedBox(height: 4),
+              Text(
+                title,
+                style: SirkuitTypography.labelMd(
+                  isActive ? _primaryBlue : _textDark,
                 ),
-                const SizedBox(width: SirkuitSpacing.s8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        title,
-                        style: SirkuitTypography.labelMd(
-                          isActive ? _primaryBlue : _textDark,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        subtitle,
-                        style: SirkuitTypography.bodySm(_textGray).copyWith(
-                          fontSize: 10,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (isHot)
-              Positioned(
-                top: -12,
-                right: -4,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _tokens.badgePromo,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    'HOT',
-                    style: SirkuitTypography.labelSm(
-                      _tokens.badgeOnPromo,
-                    ).copyWith(fontSize: 8, height: 1.1, fontWeight: FontWeight.w700),
-                  ),
-                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-          ],
+              Text(
+                subtitle,
+                style: SirkuitTypography.bodySm(_tokens.textTertiary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // --- Category Icon with active highlight ---
+  // --- Category Icon with active highlight (`10:486`) ---
   Widget _buildCategoryIcon(
     SirkuitIconName icon,
     SirkuitIconHue hue,
@@ -1115,13 +1066,9 @@ class _ShopPageState extends State<ShopPage> {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: SirkuitTypography.bodySm(
-                isActive ? _primaryBlue : _textDark,
-              ).copyWith(
-                fontSize: 11,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                height: 1.25,
-              ),
+              style: SirkuitTypography.labelSm(
+                isActive ? _primaryBlue : _textGray,
+              ).copyWith(height: 14 / 11),
             ),
           ],
         ),
@@ -1140,7 +1087,8 @@ class _ShopPageState extends State<ShopPage> {
     final String rating = product['rating'] ?? '';
     final String sold = product['sold'] ?? '';
     final String image = product['image'] ?? 'assets/images/product_1.png';
-    final String storeName = (product['partner'] ?? 'TITAN Tools').toString();
+    final String storeName = (product['partner'] ?? 'Mitra VBAT').toString();
+    final String storeTier = (product['tier'] ?? 'PARTNER').toString();
 
     final String? originalPrice = isPromoXtra
         ? 'Rp${((int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 100000) / (1.0 - (promoDiscount / 100.0))).round()}'
@@ -1150,194 +1098,80 @@ class _ShopPageState extends State<ShopPage> {
             )
         : null;
 
-    return GestureDetector(
-      onTap: () => context.push('/product-detail', extra: product),
-      child: Container(
-        decoration: BoxDecoration(
-          color: _tokens.bgSurface,
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-          border: _isDark ? Border.all(color: _borderColor) : null,
-          boxShadow: SirkuitShadows.card(_isDark),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 1,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Container(
-                    color: _tokens.bgMuted,
-                    child: image.startsWith('http')
-                        ? Image.network(
-                            image,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                Center(
-                              child: Icon(
-                                Icons.image_outlined,
-                                color: _tokens.textTertiary,
-                              ),
-                            ),
-                          )
-                        : Image.asset(
-                            image,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                Center(
-                              child: Icon(
-                                Icons.image_outlined,
-                                color: _tokens.textTertiary,
-                              ),
-                            ),
-                          ),
-                  ),
-                  if (isPromoXtra)
-                    Positioned(
-                      top: SirkuitSpacing.s8,
-                      left: SirkuitSpacing.s8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _tokens.badgePromo,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '-$promoDiscount%',
-                          style: SirkuitTypography.labelSm(_tokens.badgeOnPromo)
-                              .copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  Positioned(
-                    top: SirkuitSpacing.s8,
-                    right: SirkuitSpacing.s8,
-                    child: GestureDetector(
-                      onTap: () {
-                        WishlistHelper.toggleWishlist(context, {
-                          'name': title,
-                          'price': price,
-                          'image': image,
-                          'link':
-                              product['link'] ?? 'https://shopee.co.id/brader_parts',
-                        });
-                        setState(() {});
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: _tokens.bgSurface.withValues(alpha: 0.9),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          WishlistHelper.isWishlisted(title)
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          color: WishlistHelper.isWishlisted(title)
-                              ? _tokens.statusDanger
-                              : _tokens.textSecondary,
-                          size: 16,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+    final String? ratingInfo = rating.isNotEmpty && sold.isNotEmpty
+        ? '$rating · $sold terjual'
+        : sold.isNotEmpty
+        ? '$sold terjual'
+        : null;
+
+    final Widget imageWidget = Container(
+      color: _tokens.bgMuted,
+      child: image.startsWith('http')
+          ? Image.network(
+              image,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.image_outlined,
+                  color: _tokens.textTertiary,
+                ),
               ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: SirkuitTypography.bodySm(_textDark).copyWith(
-                        fontSize: 13,
-                        height: 18 / 13,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          price,
-                          style: SirkuitTypography.priceMd(_tokens.textPrice)
-                              .copyWith(fontSize: 15),
-                        ),
-                        if (originalPrice != null)
-                          Text(
-                            originalPrice,
-                            style: SirkuitTypography.bodySm(
-                              _tokens.textTertiary,
-                            ).copyWith(
-                              fontSize: 11,
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (rating.isNotEmpty || sold.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const SirkuitIcon(SirkuitIconName.star, size: 12),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              rating.isNotEmpty
-                                  ? '$rating · $sold terjual'
-                                  : '$sold terjual',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: SirkuitTypography.bodySm(_textGray)
-                                  .copyWith(fontSize: 11),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    const Spacer(),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.storefront_rounded,
-                          size: 12,
-                          color: _tokens.textBrand,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            storeName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: SirkuitTypography.bodySm(_textGray)
-                                .copyWith(fontSize: 11),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+            )
+          : Image.asset(
+              image,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.image_outlined,
+                  color: _tokens.textTertiary,
                 ),
               ),
             ),
-          ],
+    );
+
+    return SirkuitProductCard(
+      title: title,
+      price: price,
+      originalPrice: originalPrice,
+      discountLabel: isPromoXtra ? '-$promoDiscount%' : null,
+      ratingInfo: ratingInfo,
+      storeName: storeName,
+      storeTier: storeTier,
+      storeTierIcon: SponsorTierStore.iconFor(storeTier),
+      image: imageWidget,
+      topRightOverlay: GestureDetector(
+        onTap: () {
+          WishlistHelper.toggleWishlist(context, {
+            'name': title,
+            'price': price,
+            'image': image,
+            'link': product['link'] ?? 'https://shopee.co.id/brader_parts',
+          });
+          setState(() {});
+        },
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: _tokens.bgSurface.withValues(alpha: 0.9),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            WishlistHelper.isWishlisted(title)
+                ? Icons.favorite_rounded
+                : Icons.favorite_border_rounded,
+            color: WishlistHelper.isWishlisted(title)
+                ? _tokens.statusDanger
+                : _tokens.textSecondary,
+            size: 16,
+          ),
         ),
       ),
+      onTap: () => context.push('/product-detail', extra: product),
     );
   }
 }
 
-// --- Brand & Partner Resmi Showcase (Urut Tingkat Tertinggi, Deskripsi & Semua Produk) ---
+// --- Brand & Mitra Resmi (`10:507` + `10:510` `SponsorStoreCard`) ---
 class _BrandPartnerShowcase extends StatefulWidget {
   const _BrandPartnerShowcase();
 
@@ -1346,14 +1180,6 @@ class _BrandPartnerShowcase extends StatefulWidget {
 }
 
 class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
-  int _selectedBrandIndex = 0;
-
-  bool get _isDark => ThemeManager.isDark(context);
-  Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : Colors.grey.shade600;
-
   /// Daftar mitra. Selalu diisi dari API /sponsors/partners.
   ///
   /// CW-09: tidak ada lagi daftar mitra, produk, harga, atau tautan contoh
@@ -1362,46 +1188,16 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
   /// yang tidak ada.
   List<Map<String, dynamic>> _partners = [];
 
-  final ScrollController _partnerScrollController = ScrollController();
-  Timer? _partnerAutoSlideTimer;
-
-  /// UI-02: menggeser daftar mitra otomatis agar tidak terkesan statis.
-  /// Berhenti saat pengguna sedang menggeser, lalu lanjut lagi setelahnya.
-  void _startPartnerAutoSlide() {
-    _partnerAutoSlideTimer?.cancel();
-    if (_partners.length < 2) return;
-    _partnerAutoSlideTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!mounted || !_partnerScrollController.hasClients) return;
-      final max = _partnerScrollController.position.maxScrollExtent;
-      if (max <= 0) return;
-      final current = _partnerScrollController.offset;
-      final next = current + 108;
-      _partnerScrollController.animateTo(
-        next > max ? 0 : next,
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOut,
-      );
-    });
-  }
-
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
-    // Berhenti otomatis saat pengguna menggeser, lalu lanjut lagi.
-    _partnerScrollController.addListener(() {
-      if (_partnerAutoSlideTimer != null) {
-        _startPartnerAutoSlide();
-      }
-    });
     _fetchPartnersFromApi();
   }
 
   @override
   void dispose() {
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
-    _partnerAutoSlideTimer?.cancel();
-    _partnerScrollController.dispose();
     super.dispose();
   }
 
@@ -1426,9 +1222,6 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
             _partners = list.map((item) {
               final tier = (item['tier'] ?? 'PARTNER').toString().toUpperCase();
               Color color = const Color(0xFF3182CE);
-              // Warna tier dibaca dari server bila dikirim; kalau tidak,
-              // memakai warna cadangan aplikasi (WR-01: warna hanya untuk
-              // badge/label, bukan latar halaman).
               if (item['tier_color'] != null &&
                   item['tier_color'].toString().startsWith('#')) {
                 try {
@@ -1450,12 +1243,8 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                 "tier_label": item['tier_label'] ?? tier,
                 "color": color,
                 "verified": item['verified'] ?? true,
-                // CW-09: tidak ada jalur logo contoh. Bila kosong, UI
-                // menampilkan ikon toko sebagai gantinya.
                 "logo": item['logo'] ?? '',
                 "description": item['description'] ?? '',
-                // WM-01: website & marketplace dipisah, masing-masing boleh
-                // kosong dan tidak akan ditampilkan bila kosong.
                 "website_url": item['website_url'] ?? '',
                 "marketplace_url": item['marketplace_url'] ?? '',
                 "whatsapp": item['whatsapp'],
@@ -1474,16 +1263,10 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
               };
             }).toList();
           });
-          // Mulai geser otomatis setelah data tersedia.
-          _startPartnerAutoSlide();
         }
       }
     } catch (_) {
-      // CW-09: gagal memuat berarti bagian mitra tidak ditampilkan,
-      // bukan menampilkan data contoh.
-      if (mounted && _partners.isEmpty) {
-        setState(() {});
-      }
+      // CW-09: gagal memuat berarti bagian mitra tidak ditampilkan.
     }
   }
 
@@ -1491,463 +1274,231 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
   Widget build(BuildContext context) {
     if (_partners.isEmpty) return const SizedBox.shrink();
 
-    final selected = _partners[_selectedBrandIndex.clamp(0, _partners.length - 1)];
-    final Color brandColor = (selected["color"] as Color?) ?? const Color(0xFF1B4F9B);
-    final String tier = (selected["tier"] ?? "PARTNER").toString();
-    final List products = (selected["products"] as List?) ?? [];
+    final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
 
-    return Container(
-      color: _cardColor,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 1. Header Judul
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.verified_rounded,
-                      color: const Color(0xFF1B4F9B),
-                      size: 20,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      // CW-01: judul baru, tanpa teks penjelas internal.
-                      "BRAND PILIHAN UNTUKMU",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: _textDark,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1B4F9B).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Text(
-                    "OFFICIAL",
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1B4F9B),
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          // 2. Horizontal Selector Cards — UI-02: bergeser otomatis.
-          SizedBox(
-            height: 110,
-            child: ListView.builder(
-              controller: _partnerScrollController,
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              physics: const BouncingScrollPhysics(),
-              itemCount: _partners.length,
-              itemBuilder: (context, index) {
-                final p = _partners[index];
-                final bool isSelected = _selectedBrandIndex == index;
-                final Color pColor = (p["color"] as Color?) ?? const Color(0xFF1B4F9B);
-                final String pTier = (p["tier"] ?? "PARTNER").toString();
-
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _selectedBrandIndex = index;
-                    });
-                  },
-                  onDoubleTap: () {
-                    context.push('/sponsor-detail', extra: p);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 104,
-                    margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isSelected 
-                          ? pColor.withValues(alpha: 0.15) 
-                          : (_isDark ? const Color(0xFF243042) : Colors.white),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: isSelected ? pColor : _borderColor,
-                        width: isSelected ? 2 : 1,
-                      ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: pColor.withValues(alpha: 0.2),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.02),
-                                blurRadius: 3,
-                              ),
-                            ],
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // Logo Lingkaran
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: _isDark ? const Color(0xFF1E2430) : Colors.white,
-                                border: Border.all(
-                                  color: isSelected ? pColor : (_isDark ? _borderColor : Colors.grey.shade300),
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: ClipOval(
-                                child: (p["logo"] != null && (p["logo"] as String).startsWith('http'))
-                                    ? Image.network(
-                                        p["logo"],
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (context, error, stackTrace) => Icon(Icons.store, size: 20, color: pColor),
-                                      )
-                                    : Image.asset(
-                                        p["logo"] ?? 'assets/images/logo_braderparts.png',
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (context, error, stackTrace) => Icon(Icons.store, size: 20, color: pColor),
-                                      ),
-                              ),
-                            ),
-                            Positioned(
-                              bottom: -2,
-                              right: -2,
-                              child: Container(
-                                padding: const EdgeInsets.all(1.5),
-                                decoration: BoxDecoration(
-                                  color: Colors.green,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 1.2),
-                                ),
-                                child: const Icon(Icons.check, size: 7, color: Colors.white),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          p["short_name"] ?? p["name"] ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                            color: isSelected 
-                                ? (_isDark ? Colors.white : const Color(0xFF001944)) 
-                                : (_isDark ? Colors.grey.shade300 : Colors.grey.shade800),
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        // Badge Tingkat/Tier Ringkas & Ber-ikon (APP-02)
-                        SponsorTierBadge(
-                          rawTier: pTier,
-                          fontSize: 8,
-                          iconSize: 10,
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                          iconSource: SponsorTierStore.iconFor(pTier),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // 3. Compact Banner Toko Sponsor (Klik "Kunjungi Toko" untuk membuka Halaman Tersendiri)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () {
-                context.push('/sponsor-detail', extra: selected);
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      brandColor.withValues(alpha: 0.12),
-                      _isDark ? const Color(0xFF243042) : Colors.white,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: brandColor.withValues(alpha: 0.3), width: 1.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: brandColor.withValues(alpha: 0.04),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    // Logo Lingkaran
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _isDark ? const Color(0xFF1E2430) : Colors.white,
-                        border: Border.all(color: brandColor.withValues(alpha: 0.5), width: 1.5),
-                      ),
-                      child: ClipOval(
-                        child: (selected["logo"] != null && (selected["logo"] as String).startsWith('http'))
-                            ? Image.network(
-                                selected["logo"],
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Icon(Icons.store, color: brandColor),
-                              )
-                            : Image.asset(
-                                selected["logo"] ?? 'assets/images/logo_braderparts.png',
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Icon(Icons.store, color: brandColor),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  selected["name"] ?? '',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: _textDark,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Icon(Icons.verified_rounded, size: 15, color: brandColor),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                decoration: BoxDecoration(
-                                  color: brandColor.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(5),
-                                  border: Border.all(color: brandColor.withValues(alpha: 0.25)),
-                                ),
-                                child: Text(
-                                  (selected["tier_label"] ?? "$tier SPONSOR").toString(),
-                                  style: TextStyle(
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: brandColor,
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                "• ${products.length} Produk Resmi",
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: _textGray,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Tombol Kunjungi Toko -> Membuka Halaman Baru
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        context.push('/sponsor-detail', extra: selected);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: brandColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 0,
-                      ),
-                      icon: const Icon(Icons.storefront_rounded, size: 14),
-                      label: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            "Kunjungi Toko",
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(width: 4),
-                          Icon(Icons.arrow_forward_rounded, size: 12),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// --- Shimmer Skeleton Product Card (Loading Placeholder) ---
-class _ShimmerProductCard extends StatefulWidget {
-  const _ShimmerProductCard();
-
-  @override
-  State<_ShimmerProductCard> createState() => _ShimmerProductCardState();
-}
-
-class _ShimmerProductCardState extends State<_ShimmerProductCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = ThemeManager.isDark(context);
-    final shimmerColors = isDark
-        ? [const Color(0xFF1E2430), const Color(0xFF2D3748), const Color(0xFF1E2430)]
-        : [Colors.grey.shade200, Colors.grey.shade100, Colors.grey.shade200];
-
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        return Container(
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF243042) : Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: isDark ? ThemeManager.darkBorder : Colors.grey.shade100),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Image placeholder
-              AspectRatio(
-                aspectRatio: 1.0,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(8),
-                    ),
-                    gradient: LinearGradient(
-                      begin: Alignment(-1.0 + 2.0 * _controller.value, 0),
-                      end: Alignment(-1.0 + 2.0 * _controller.value + 1.0, 0),
-                      colors: shimmerColors,
-                    ),
-                  ),
+              Expanded(
+                child: Text(
+                  'Brand & Mitra Resmi',
+                  style: SirkuitTypography.titleMd(tokens.textPrimary),
                 ),
               ),
-              // Text placeholders
-              Expanded(
+              InkWell(
+                onTap: () =>
+                    context.push('/sponsor-detail', extra: _partners.first),
+                borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Title line 1
-                      _buildShimmerBar(width: double.infinity, height: 10, colors: shimmerColors),
-                      const SizedBox(height: 6),
-                      // Title line 2
-                      _buildShimmerBar(width: 100, height: 10, colors: shimmerColors),
-                      const Spacer(),
-                      // Rating line
-                      _buildShimmerBar(width: 80, height: 8, colors: shimmerColors),
-                      const SizedBox(height: 6),
-                      // Price line
-                      _buildShimmerBar(width: 90, height: 14, colors: shimmerColors),
-                      const SizedBox(height: 4),
-                      // Location line
-                      _buildShimmerBar(width: 70, height: 8, colors: shimmerColors),
-                    ],
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    'Semua brand',
+                    style: SirkuitTypography.labelMd(tokens.textBrand),
                   ),
                 ),
               ),
             ],
           ),
-        );
-      },
+        ),
+        const SizedBox(height: SirkuitSpacing.s12),
+        SizedBox(
+          height: 298,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s16),
+            physics: const BouncingScrollPhysics(),
+            itemCount: _partners.length,
+            separatorBuilder: (_, _) => const SizedBox(width: SirkuitSpacing.s12),
+            itemBuilder: (context, index) {
+              final p = _partners[index];
+              final String pTier = (p['tier'] ?? 'PARTNER').toString();
+              final String name = (p['name'] ?? '').toString();
+              final String desc = (p['description'] ?? '').toString();
+              final String logo = (p['logo'] ?? '').toString();
+              final List prods = (p['products'] as List?) ?? const [];
+
+              return Container(
+                width: 260,
+                padding: const EdgeInsets.all(SirkuitSpacing.s12),
+                decoration: BoxDecoration(
+                  color: tokens.bgSurface,
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                  border: isDark ? Border.all(color: tokens.borderDefault) : null,
+                  boxShadow: SirkuitShadows.card(isDark),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                            border: Border.all(color: tokens.borderDefault),
+                          ),
+                          child: ClipOval(
+                            child: logo.startsWith('http')
+                                ? Image.network(
+                                    logo,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, _, _) => Icon(
+                                      Icons.storefront_rounded,
+                                      size: 22,
+                                      color: tokens.textBrand,
+                                    ),
+                                  )
+                                : logo.isNotEmpty
+                                ? Image.asset(
+                                    logo,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, _, _) => Icon(
+                                      Icons.storefront_rounded,
+                                      size: 22,
+                                      color: tokens.textBrand,
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.storefront_rounded,
+                                    size: 22,
+                                    color: tokens.textBrand,
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SponsorTierBadge(
+                                rawTier: pTier,
+                                fontSize: 10,
+                                iconSize: 12,
+                                iconSource: SponsorTierStore.iconFor(pTier),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: SirkuitTypography.titleSm(
+                                  tokens.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      desc.isNotEmpty ? desc : 'Mitra resmi suku cadang & alat VBAT',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SirkuitTypography.bodySm(tokens.textSecondary),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const SirkuitIcon(SirkuitIconName.star, size: 15),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            '${prods.length} produk resmi',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SirkuitTypography.labelMd(
+                              tokens.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        for (int thumbIdx = 0; thumbIdx < 3; thumbIdx++) ...[
+                          Expanded(
+                            child: Container(
+                              height: 72,
+                              decoration: BoxDecoration(
+                                color: tokens.bgMuted,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: thumbIdx < prods.length
+                                  ? _buildStoreThumb(
+                                      (prods[thumbIdx]['image'] ?? '')
+                                          .toString(),
+                                      tokens,
+                                    )
+                                  : Icon(
+                                      Icons.inventory_2_outlined,
+                                      size: 20,
+                                      color: tokens.textTertiary,
+                                    ),
+                            ),
+                          ),
+                          if (thumbIdx < 2) const SizedBox(width: 6),
+                        ],
+                      ],
+                    ),
+                    const Spacer(),
+                    SirkuitButton(
+                      label: 'Kunjungi Toko',
+                      variant: SirkuitButtonVariant.secondary,
+                      onPressed: () =>
+                          context.push('/sponsor-detail', extra: p),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: SirkuitSpacing.s16),
+      ],
     );
   }
 
-  Widget _buildShimmerBar({
-    required double width, 
-    required double height, 
-    required List<Color> colors,
-  }) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        gradient: LinearGradient(
-          begin: Alignment(-1.0 + 2.0 * _controller.value, 0),
-          end: Alignment(-1.0 + 2.0 * _controller.value + 1.0, 0),
-          colors: colors,
+  Widget _buildStoreThumb(String img, SirkuitColors tokens) {
+    if (img.startsWith('http')) {
+      return Image.network(
+        img,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Icon(
+          Icons.image_outlined,
+          size: 20,
+          color: tokens.textTertiary,
         ),
-      ),
+      );
+    }
+    if (img.isNotEmpty) {
+      return Image.asset(
+        img,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Icon(
+          Icons.image_outlined,
+          size: 20,
+          color: tokens.textTertiary,
+        ),
+      );
+    }
+    return Icon(
+      Icons.inventory_2_outlined,
+      size: 20,
+      color: tokens.textTertiary,
     );
   }
 }
