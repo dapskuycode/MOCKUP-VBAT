@@ -16,8 +16,7 @@ import 'package:vbat_ponsel/features/belajar/data/repositories/course_repository
 import 'package:vbat_ponsel/features/belajar/presentation/bloc/course_cubit.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/bloc/course_state.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_page.dart';
-import 'package:vbat_ponsel/features/belajar/presentation/pages/course_syllabus_page.dart';
-import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
+import 'package:vbat_ponsel/features/belajar/presentation/pages/course_syllabus_page.dart';import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
 
 Map<String, dynamic> courseJson({int id = 1, String state = 'accessible'}) => {
   'id': id,
@@ -341,6 +340,66 @@ void main() {
       find.textContaining('Progres terverifikasi belum tersedia'),
       findsOneWidget,
     );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  Map<String, dynamic> textAndLinkSyllabus() {
+    final json = syllabusJson();
+    (((json['data'] as Map)['modules'] as List).single as Map)['activities'] = [
+      for (final (id, type, title, required) in [
+        (8, 'text_content', 'Bacaan teks', true),
+        (9, 'external_link', 'Tautan referensi', false),
+      ])
+        {
+          'kind': 'material',
+          'id': id,
+          'course_id': 1,
+          'module_id': 10,
+          'title': title,
+          'material_type': type,
+          'can_open': true,
+          'reason': 'accessible',
+          'is_required': required,
+        },
+    ];
+    return json;
+  }
+
+  test('text_and_link_materials_are_openable', () async {
+    adapter.respond = (_) => jsonBody(textAndLinkSyllabus());
+    final result = await repository.getSyllabus(1);
+    result.fold(
+      (_) => fail('Expected syllabus'),
+      (s) => expect(s.modules.single.activities.map((a) => a.canOpen), [
+        true,
+        true,
+      ]),
+    );
+  });
+
+  testWidgets('text and link tiles are tappable with their labels', (
+    tester,
+  ) async {
+    adapter.respond = (_) => jsonBody(textAndLinkSyllabus());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CourseSyllabusPage(
+          courseId: 1,
+          moduleId: 10,
+          repository: repository,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final title in ['Bacaan teks', 'Tautan referensi']) {
+      final row = find.ancestor(
+        of: find.text(title),
+        matching: find.byType(ListTile),
+      );
+      expect(tester.widget<ListTile>(row).onTap, isNotNull);
+    }
+    expect(find.text('Bacaan teks · wajib'), findsOneWidget);
+    expect(find.text('Tautan eksternal · opsional'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

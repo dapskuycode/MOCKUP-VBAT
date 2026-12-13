@@ -11,6 +11,7 @@ import 'assignment_page.dart';
 import 'video_player_page.dart';
 import 'quiz_page.dart';
 import 'ebook_page.dart';
+import 'material_text_page.dart';
 
 class CourseSyllabusPage extends StatefulWidget {
   final int? courseId;
@@ -149,6 +150,16 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                   materialId: activities.single.id,
                   title: activities.single.title,
                   isFreeClass: data.course.type == 'free_class',
+                );
+              }
+              if ([
+                'text_content',
+                'external_link',
+              ].contains(activities.single.materialType)) {
+                return MaterialTextPage(
+                  key: ValueKey('text:${activities.single.id}'),
+                  courseId: data.course.id,
+                  materialId: activities.single.id,
                 );
               }
               return VideoPlayerPage(
@@ -294,6 +305,14 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
       return activity.completed
           ? 'Bacaan selesai · buka kembali'
           : 'Bacaan PDF · mulai atau lanjutkan';
+    }
+    if (activity.canOpen &&
+        ['text_content', 'external_link'].contains(activity.materialType)) {
+      if (activity.completed) return 'Materi selesai · buka kembali';
+      final label = activity.materialType == 'text_content'
+          ? 'Bacaan teks'
+          : 'Tautan eksternal';
+      return '$label · ${activity.required ? 'wajib' : 'opsional'}';
     }
     if (activity.canOpen) {
       if (activity.completed) return 'Video selesai · dapat ditonton kembali';

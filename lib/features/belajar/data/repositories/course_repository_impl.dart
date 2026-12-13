@@ -126,13 +126,8 @@ class CourseRepositoryImpl implements CourseRepository {
               kind: kind,
               title: _string(a['title']),
               materialType: type,
-              canOpen:
-                  a['can_open'] == true &&
-                  course.access.hasAccess &&
-                  ((kind == 'material' &&
-                          ['youtube_video', 'pdf_document'].contains(type)) ||
-                      kind == 'quiz' ||
-                      kind == 'assignment'),
+              // Every material type validated above has a page in the app.
+              canOpen: a['can_open'] == true && course.access.hasAccess,
               reason: _string(a['reason']),
               required: a['is_required'] == true,
               progressPercent:
