@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 
 /// Helper untuk mengelola bookmark materi belajar teknisi (terpisah dari Wishlist sparepart toko)
@@ -120,12 +122,15 @@ class BookmarkHelper {
 
   /// Menampilkan modal daftar bookmark materi belajar
   static void show(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: tokens.bgSurface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(SirkuitSpacing.r24),
+        ),
       ),
       builder: (context) {
         return StatefulBuilder(
@@ -137,51 +142,53 @@ class BookmarkHelper {
               minChildSize: 0.4,
               builder: (context, scrollController) {
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SirkuitSpacing.s20,
+                  ),
                   child: Column(
                     children: [
                       Container(
                         width: 40,
                         height: 4,
-                        margin: const EdgeInsets.only(top: 12, bottom: 20),
+                        margin: const EdgeInsets.only(
+                          top: SirkuitSpacing.s12,
+                          bottom: SirkuitSpacing.s20,
+                        ),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(2),
+                          color: tokens.borderStrong,
+                          borderRadius: BorderRadius.circular(
+                            SirkuitSpacing.r4,
+                          ),
                         ),
                       ),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Row(
+                          Row(
                             children: [
                               Icon(
                                 Icons.bookmark_rounded,
-                                color: Color(0xFF1B4F9B),
-                                size: 24,
+                                color: tokens.textBrand,
+                                size: 22,
                               ),
-                              SizedBox(width: 8),
+                              const SizedBox(width: SirkuitSpacing.s8),
                               Text(
-                                "Bookmark Materi Belajar",
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF001944),
-                                  fontFamily: 'Inter',
+                                'Bookmark Materi Belajar',
+                                style: SirkuitTypography.titleMd(
+                                  tokens.textPrimary,
                                 ),
                               ),
                             ],
                           ),
                           Text(
-                            "${_items.length} Materi",
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.grey.shade600,
-                              fontWeight: FontWeight.w600,
+                            '${_items.length} Materi',
+                            style: SirkuitTypography.labelMd(
+                              tokens.textSecondary,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: SirkuitSpacing.s16),
                       Expanded(
                         child: _items.isEmpty
                             ? Center(
@@ -190,24 +197,22 @@ class BookmarkHelper {
                                   children: [
                                     Icon(
                                       Icons.bookmark_border_rounded,
-                                      size: 64,
-                                      color: Colors.grey.shade300,
+                                      size: 56,
+                                      color: tokens.textTertiary,
                                     ),
-                                    const SizedBox(height: 12),
+                                    const SizedBox(height: SirkuitSpacing.s12),
                                     Text(
-                                      "Belum ada materi pelajaran yang di-bookmark",
-                                      style: TextStyle(
-                                        color: Colors.grey.shade600,
-                                        fontSize: 14,
+                                      'Belum ada materi pelajaran yang di-bookmark',
+                                      style: SirkuitTypography.titleSm(
+                                        tokens.textPrimary,
                                       ),
                                     ),
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: SirkuitSpacing.s4),
                                     Text(
-                                      "Tekan ikon bookmark pada silabus untuk menyimpan materi penting",
+                                      'Tekan ikon bookmark pada silabus untuk menyimpan materi penting',
                                       textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: Colors.grey.shade400,
-                                        fontSize: 12,
+                                      style: SirkuitTypography.bodySm(
+                                        tokens.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -219,48 +224,50 @@ class BookmarkHelper {
                                 itemBuilder: (context, index) {
                                   final item = _items[index];
                                   final isVideo =
-                                      item["type"] == 'video' ||
-                                      item["videoUrl"] != null;
+                                      item['type'] == 'video' ||
+                                      item['videoUrl'] != null;
                                   return Card(
-                                    margin: const EdgeInsets.only(bottom: 12),
+                                    color: tokens.bgSurface,
+                                    margin: const EdgeInsets.only(
+                                      bottom: SirkuitSpacing.s12,
+                                    ),
                                     elevation: 0,
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
+                                      borderRadius: BorderRadius.circular(
+                                        SirkuitSpacing.r16,
+                                      ),
                                       side: BorderSide(
-                                        color: Colors.grey.shade200,
+                                        color: tokens.borderDefault,
                                       ),
                                     ),
                                     child: ListTile(
                                       contentPadding:
                                           const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                            vertical: 8,
+                                            horizontal: SirkuitSpacing.s16,
+                                            vertical: SirkuitSpacing.s8,
                                           ),
                                       leading: Container(
                                         width: 44,
                                         height: 44,
                                         decoration: BoxDecoration(
-                                          color: const Color(
-                                            0xFF1B4F9B,
-                                          ).withValues(alpha: 0.1),
+                                          color: tokens.bgBrandSubtle,
                                           borderRadius: BorderRadius.circular(
-                                            12,
+                                            SirkuitSpacing.r12,
                                           ),
                                         ),
                                         child: Icon(
                                           isVideo
                                               ? Icons.play_circle_fill_rounded
                                               : Icons.menu_book_rounded,
-                                          color: const Color(0xFF1B4F9B),
+                                          color: tokens.textBrand,
                                         ),
                                       ),
                                       title: Text(
-                                        item["title"] ?? "Materi Pelajaran",
+                                        item['title'] ?? 'Materi Pelajaran',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14,
+                                        style: SirkuitTypography.labelLg(
+                                          tokens.textPrimary,
                                         ),
                                       ),
                                       subtitle: Column(

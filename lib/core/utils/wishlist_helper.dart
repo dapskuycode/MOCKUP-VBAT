@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/analytics_tracker.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
@@ -482,15 +484,23 @@ class WishlistHelper {
     final hasTokopedia = tokopediaUrl != null && tokopediaUrl.trim().isNotEmpty;
 
     if (hasShopee && hasTokopedia) {
+      final tokens = ThemeManager.tokens(context);
       showModalBottomSheet(
         context: context,
         backgroundColor: Colors.transparent,
         builder: (ctx) {
           return Container(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            padding: const EdgeInsets.fromLTRB(
+              SirkuitSpacing.s20,
+              SirkuitSpacing.s16,
+              SirkuitSpacing.s20,
+              SirkuitSpacing.s24,
+            ),
+            decoration: BoxDecoration(
+              color: tokens.bgSurface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(SirkuitSpacing.r24),
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -499,28 +509,24 @@ class WishlistHelper {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
+                    color: tokens.borderStrong,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  "Pilih Toko Pembelian",
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF001944),
-                  ),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Text(
+                  'Pilih Toko Pembelian',
+                  style: SirkuitTypography.titleMd(tokens.textPrimary),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: SirkuitSpacing.s4),
                 Text(
                   productName,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF737782)),
+                  style: SirkuitTypography.bodySm(tokens.textSecondary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: SirkuitSpacing.s20),
                 // Tombol Shopee
                 InkWell(
                   onTap: () {
