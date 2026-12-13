@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/analytics_tracker.dart';
@@ -288,22 +288,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       ),
     );
 
-    try {
-      final uri = Uri.parse(url);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        await launchUrl(uri, mode: LaunchMode.platformDefault);
-      }
-    } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Tidak dapat membuka tautan marketplace"),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
-      }
+    if (!await SafeLink.open(context, url) && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Tidak dapat membuka tautan marketplace"),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
     }
   }
 

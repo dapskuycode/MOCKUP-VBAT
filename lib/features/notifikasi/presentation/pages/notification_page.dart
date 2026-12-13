@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/push_notification_service.dart';
@@ -305,13 +305,8 @@ class _NotificationPageState extends State<NotificationPage> {
       return;
     }
 
-    if (item.targetUrl != null && item.targetUrl!.isNotEmpty) {
-      try {
-        final uri = Uri.parse(item.targetUrl!);
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
-      } catch (_) {}
+    if (mounted && item.targetUrl != null && item.targetUrl!.isNotEmpty) {
+      await SafeLink.open(context, item.targetUrl);
     }
   }
 }

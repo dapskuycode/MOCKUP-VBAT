@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
+import '../../../../core/utils/safe_link.dart';
 import '../../../../core/utils/session_manager.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
 import '../../data/repositories/material_completion_repository.dart';
@@ -131,7 +131,8 @@ class _MaterialTextPageState extends State<MaterialTextPage> {
     final uri = Uri.parse(_content!.externalUrl!);
     bool opened;
     try {
-      opened = await (widget.launcher ?? _launchExternal)(uri);
+      opened = await (widget.launcher ??
+          (u) => SafeLink.open(context, u.toString()))(uri);
     } catch (_) {
       opened = false;
     }
@@ -144,9 +145,6 @@ class _MaterialTextPageState extends State<MaterialTextPage> {
     }
     if (!_reachedEnd) await _mark('reached_end');
   }
-
-  static Future<bool> _launchExternal(Uri uri) =>
-      launchUrl(uri, mode: LaunchMode.externalApplication);
 
   @override
   Widget build(BuildContext context) {
