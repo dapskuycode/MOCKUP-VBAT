@@ -5,7 +5,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/features/shop/data/repositories/feed_repository.dart';
@@ -25,15 +29,16 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-  final Color _orangeSale = const Color(0xFFFD761A);
+  SirkuitColors get _tokens => ThemeManager.tokens(context);
+  Color get _primaryBlue => _tokens.textBrand;
+  Color get _orangeSale => _tokens.badgePromo;
 
   bool get _isDark => ThemeManager.isDark(context);
-  Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF1F3FF);
-  Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? Colors.white : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
+  Color get _bgLight => _tokens.bgCanvas;
+  Color get _cardColor => _tokens.bgSurface;
+  Color get _textDark => _tokens.textPrimary;
+  Color get _textGray => _tokens.textSecondary;
+  Color get _borderColor => _tokens.borderDefault;
   List<Map<String, dynamic>> _activeDiscountEvents = [];
 
   String _formatRupiah(num value) {
@@ -848,41 +853,40 @@ class _HomePageState extends State<HomePage> {
     // 1. Header Sliver
     slivers.add(const HomeHeaderSliver());
 
-    // 2. Quick Actions Container
+    // 2. Quick Actions Container (Sirkuit IconTile)
     slivers.add(
       SliverToBoxAdapter(
         child: Container(
           color: _cardColor,
-          // POIN 3: padding vertikal dikurangi agar lebih rapat ke konten 3
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: SirkuitSpacing.s12),
           child: SizedBox(
-            height: 50,
+            height: 58,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s16),
               physics: const BouncingScrollPhysics(),
               children: [
                 _buildQuickAction(
-                  Icons.local_activity_rounded,
-                  Colors.blue,
-                  "Sertifikat Saya",
-                  "Lihat pencapaian",
+                  SirkuitIconName.certificate,
+                  SirkuitIconHue.green,
+                  'Sertifikat Saya',
+                  'Lihat pencapaian',
                   onTap: () => context.push('/certificate'),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: SirkuitSpacing.s12),
                 _buildQuickAction(
-                  Icons.local_fire_department_rounded,
-                  Colors.orange,
-                  "Streak Belajar",
-                  "3 hari beruntun!",
+                  SirkuitIconName.flame,
+                  SirkuitIconHue.orange,
+                  'Streak Belajar',
+                  '3 hari beruntun!',
                   onTap: () => _showStreakDialog(),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: SirkuitSpacing.s12),
                 _buildQuickAction(
-                  Icons.credit_card_rounded,
-                  Colors.brown,
-                  "Member VBat",
-                  "Akses Alumni",
+                  SirkuitIconName.kta,
+                  SirkuitIconHue.blue,
+                  'Member VBat',
+                  'Akses Alumni',
                   onTap: () => context.push('/subscription'),
                 ),
               ],
@@ -892,59 +896,68 @@ class _HomePageState extends State<HomePage> {
       ),
     );
 
-    // 3. Grid Menu Ikon Utama + Sub Kategori
+    // 3. Grid Menu Ikon Utama (5 Icons Duotone Sirkuit) + Banner Promo
     slivers.add(
       SliverToBoxAdapter(
         child: Container(
           color: _cardColor,
-          // POIN 3 & 4: margin bottom dikurangi agar lebih rapat ke Flash Sale
-          margin: const EdgeInsets.only(bottom: 4),
-          // POIN 3: padding atas dikurangi juga
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          margin: const EdgeInsets.only(bottom: SirkuitSpacing.s4),
+          padding: const EdgeInsets.fromLTRB(
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s4,
+            SirkuitSpacing.s16,
+            0,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Icon menu row
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildIconMenu(
-                    Icons.school_rounded,
-                    "Kelas Saya",
-                    badge: "",
+                    SirkuitIconName.course,
+                    SirkuitIconHue.blue,
+                    'Kelas Saya',
+                    badge: '',
                     onTap: () {
                       SessionManager.currentTabIndex.value = 2; // Belajar Tab
                     },
                   ),
                   _buildIconMenu(
-                    Icons.build_rounded,
-                    "Alat Servis",
-                    badge: "PROMO",
-                    badgeColor: Colors.red,
+                    SirkuitIconName.tools,
+                    SirkuitIconHue.orange,
+                    'Alat Servis',
+                    badge: 'PROMO',
+                    badgeColor: _tokens.badgePromo,
+                    badgeTextColor: _tokens.badgeOnPromo,
                     onTap: () {
                       SessionManager.currentTabIndex.value = 1; // Shop Tab
                     },
                   ),
                   _buildIconMenu(
-                    Icons.stars_rounded,
-                    "VBat Premium",
-                    badge: "VIP",
-                    badgeColor: Colors.amber.shade700,
+                    SirkuitIconName.crown,
+                    SirkuitIconHue.amber,
+                    'VBat Premium',
+                    badge: 'VIP',
+                    badgeColor: SirkuitColors.tierGold,
+                    badgeTextColor: _tokens.badgeOnPromo,
                     onTap: () => context.push('/pricelist'),
                   ),
                   _buildIconMenu(
-                    Icons.info_rounded,
-                    "Pusat Informasi",
-                    badge: "",
+                    SirkuitIconName.megaphone,
+                    SirkuitIconHue.blue,
+                    'Pusat Informasi',
+                    badge: '',
                     onTap: () {
                       SessionManager.currentTabIndex.value = 3; // Informasi Tab
                     },
                   ),
                   _buildIconMenu(
-                    Icons.location_on_rounded,
-                    "Mitra",
-                    badge: "",
+                    SirkuitIconName.partner,
+                    SirkuitIconHue.sky,
+                    'Mitra',
+                    badge: '',
                     onTap: () {
                       SessionManager.currentTabIndex.value = 1;
                     },
@@ -1158,43 +1171,15 @@ class _HomePageState extends State<HomePage> {
     // 7. Loading skeleton
     if (_isLoadingMore) {
       slivers.add(
-        SliverToBoxAdapter(
+        const SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Column(
-              children: List.generate(
-                2,
-                (_) => Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: AspectRatio(
-                          aspectRatio: 1.0,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: AspectRatio(
-                          aspectRatio: 1.0,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                Expanded(child: ProductCardSkeleton()),
+                SizedBox(width: 12),
+                Expanded(child: ProductCardSkeleton()),
+              ],
             ),
           ),
         ),
@@ -1225,6 +1210,30 @@ class _HomePageState extends State<HomePage> {
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
       child: LayoutBuilder(
         builder: (_, constraints) {
+          final int cols = SirkuitBreakpoints.productColumns(
+            constraints.maxWidth,
+          );
+          if (cols > 2) {
+            final flatCells = <({String type, Map<String, dynamic> item})>[];
+            for (int row = 0; row < 4; row++) {
+              flatCells.add((type: pattern[row][0], item: items[row * 2]));
+              flatCells.add((type: pattern[row][1], item: items[row * 2 + 1]));
+            }
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: cols,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 0.72,
+              ),
+              itemCount: flatCells.length,
+              itemBuilder: (ctx, idx) =>
+                  _buildMosaicCell(ctx, flatCells[idx].type, flatCells[idx].item),
+            );
+          }
+
           final cw = (constraints.maxWidth - 6) / 2; // lebar tiap kolom / card
 
           return Row(
@@ -2335,10 +2344,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // --- Aksi Cepat Item ---
+  // --- Aksi Cepat Item (Sirkuit IconTile) ---
   Widget _buildQuickAction(
-    IconData icon,
-    Color iconColor,
+    SirkuitIconName icon,
+    SirkuitIconHue hue,
     String title,
     String subtitle, {
     required VoidCallback onTap,
@@ -2346,31 +2355,34 @@ class _HomePageState extends State<HomePage> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: SirkuitSpacing.s12,
+          vertical: SirkuitSpacing.s8,
+        ),
         decoration: BoxDecoration(
-          color: _isDark ? const Color(0xFF243042) : const Color(0xFFF8FAFC),
+          color: _isDark ? _tokens.bgSurfaceRaised : _tokens.bgMuted,
           border: Border.all(color: _borderColor),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
         ),
         child: Row(
           children: [
-            Icon(icon, color: iconColor, size: 24),
-            const SizedBox(width: 8),
+            SirkuitIconTile(
+              icon: icon,
+              hue: hue,
+              size: SirkuitIconTileSize.s40,
+            ),
+            const SizedBox(width: SirkuitSpacing.s8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: _textDark,
-                  ),
+                  style: SirkuitTypography.labelMd(_textDark),
                 ),
                 Text(
                   subtitle,
-                  style: TextStyle(fontSize: 9, color: _textGray),
+                  style: SirkuitTypography.bodySm(_textGray).copyWith(fontSize: 11),
                 ),
               ],
             ),
@@ -2380,42 +2392,36 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // --- Menu Utama Ikon ---
+  // --- Menu Utama Ikon (Sirkuit IconTile 48dp) ---
   Widget _buildIconMenu(
-    IconData icon,
+    SirkuitIconName icon,
+    SirkuitIconHue hue,
     String label, {
     required String badge,
     Color badgeColor = Colors.transparent,
+    Color badgeTextColor = Colors.white,
     VoidCallback? onTap,
   }) {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        width: 60,
+        width: 64,
         child: Column(
           children: [
             Stack(
               clipBehavior: Clip.none,
               alignment: Alignment.center,
               children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: _isDark ? const Color(0xFF243042) : const Color(0xFFF8FAFC),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: _borderColor),
-                  ),
-                  child: Icon(
-                    icon, 
-                    color: _isDark ? const Color(0xFF60A5FA) : const Color(0xFF1B4F9B), 
-                    size: 24,
-                  ),
+                SirkuitIconTile(
+                  icon: icon,
+                  hue: hue,
+                  size: SirkuitIconTileSize.s48,
                 ),
                 if (badge.isNotEmpty)
                   Positioned(
                     top: -6,
+                    right: -6,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -2423,30 +2429,31 @@ class _HomePageState extends State<HomePage> {
                       ),
                       decoration: BoxDecoration(
                         color: badgeColor,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.white, width: 1),
+                        borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                        border: Border.all(color: _cardColor, width: 1.5),
                       ),
                       child: Text(
                         badge,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: SirkuitTypography.labelSm(badgeTextColor).copyWith(
                           fontSize: 8,
-                          fontWeight: FontWeight.bold,
+                          height: 1.1,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: SirkuitSpacing.s8),
             Text(
               label,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 10,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: SirkuitTypography.bodySm(_textDark).copyWith(
+                fontSize: 11,
                 fontWeight: FontWeight.w500,
-                height: 1.2,
-                color: _textDark,
+                height: 1.25,
               ),
             ),
           ],
@@ -2469,21 +2476,14 @@ class _HomePageState extends State<HomePage> {
         context.push('/best-deals');
       },
       child: Container(
-        width: 130,
+        width: 136,
         decoration: BoxDecoration(
-          color: _isDark ? const Color(0xFF243042) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: const Color(0xFFFFB300).withValues(alpha: 0.35),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFFFB300).withValues(alpha: 0.08),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          color: _tokens.bgSurface,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          border: Border.all(color: _borderColor),
+          boxShadow: SirkuitShadows.card(_isDark),
         ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -2492,68 +2492,52 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   Container(
                     width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: _isDark ? const Color(0xFF1E2430) : Colors.grey.shade50,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(12),
-                      ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(12),
-                      ),
-                      child: assetImage.startsWith('http')
-                          ? Image.network(
-                              assetImage,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const Center(
-                                    child: Icon(
-                                      Icons.phone_android_rounded,
-                                      color: Colors.grey,
-                                      size: 36,
-                                    ),
-                                  ),
-                            )
-                          : Image.asset(
-                              assetImage,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const Center(
-                                    child: Icon(
-                                      Icons.phone_android_rounded,
-                                      color: Colors.grey,
-                                      size: 36,
-                                    ),
-                                  ),
+                    color: _tokens.bgMuted,
+                    child: assetImage.startsWith('http')
+                        ? Image.network(
+                            assetImage,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Center(
+                              child: Icon(
+                                Icons.phone_android_rounded,
+                                color: _tokens.textTertiary,
+                                size: 36,
+                              ),
                             ),
-                    ),
+                          )
+                        : Image.asset(
+                            assetImage,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Center(
+                              child: Icon(
+                                Icons.phone_android_rounded,
+                                color: _tokens.textTertiary,
+                                size: 36,
+                              ),
+                            ),
+                          ),
                   ),
-                  // Discount badge
-                  if (discount != "0%" && discount != "0")
+                  if (discount != '0%' && discount != '0')
                     Positioned(
                       top: 6,
                       left: 6,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
+                          horizontal: 6,
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.red,
-                          borderRadius: BorderRadius.circular(4),
+                          color: _tokens.badgePromo,
+                          borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          discount,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          '-$discount'.replaceAll('--', '-'),
+                          style: SirkuitTypography.labelSm(
+                            _tokens.badgeOnPromo,
+                          ).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
-                  // POIN 10: Badge Mitra di pojok kanan atas
                   Positioned(
                     top: 6,
                     right: 6,
@@ -2563,22 +2547,22 @@ class _HomePageState extends State<HomePage> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFB300),
+                        color: SirkuitColors.tierGold,
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: Row(
+                      child: const Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: const [
+                        children: [
                           Icon(
                             Icons.verified_rounded,
-                            color: Colors.white,
+                            color: Color(0xFF1A0B00),
                             size: 8,
                           ),
                           SizedBox(width: 2),
                           Text(
-                            "MITRA",
+                            'MITRA',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: Color(0xFF1A0B00),
                               fontSize: 7,
                               fontWeight: FontWeight.bold,
                             ),
@@ -2591,28 +2575,26 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(SirkuitSpacing.s8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // POIN 8: nama partner/mitra
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.store_rounded,
-                        size: 9,
-                        color: Color(0xFFFFB300),
+                        size: 10,
+                        color: _tokens.textWarning,
                       ),
-                      const SizedBox(width: 2),
-                      Text(
-                        partner,
-                        style: const TextStyle(
-                          fontSize: 8,
-                          color: Color(0xFFE65100),
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(width: 3),
+                      Expanded(
+                        child: Text(
+                          partner,
+                          style: SirkuitTypography.labelSm(_tokens.textWarning)
+                              .copyWith(fontSize: 9),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
@@ -2621,29 +2603,23 @@ class _HomePageState extends State<HomePage> {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: _textDark,
-                    ),
+                    style: SirkuitTypography.labelMd(_textDark),
                   ),
-                  if (discount != "0%" && discount != "0") ...[
+                  if (discount != '0%' && discount != '0') ...[
                     const SizedBox(height: 2),
                     Text(
                       originalPrice,
-                      style: TextStyle(
-                        fontSize: 9,
-                        color: Colors.grey.shade400,
-                        decoration: TextDecoration.lineThrough,
-                      ),
+                      style: SirkuitTypography.bodySm(_tokens.textTertiary)
+                          .copyWith(
+                            fontSize: 10,
+                            decoration: TextDecoration.lineThrough,
+                          ),
                     ),
                   ],
                   Text(
                     price,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: _orangeSale,
+                    style: SirkuitTypography.priceMd(_tokens.textPrice).copyWith(
+                      fontSize: 13,
                     ),
                   ),
                 ],
@@ -3052,23 +3028,45 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showStreakDialog() {
+    final tokens = _tokens;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: tokens.bgSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        ),
         title: Row(
-          children: const [
-            Icon(Icons.local_fire_department_rounded, color: Colors.orange),
-            SizedBox(width: 8),
-            Text("Streak Belajar"),
+          children: [
+            const SirkuitIconTile(
+              icon: SirkuitIconName.flame,
+              hue: SirkuitIconHue.orange,
+              size: SirkuitIconTileSize.s40,
+            ),
+            const SizedBox(width: SirkuitSpacing.s12),
+            Expanded(
+              child: Text(
+                'Streak Belajar',
+                style: SirkuitTypography.titleMd(tokens.textPrimary),
+              ),
+            ),
           ],
         ),
-        content: const Text(
-          "Hebat! Anda telah belajar 3 hari berturut-turut. Pertahankan streak Anda untuk mendapatkan bonus poin!",
+        content: Text(
+          'Hebat! Anda telah belajar 3 hari berturut-turut. Pertahankan streak Anda untuk mendapatkan bonus poin!',
+          style: SirkuitTypography.bodyMd(tokens.textSecondary),
         ),
         actions: [
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text("Mantap"),
+            style: FilledButton.styleFrom(
+              backgroundColor: tokens.actionPrimary,
+              foregroundColor: tokens.actionOnPrimary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+              ),
+            ),
+            child: const Text('Mantap'),
           ),
         ],
       ),
@@ -3076,23 +3074,38 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showMemberDialog() {
+    final tokens = _tokens;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: tokens.bgSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        ),
         title: Row(
-          children: const [
-            Icon(Icons.credit_card_rounded, color: Colors.brown),
-            SizedBox(width: 8),
-            Text("Member VBat"),
+          children: [
+            const SirkuitIconTile(
+              icon: SirkuitIconName.kta,
+              hue: SirkuitIconHue.blue,
+              size: SirkuitIconTileSize.s40,
+            ),
+            const SizedBox(width: SirkuitSpacing.s12),
+            Expanded(
+              child: Text(
+                'Member VBat',
+                style: SirkuitTypography.titleMd(tokens.textPrimary),
+              ),
+            ),
           ],
         ),
-        content: const Text(
-          "Sebagai Member VBat, Anda berhak mendapatkan diskon 10% untuk semua pembelian suku cadang di BraderParts resmi.",
+        content: Text(
+          'Sebagai Member VBat, Anda berhak mendapatkan diskon 10% untuk semua pembelian suku cadang di BraderParts resmi.',
+          style: SirkuitTypography.bodyMd(tokens.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text("Tutup"),
+            child: const Text('Tutup'),
           ),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/camera_picker_helper.dart';
 
@@ -8,31 +9,33 @@ class HomeHeaderSliver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final SirkuitColors tokens = ThemeManager.tokens(context);
     final bool isDark = ThemeManager.isDark(context);
-    final Color primaryContainer = isDark ? const Color(0xFF151B26) : const Color(0xFF1B4F9B);
 
     return SliverAppBar(
-      backgroundColor: primaryContainer,
+      backgroundColor: tokens.bgBrand,
       pinned: true,
       floating: true,
       elevation: 0,
-      expandedHeight: 70,
-      toolbarHeight: 70,
+      expandedHeight: 68,
+      toolbarHeight: 68,
       flexibleSpace: FlexibleSpaceBar(
-        background: Container(color: primaryContainer),
+        background: Container(color: tokens.bgBrand),
       ),
       title: Row(
         children: [
           // Search Bar
           Expanded(
             child: Container(
-              height: 40,
+              height: 44,
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF222B38) : Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: isDark ? Border.all(color: ThemeManager.darkBorder) : null,
+                color: isDark ? tokens.bgSurfaceRaised : tokens.bgSurface,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                border: Border.all(
+                  color: isDark ? tokens.borderDefault : Colors.transparent,
+                ),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s12),
               child: Row(
                 children: [
                   Expanded(
@@ -43,29 +46,26 @@ class HomeHeaderSliver extends StatelessWidget {
                         children: [
                           Icon(
                             Icons.search_rounded,
-                            color: isDark ? const Color(0xFF60A5FA) : primaryContainer,
+                            color: tokens.textTertiary,
                             size: 20,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: SirkuitSpacing.s8),
                           Expanded(
                             child: TextField(
                               enabled: false,
                               readOnly: true,
                               decoration: InputDecoration(
-                                hintText: "Cari kursus atau sparepart...",
-                                hintStyle: TextStyle(
-                                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade500,
-                                  fontSize: 13,
-                                  fontFamily: 'Inter',
-                                ),
+                                hintText: 'Cari kursus atau sparepart...',
+                                hintStyle: SirkuitTypography.bodyMd(
+                                  tokens.textTertiary,
+                                ).copyWith(fontSize: 13),
                                 border: InputBorder.none,
                                 isDense: true,
                                 contentPadding: EdgeInsets.zero,
                               ),
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: isDark ? Colors.white : Colors.black,
-                              ),
+                              style: SirkuitTypography.bodyMd(
+                                tokens.textPrimary,
+                              ).copyWith(fontSize: 13),
                             ),
                           ),
                         ],
@@ -74,14 +74,15 @@ class HomeHeaderSliver extends StatelessWidget {
                   ),
                   GestureDetector(
                     onTap: () => CameraPickerHelper.show(context),
+                    behavior: HitTestBehavior.opaque,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 8,
+                        horizontal: SirkuitSpacing.s4,
+                        vertical: SirkuitSpacing.s8,
                       ),
                       child: Icon(
                         Icons.camera_alt_outlined,
-                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade500,
+                        color: tokens.textTertiary,
                         size: 20,
                       ),
                     ),
@@ -90,28 +91,31 @@ class HomeHeaderSliver extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: SirkuitSpacing.s8),
           // Notification Icon
           IconButton(
             onPressed: () => context.push('/notification'),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-            icon: const Icon(
+            constraints: const BoxConstraints(
+              minWidth: SirkuitSpacing.minTouchTarget,
+              minHeight: SirkuitSpacing.minTouchTarget,
+            ),
+            icon: Icon(
               Icons.notifications_outlined,
-              color: Colors.white,
-              size: 26,
+              color: tokens.textOnBrand,
+              size: 24,
             ),
           ),
-          const SizedBox(width: 16),
-          // Wishlist Icon (Replacing Chat/Cart)
+          // Wishlist Icon
           IconButton(
             onPressed: () => context.push('/wishlist'),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-            icon: const Icon(
+            constraints: const BoxConstraints(
+              minWidth: SirkuitSpacing.minTouchTarget,
+              minHeight: SirkuitSpacing.minTouchTarget,
+            ),
+            icon: Icon(
               Icons.favorite_border_rounded,
-              color: Colors.white,
-              size: 26,
+              color: tokens.textOnBrand,
+              size: 24,
             ),
           ),
         ],

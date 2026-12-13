@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
@@ -15,15 +16,15 @@ class GlobalSearchPage extends StatefulWidget {
 }
 
 class _GlobalSearchPageState extends State<GlobalSearchPage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-  final Color _orangeSale = const Color(0xFFFD761A);
-
   bool get _isDark => ThemeManager.isDark(context);
-  Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF8FAFC);
-  Color get _surfaceWhite => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF0F172A);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF64748B);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
+  SirkuitColors get _tokens => ThemeManager.tokens(context);
+  Color get _primaryBlue => _tokens.actionPrimary;
+  Color get _orangeSale => _tokens.textPrice;
+  Color get _bgLight => _tokens.bgCanvas;
+  Color get _surfaceWhite => _tokens.bgSurface;
+  Color get _textDark => _tokens.textPrimary;
+  Color get _textGray => _tokens.textSecondary;
+  Color get _borderColor => _tokens.borderDefault;
 
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
