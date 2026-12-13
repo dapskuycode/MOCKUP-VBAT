@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
+import '../../../../core/utils/session_manager.dart';
+import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../domain/entities/course_entity.dart';
 import '../../domain/repositories/course_repository.dart';
@@ -60,6 +62,8 @@ class _LearningPageState extends State<LearningPage> {
   Widget build(BuildContext context) {
     final SirkuitColors tokens = ThemeManager.tokens(context);
     final bool isDark = ThemeManager.isDark(context);
+    final bool isTabletWide =
+        MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
 
     return Scaffold(
       backgroundColor: tokens.bgCanvas,
@@ -68,140 +72,10 @@ class _LearningPageState extends State<LearningPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header putih/surface sesuai Figma 02 Kelas Saya (4:151 & 7:653)
-            Container(
-              decoration: BoxDecoration(
-                color: tokens.bgSurface,
-                border: Border(
-                  bottom: BorderSide(color: tokens.borderDefault),
-                ),
-              ),
-              padding: const EdgeInsets.fromLTRB(
-                SirkuitSpacing.s16,
-                SirkuitSpacing.s16,
-                SirkuitSpacing.s16,
-                SirkuitSpacing.s12,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Belajar',
-                          style: SirkuitTypography.titleLg(tokens.textPrimary),
-                        ),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () => context.push('/learning-dashboard'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: tokens.textPrimary,
-                          backgroundColor: tokens.bgSurface,
-                          side: BorderSide(color: tokens.borderDefault),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: SirkuitSpacing.s12,
-                            vertical: SirkuitSpacing.s8,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.rFull,
-                            ),
-                          ),
-                        ),
-                        icon: const SirkuitIcon(
-                          SirkuitIconName.dashboard,
-                          size: 16,
-                        ),
-                        label: Text(
-                          'Progres',
-                          style: SirkuitTypography.labelMd(tokens.textPrimary),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: SirkuitSpacing.s12),
-                  InkWell(
-                    onTap: () => context.push('/global-search'),
-                    borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minHeight: SirkuitSpacing.minTouchTarget,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: SirkuitSpacing.s12,
-                        vertical: SirkuitSpacing.s12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark ? tokens.bgSurfaceRaised : tokens.bgSurface,
-                        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                        border: Border.all(color: tokens.borderStrong),
-                      ),
-                      child: Row(
-                        children: [
-                          const SirkuitIcon(
-                            SirkuitIconName.search,
-                            size: 20,
-                          ),
-                          const SizedBox(width: SirkuitSpacing.s8),
-                          Expanded(
-                            child: Text(
-                              'Cari materi di semua kelas',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: SirkuitTypography.bodyMd(
-                                tokens.textTertiary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: SirkuitSpacing.s12),
-                  Wrap(
-                    spacing: SirkuitSpacing.s8,
-                    runSpacing: SirkuitSpacing.s8,
-                    children: [
-                      ChoiceChip(
-                        label: const Text('Kelas Saya'),
-                        selected: _scope == 'mine',
-                        selectedColor: tokens.bgBrandSubtle,
-                        backgroundColor: tokens.bgMuted,
-                        side: BorderSide(
-                          color: _scope == 'mine'
-                              ? tokens.actionPrimary
-                              : tokens.borderDefault,
-                        ),
-                        labelStyle: SirkuitTypography.labelMd(
-                          _scope == 'mine'
-                              ? tokens.textBrand
-                              : tokens.textSecondary,
-                        ),
-                        onSelected: (_) => _selectScope('mine'),
-                      ),
-                      ChoiceChip(
-                        label: const Text('Katalog'),
-                        selected: _scope == 'catalog',
-                        selectedColor: tokens.bgBrandSubtle,
-                        backgroundColor: tokens.bgMuted,
-                        side: BorderSide(
-                          color: _scope == 'catalog'
-                              ? tokens.actionPrimary
-                              : tokens.borderDefault,
-                        ),
-                        labelStyle: SirkuitTypography.labelMd(
-                          _scope == 'catalog'
-                              ? tokens.textBrand
-                              : tokens.textSecondary,
-                        ),
-                        onSelected: (_) => _selectScope('catalog'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            if (isTabletWide)
+              _buildTabletHeader(context, tokens, isDark)
+            else
+              _buildPhoneHeader(context, tokens, isDark),
             Expanded(
               child: BlocBuilder<CourseCubit, CourseState>(
                 bloc: _cubit,
@@ -218,14 +92,35 @@ class _LearningPageState extends State<LearningPage> {
                     );
                   }
                   if (result.courses.isEmpty) {
-                    return CourseNotice(
-                      message: _scope == 'mine'
-                          ? 'Belum ada kelas pada akun ini. Lihat Katalog untuk kelas yang tersedia.'
-                          : 'Belum ada kelas yang diterbitkan.',
-                      button: 'Muat ulang',
-                      onPressed: _cubit.retry,
+                    return Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            isTabletWide ? 32 : 16,
+                            12,
+                            isTabletWide ? 32 : 16,
+                            0,
+                          ),
+                          child: _buildScopeRow(tokens),
+                        ),
+                        Expanded(
+                          child: CourseNotice(
+                            message: _scope == 'mine'
+                                ? 'Belum ada kelas pada akun ini. Lihat Katalog untuk kelas yang tersedia.'
+                                : 'Belum ada kelas yang diterbitkan.',
+                            button: 'Muat ulang',
+                            onPressed: _cubit.retry,
+                          ),
+                        ),
+                      ],
                     );
                   }
+
+                  final CourseEntity activeCourse = result.courses.firstWhere(
+                    (c) => c.access.hasAccess,
+                    orElse: () => result.courses.first,
+                  );
+
                   return RefreshIndicator(
                     onRefresh: _cubit.retry,
                     child: LayoutBuilder(
@@ -233,6 +128,8 @@ class _LearningPageState extends State<LearningPage> {
                         final int columns = SirkuitBreakpoints.courseColumns(
                           constraints.maxWidth,
                         );
+                        final double hPad = isTabletWide ? 32 : 16;
+                        final double gap = isTabletWide ? 16 : 13;
                         final rows = <List<CourseEntity>>[];
                         for (int i = 0; i < result.courses.length; i += columns) {
                           rows.add(
@@ -245,35 +142,35 @@ class _LearningPageState extends State<LearningPage> {
 
                         return ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                          padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 96),
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: SirkuitSpacing.s12,
-                              ),
-                              child: Text(
-                                _scope == 'mine' ? 'Kelas Saya' : 'Semua Kelas',
-                                style: SirkuitTypography.titleSm(
-                                  tokens.textPrimary,
-                                ),
-                              ),
+                            _buildProgressDashboardCard(
+                              context,
+                              tokens,
+                              isDark,
+                              isTabletWide,
+                              activeCourse,
+                              result.courses.length,
                             ),
-                            for (final row in rows) ...[
+                            const SizedBox(height: 18),
+                            _buildScopeRow(tokens),
+                            const SizedBox(height: 14),
+                            for (int r = 0; r < rows.length; r++) ...[
                               IntrinsicHeight(
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
                                     for (int c = 0; c < columns; c++) ...[
-                                      if (c > 0)
-                                        const SizedBox(width: SirkuitSpacing.s12),
+                                      if (c > 0) SizedBox(width: gap),
                                       Expanded(
-                                        child: c < row.length
+                                        child: c < rows[r].length
                                             ? _SirkuitCourseCard(
-                                                course: row[c],
+                                                course: rows[r][c],
                                                 tokens: tokens,
                                                 isDark: isDark,
+                                                isTablet: isTabletWide,
                                                 onTap: () => context.push(
-                                                  '/courses/${row[c].id}',
+                                                  '/courses/${rows[r][c].id}',
                                                 ),
                                               )
                                             : const SizedBox.shrink(),
@@ -282,8 +179,9 @@ class _LearningPageState extends State<LearningPage> {
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: SirkuitSpacing.s12),
+                              if (r < rows.length - 1) SizedBox(height: gap),
                             ],
+                            const SizedBox(height: 16),
                             Wrap(
                               spacing: SirkuitSpacing.s12,
                               runSpacing: SirkuitSpacing.s8,
@@ -329,72 +227,517 @@ class _LearningPageState extends State<LearningPage> {
       ),
     );
   }
+
+  // Phone Header (Figma 4:153 Light / 7:655 Dark)
+  Widget _buildPhoneHeader(
+    BuildContext context,
+    SirkuitColors tokens,
+    bool isDark,
+  ) {
+    return Container(
+      color: tokens.bgSurface,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Belajar',
+                  style: SirkuitTypography.titleLg(tokens.textPrimary).copyWith(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              _buildDownloadsButton(context, tokens),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _buildSearchBox(context, tokens, isDark),
+        ],
+      ),
+    );
+  }
+
+  // Tablet Header (Figma TB02 135:6228)
+  Widget _buildTabletHeader(
+    BuildContext context,
+    SirkuitColors tokens,
+    bool isDark,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 24, 32, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Belajar',
+              style: SirkuitTypography.titleLg(tokens.textPrimary).copyWith(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: _buildSearchBox(context, tokens, isDark),
+            ),
+          ),
+          const SizedBox(width: 14),
+          _buildDownloadsButton(context, tokens, isTablet: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDownloadsButton(
+    BuildContext context,
+    SirkuitColors tokens, {
+    bool isTablet = false,
+  }) {
+    return Material(
+      color: tokens.bgSurface,
+      borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
+      child: InkWell(
+        onTap: () => context.push('/ebooks'),
+        borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: isTablet ? 14 : 12,
+            vertical: isTablet ? 10 : 7,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
+            border: Border.all(color: tokens.borderDefault),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.download_rounded,
+                size: 16,
+                color: tokens.textPrimary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Unduhan',
+                style: SirkuitTypography.labelSm(tokens.textPrimary).copyWith(
+                  fontSize: isTablet ? 13 : 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchBox(
+    BuildContext context,
+    SirkuitColors tokens,
+    bool isDark,
+  ) {
+    return Material(
+      color: tokens.bgSurface,
+      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      child: InkWell(
+        onTap: () => context.push('/global-search'),
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 46),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            border: Border.all(
+              color: isDark
+                  ? const Color(0xFF64748B)
+                  : const Color(0xFF7C8AA0),
+            ),
+          ),
+          child: Row(
+            children: [
+              const SirkuitIcon(SirkuitIconName.search, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Cari materi di semua kelas',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SirkuitTypography.bodyMd(tokens.textTertiary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScopeRow(SirkuitColors tokens) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      alignment: WrapAlignment.spaceBetween,
+      children: [
+        Text(
+          'Kelas',
+          style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ChoiceChip(
+              label: const Text('Kelas Saya'),
+              selected: _scope == 'mine',
+              selectedColor: tokens.bgBrandSubtle,
+              backgroundColor: tokens.bgSurface,
+              side: BorderSide(
+                color: _scope == 'mine'
+                    ? tokens.actionPrimary
+                    : tokens.borderDefault,
+              ),
+              labelStyle: SirkuitTypography.labelMd(
+                _scope == 'mine' ? tokens.textBrand : tokens.textSecondary,
+              ),
+              onSelected: (_) => _selectScope('mine'),
+            ),
+            ChoiceChip(
+              label: const Text('Katalog'),
+              selected: _scope == 'catalog',
+              selectedColor: tokens.bgBrandSubtle,
+              backgroundColor: tokens.bgSurface,
+              side: BorderSide(
+                color: _scope == 'catalog'
+                    ? tokens.actionPrimary
+                    : tokens.borderDefault,
+              ),
+              labelStyle: SirkuitTypography.labelMd(
+                _scope == 'catalog' ? tokens.textBrand : tokens.textSecondary,
+              ),
+              onSelected: (_) => _selectScope('catalog'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // Dashboard progres (Figma 133:6310 Phone & 135:6240 Tablet)
+  Widget _buildProgressDashboardCard(
+    BuildContext context,
+    SirkuitColors tokens,
+    bool isDark,
+    bool isTabletWide,
+    CourseEntity activeCourse,
+    int totalCount,
+  ) {
+    final String rawName = SessionManager.userName.trim();
+    final String displayName = rawName.isNotEmpty ? rawName : 'Siswa VBAT';
+    final double? pct = activeCourse.progressAvailable
+        ? (activeCourse.progressPercent ?? 0).clamp(0, 100).toDouble()
+        : null;
+    final String summaryText = pct != null
+        ? '${pct.round()}% selesai · ${activeCourse.totalMaterials} materi'
+        : '$totalCount kelas · ${activeCourse.totalMaterials} materi';
+
+    final Widget profileSection = InkWell(
+      onTap: () => context.push('/learning-dashboard'),
+      borderRadius: BorderRadius.circular(12),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: isTabletWide ? 26 : 22,
+            backgroundColor: tokens.bgBrandSubtle,
+            child: const SirkuitIcon(SirkuitIconName.gradcap, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SirkuitTypography.titleSm(tokens.textPrimary).copyWith(
+                    fontSize: isTabletWide ? 16 : 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  summaryText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SirkuitTypography.bodySm(tokens.textSecondary).copyWith(
+                    fontSize: isTabletWide ? 13 : 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: tokens.bgPromoSubtle,
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SirkuitIcon(SirkuitIconName.flame, size: 14),
+                const SizedBox(width: 4),
+                Text(
+                  'Progres',
+                  style: SirkuitTypography.labelSm(tokens.textPrimary).copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final Widget continueRow = Material(
+      color: isTabletWide ? tokens.bgCanvas : Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: () => context.push('/courses/${activeCourse.id}'),
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: isTabletWide
+              ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
+              : EdgeInsets.zero,
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(isTabletWide ? 10 : 8),
+                child: SizedBox(
+                  width: isTabletWide ? 96 : 64,
+                  height: isTabletWide ? 56 : 40,
+                  child: (activeCourse.imageUrl ?? '').startsWith('http')
+                      ? Image.network(
+                          activeCourse.imageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Image.asset(
+                            'assets/images/course_soldering.png',
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : Image.asset(
+                          'assets/images/course_soldering.png',
+                          fit: BoxFit.cover,
+                        ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Lanjutkan · ${activeCourse.title}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SirkuitTypography.labelSm(tokens.textBrand).copyWith(
+                        fontSize: isTabletWide ? 12 : 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${activeCourse.totalModules} modul · ${activeCourse.totalMaterials} materi',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SirkuitTypography.labelMd(tokens.textPrimary)
+                          .copyWith(
+                            fontSize: isTabletWide ? 14 : 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(height: 6),
+                    SirkuitProgressBar(
+                      progress: (pct ?? 35) / 100,
+                      height: 6,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                width: isTabletWide ? 44 : 40,
+                height: isTabletWide ? 44 : 40,
+                decoration: BoxDecoration(
+                  color: tokens.actionPrimary,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.play_arrow_rounded,
+                  color: tokens.actionOnPrimary,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return Container(
+      padding: EdgeInsets.all(isTabletWide ? 18 : 16),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(isTabletWide ? 20 : 18),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
+        boxShadow: SirkuitShadows.card(isDark),
+      ),
+      child: isTabletWide
+          ? Row(
+              children: [
+                Expanded(flex: 4, child: profileSection),
+                const SizedBox(width: 20),
+                Expanded(flex: 6, child: continueRow),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                profileSection,
+                const SizedBox(height: 14),
+                continueRow,
+              ],
+            ),
+    );
+  }
 }
 
 class _SirkuitCourseCard extends StatelessWidget {
   final CourseEntity course;
   final SirkuitColors tokens;
   final bool isDark;
+  final bool isTablet;
   final VoidCallback onTap;
 
   const _SirkuitCourseCard({
     required this.course,
     required this.tokens,
     required this.isDark,
+    required this.isTablet,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final bool hasAccess = course.access.hasAccess;
-    final Color tileBg = hasAccess
-        ? (isDark ? const Color(0xFF132A4A) : const Color(0xFFE0F2FE))
-        : (isDark ? const Color(0xFF2B2214) : const Color(0xFFFEF5DC));
-    final Color circleAccent = hasAccess
-        ? (isDark ? const Color(0xFF1E4476) : const Color(0xFFBAE6FD))
-        : (isDark ? const Color(0xFF47371B) : const Color(0xFFFDE68A));
-    final Color iconFg = hasAccess
-        ? tokens.textBrand
-        : tokens.textWarning;
+    final String typeLower = course.type.toLowerCase();
+    final String titleLower = course.title.toLowerCase();
+    final bool isIphone =
+        typeLower.contains('iphone') ||
+        typeLower.contains('ios') ||
+        titleLower.contains('iphone');
+    final bool isFree =
+        typeLower.contains('free') ||
+        typeLower.contains('gratis') ||
+        titleLower.contains('free');
+    final bool isHardware =
+        typeLower.contains('hardware') || titleLower.contains('hardware');
+
+    final Color tileBg = isIphone
+        ? (isDark ? const Color(0xFF1F2B3F) : const Color(0xFFEEF4FC))
+        : isFree
+        ? (isDark ? const Color(0xFF13382E) : const Color(0xFFE6F9F1))
+        : isHardware
+        ? (isDark ? const Color(0xFF2B2214) : const Color(0xFFFEF5DC))
+        : (isDark ? const Color(0xFF16364D) : const Color(0xFFE0F2FE));
+
+    final Color circleAccent = isIphone
+        ? (isDark ? const Color(0xFF2B4163) : const Color(0xFFD6E4F8))
+        : isFree
+        ? (isDark ? const Color(0xFF1C5748) : const Color(0xFFA7F3D0))
+        : isHardware
+        ? (isDark ? const Color(0xFF47371B) : const Color(0xFFFDE68A))
+        : (isDark ? const Color(0xFF225475) : const Color(0xFFBAE6FD));
 
     final double? progressPct = course.progressAvailable
         ? (course.progressPercent ?? 0).clamp(0, 100).toDouble()
         : null;
 
-    return Material(
-      color: tokens.bgSurface,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: isDark ? tokens.borderDefault : Colors.transparent,
+    final Widget illustrationCenter = isIphone
+        ? Container(
+            width: isTablet ? 70 : 60,
+            height: isTablet ? 70 : 60,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x1F000000),
+                  blurRadius: 8,
+                  offset: Offset(0, 3),
+                ),
+              ],
             ),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.06),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-          ),
-          padding: const EdgeInsets.fromLTRB(
-            SirkuitSpacing.s8,
-            SirkuitSpacing.s8,
-            SirkuitSpacing.s8,
-            SirkuitSpacing.s12,
-          ),
-          child: Column(
+            alignment: Alignment.center,
+            child: Image.asset(
+              'assets/images/apple_logo.png',
+              width: isTablet ? 44 : 38,
+              height: isTablet ? 44 : 38,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.phone_iphone_rounded,
+                size: 32,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+          )
+        : isFree
+        ? SirkuitIcon(SirkuitIconName.gradcap, size: isTablet ? 52 : 46)
+        : isHardware
+        ? SirkuitIcon(SirkuitIconName.rocket, size: isTablet ? 54 : 48)
+        : SirkuitIcon(SirkuitIconName.phone, size: isTablet ? 52 : 46);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
+        boxShadow: SirkuitShadows.card(isDark),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              isTablet ? 10 : 8,
+              isTablet ? 10 : 8,
+              isTablet ? 10 : 8,
+              isTablet ? 16 : 14,
+            ),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Ilustrasi banner atas kartu
+              // Ilustrasi kartu kelas (Figma 133:6642 / 133:6697)
               Container(
-                height: 96,
+                height: isTablet ? 120 : 96,
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: tileBg,
@@ -404,74 +747,51 @@ class _SirkuitCourseCard extends StatelessWidget {
                 child: Stack(
                   children: [
                     Positioned(
-                      right: -18,
-                      bottom: -24,
+                      right: -20,
+                      bottom: -26,
                       child: Container(
-                        width: 96,
-                        height: 96,
+                        width: isTablet ? 124 : 104,
+                        height: isTablet ? 124 : 104,
                         decoration: BoxDecoration(
                           color: circleAccent,
                           shape: BoxShape.circle,
                         ),
                       ),
                     ),
-                    Center(
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: tokens.bgSurface,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: hasAccess
-                            ? const SirkuitIcon(
-                                SirkuitIconName.course,
-                                size: 26,
-                              )
-                            : Icon(
-                                Icons.lock_outline_rounded,
-                                color: iconFg,
-                                size: 24,
+                    Center(child: illustrationCenter),
+                    if (!hasAccess) ...[
+                      // Lapisan terkunci 55% + Lencana Kunci 44dp (Figma 139:7960)
+                      Container(color: const Color(0x8C050812)),
+                      Center(
+                        child: Container(
+                          width: isTablet ? 48 : 44,
+                          height: isTablet ? 48 : 44,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Color(0x40000000),
+                                blurRadius: 6,
+                                offset: Offset(0, 4),
                               ),
-                      ),
-                    ),
-                    Positioned(
-                      top: SirkuitSpacing.s8,
-                      left: SirkuitSpacing.s8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SirkuitSpacing.s8,
-                          vertical: SirkuitSpacing.s2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: tokens.bgSurface.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(
-                            SirkuitSpacing.rFull,
+                            ],
                           ),
-                        ),
-                        child: Text(
-                          hasAccess ? 'Aktif' : 'Terkunci',
-                          style: SirkuitTypography.labelSm(
-                            hasAccess ? tokens.textBrand : tokens.textWarning,
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.lock_rounded,
+                            color: Color(0xFF0F172A),
+                            size: 22,
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(height: SirkuitSpacing.s8),
+              const SizedBox(height: 8),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: SirkuitSpacing.s4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -480,61 +800,57 @@ class _SirkuitCourseCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: SirkuitTypography.titleSm(
-                        tokens.textPrimary,
-                      ).copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+                        hasAccess ? tokens.textPrimary : tokens.textSecondary,
+                      ).copyWith(
+                        fontSize: isTablet ? 17 : 15,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    const SizedBox(height: SirkuitSpacing.s4),
+                    const SizedBox(height: 6),
                     Text(
-                      '${course.totalModules} modul · ${course.totalMaterials} materi',
-                      style: SirkuitTypography.bodySm(tokens.textSecondary),
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s4),
-                    if (progressPct != null) ...[
-                      Text(
-                        '${progressPct.round()}% selesai',
-                        style: SirkuitTypography.labelSm(tokens.textBrand),
-                      ),
-                      const SizedBox(height: SirkuitSpacing.s4),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: LinearProgressIndicator(
-                          value: progressPct / 100,
-                          minHeight: 6,
-                          backgroundColor: tokens.progressTrack,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            progressPct >= 100
-                                ? tokens.progressDone
-                                : tokens.progressFill,
+                      progressPct != null
+                          ? '${progressPct.round()}% · ${course.totalMaterials} materi'
+                          : '${course.totalModules} modul · ${course.totalMaterials} materi',
+                      style: SirkuitTypography.bodySm(tokens.textSecondary)
+                          .copyWith(
+                            fontSize: isTablet ? 13 : 12,
+                            fontWeight: FontWeight.w500,
                           ),
-                        ),
+                    ),
+                    if (progressPct != null) ...[
+                      const SizedBox(height: 6),
+                      SirkuitProgressBar(
+                        progress: progressPct / 100,
+                        height: 6,
                       ),
-                    ] else
+                    ] else if (!hasAccess) ...[
+                      const SizedBox(height: 6),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
-                          horizontal: SirkuitSpacing.s8,
-                          vertical: SirkuitSpacing.s4,
+                          horizontal: 8,
+                          vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: hasAccess
-                              ? tokens.bgBrandSubtle
-                              : tokens.bgPromoSubtle,
-                          borderRadius: BorderRadius.circular(
-                            SirkuitSpacing.r8,
-                          ),
+                          color: tokens.bgPromoSubtle,
+                          borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
                         ),
                         child: Text(
                           accessMessage(course.access.state),
-                          style: SirkuitTypography.labelSm(
-                            hasAccess ? tokens.textBrand : tokens.textWarning,
-                          ),
+                          style: SirkuitTypography.labelSm(tokens.textWarning)
+                              .copyWith(
+                                fontSize: isTablet ? 12 : 11,
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),
             ],
           ),
+        ),
         ),
       ),
     );
