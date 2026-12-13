@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class LanguagePage extends StatefulWidget {
   const LanguagePage({super.key});
@@ -10,16 +13,7 @@ class LanguagePage extends StatefulWidget {
 }
 
 class _LanguagePageState extends State<LanguagePage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-
-  bool get _isDark => ThemeManager.isDark(context);
-  Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
-  Color get _cardBg => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
-
-  String _selectedLang = "ID"; // Options: ID, EN
+  String _selectedLang = 'ID';
 
   @override
   void initState() {
@@ -39,58 +33,52 @@ class _LanguagePageState extends State<LanguagePage> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: tokens.bgCanvas,
       appBar: AppBar(
-        backgroundColor: _cardBg,
+        backgroundColor: tokens.bgSurface,
         elevation: 0,
-        centerTitle: true,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: _isDark ? Colors.blue.shade300 : _primaryBlue),
+          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
           onPressed: () => context.pop(),
         ),
         title: Text(
-          "Pengaturan Bahasa",
-          style: TextStyle(
-            color: _textDark,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
+          'Pengaturan Bahasa',
+          style: SirkuitTypography.titleMd(tokens.textPrimary),
         ),
       ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(SirkuitSpacing.s16),
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: _cardBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _borderColor),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                _buildLangOption(
-                  title: "Bahasa Indonesia",
-                  subtitle: "Bahasa utama antarmuka aplikasi",
-                  icon: Icons.flag_rounded,
-                  value: "ID",
-                ),
-                Divider(height: 1, color: _borderColor),
-                _buildLangOption(
-                  title: "English",
-                  subtitle: "Application interface language",
-                  icon: Icons.language_rounded,
-                  value: "EN",
-                ),
-              ],
+          SirkuitAdaptiveBody(
+            maxWidth: 640,
+            padding: EdgeInsets.zero,
+            child: Container(
+              decoration: BoxDecoration(
+                color: tokens.bgSurface,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                border: Border.all(color: tokens.borderDefault),
+              ),
+              child: Column(
+                children: [
+                  _buildLangOption(
+                    tokens,
+                    title: 'Bahasa Indonesia',
+                    subtitle: 'Bahasa utama antarmuka aplikasi',
+                    value: 'ID',
+                  ),
+                  Divider(height: 1, color: tokens.borderDefault),
+                  _buildLangOption(
+                    tokens,
+                    title: 'English',
+                    subtitle: 'Application interface language',
+                    value: 'EN',
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -98,73 +86,53 @@ class _LanguagePageState extends State<LanguagePage> {
     );
   }
 
-  Widget _buildLangOption({
+  Widget _buildLangOption(
+    SirkuitColors tokens, {
     required String title,
     required String subtitle,
-    required IconData icon,
     required String value,
   }) {
     final bool isSelected = _selectedLang == value;
 
     return InkWell(
       onTap: () {
-        setState(() {
-          _selectedLang = value;
-        });
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text("Bahasa diubah ke: $title")));
+        setState(() => _selectedLang = value);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Bahasa diubah ke: $title')),
+        );
       },
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(SirkuitSpacing.s16),
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? (_isDark ? Colors.blue.withValues(alpha: 0.2) : _primaryBlue.withValues(alpha: 0.1))
-                    : (_isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade50),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                color: isSelected
-                    ? (_isDark ? Colors.blue.shade300 : _primaryBlue)
-                    : _textGray,
-                size: 20,
-              ),
+            SirkuitIconTile(
+              icon: SirkuitIconName.globe,
+              hue: isSelected ? SirkuitIconHue.blue : SirkuitIconHue.sky,
+              size: SirkuitIconTileSize.s40,
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: SirkuitSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: isSelected
-                          ? (_isDark ? Colors.blue.shade300 : _primaryBlue)
-                          : _textDark,
-                    ),
+                    style: SirkuitTypography.labelLg(tokens.textPrimary),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 12, color: _textGray),
+                    style: SirkuitTypography.bodySm(tokens.textSecondary),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 16),
-            if (isSelected)
-              Icon(
-                Icons.check_circle_rounded,
-                color: _isDark ? Colors.blue.shade300 : _primaryBlue,
-                size: 24,
-              ),
+            Icon(
+              isSelected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_off_rounded,
+              color: isSelected ? tokens.actionPrimary : tokens.borderStrong,
+            ),
           ],
         ),
       ),

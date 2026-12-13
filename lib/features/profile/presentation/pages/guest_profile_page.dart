@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class GuestProfilePage extends StatelessWidget {
   const GuestProfilePage({super.key});
-
-  final Color _vbatBlue = const Color(0xFF1B4F9B);
-  final Color _bgLight = const Color(0xFFF5F7FA);
-  final Color _textDark = const Color(0xFF0D2B5E);
-  final Color _textGray = const Color(0xFF434751);
-  final Color _greenSuccess = const Color(0xFF22C55E);
 
   @override
   Widget build(BuildContext context) {
@@ -22,220 +19,152 @@ class GuestProfilePage extends StatelessWidget {
       });
     }
 
-    final bool isDark = ThemeManager.isDark(context);
-    final Color cardColor = isDark ? ThemeManager.darkCard : Colors.white;
-    final Color textColor = isDark ? Colors.white : _textDark;
-    final Color textGrayColor = isDark ? ThemeManager.darkTextSecondary : _textGray;
+    final tokens = ThemeManager.tokens(context);
 
     return Scaffold(
-      backgroundColor: isDark ? ThemeManager.darkBg : _bgLight,
+      backgroundColor: tokens.bgCanvas,
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
-        // Padding bottom agar tidak tertutup BottomNavigationBar dari MainScaffold
         padding: const EdgeInsets.only(bottom: 100),
         child: Column(
           children: [
-            // --- 1. Bagian Atas (Header & Call to Action) ---
             Container(
               width: double.infinity,
-              decoration: BoxDecoration(
-                color: _vbatBlue,
-                // Memberikan lengkungan sedikit di bawah agar estetik
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(24),
-                ),
-              ),
+              color: tokens.bgBrand,
               padding: EdgeInsets.only(
-                top: MediaQuery.of(context).padding.top + 24,
-                bottom: 32,
-                left: 24,
-                right: 24,
+                top: MediaQuery.of(context).padding.top + SirkuitSpacing.s24,
+                bottom: SirkuitSpacing.s24,
+                left: SirkuitSpacing.s24,
+                right: SirkuitSpacing.s24,
               ),
-              child: Column(
-                children: [
-                  // Logo / Judul
-                  Image.asset(
-                    'assets/images/vbat_logo_shadow.png',
-                    height: 50,
-                    errorBuilder: (context, error, stackTrace) => const Text(
-                      "VBat Ponsel",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    "Masuk untuk pengalaman lebih baik",
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Avatar Tamu
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.person_rounded,
-                      size: 48,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    "Tamu",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    "Belum masuk ke akun",
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 13,
-                    ),
-                  ),
-
-                  const SizedBox(height: 32),
-
-                  // --- 2. Tombol Aksi (Auth) ---
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: () => context.push('/login'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: _vbatBlue,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        "Masuk",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton(
-                      onPressed: () => context.push('/register'),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.white, width: 1.5),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        "Daftar Gratis",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // --- 3. Kartu Benefit ---
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(16),
-                  border: isDark ? Border.all(color: ThemeManager.darkBorder) : null,
-                  boxShadow: [
-                    if (!isDark)
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                  ],
-                ),
+              child: SirkuitAdaptiveBody(
+                maxWidth: 680,
+                padding: EdgeInsets.zero,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      "Kenapa harus daftar?",
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
+                    Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        color: tokens.bgSurface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.person_outline_rounded,
+                        size: 34,
+                        color: tokens.textBrand,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    _buildBenefitItem("Akses video gratis tanpa batas", textGrayColor),
-                    _buildBenefitItem("Bergabung komunitas teknisi", textGrayColor),
-                    _buildBenefitItem("Sertifikat digital resmi", textGrayColor),
-                    _buildBenefitItem("Harga member spesial sparepart", textGrayColor),
+                    const SizedBox(height: SirkuitSpacing.s16),
+                    Text(
+                      'Belum masuk ke akun',
+                      textAlign: TextAlign.center,
+                      style: SirkuitTypography.titleLg(tokens.textOnBrand),
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s4),
+                    Text(
+                      'Masuk untuk menyimpan progres, sertifikat & KTA',
+                      textAlign: TextAlign.center,
+                      style: SirkuitTypography.bodyMd(
+                        tokens.textOnBrand.withValues(alpha: 0.85),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-
-            // --- 4. Tombol Jelajah (Guest Browse) ---
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+            SirkuitAdaptiveBody(
+              maxWidth: 680,
+              padding: const EdgeInsets.all(SirkuitSpacing.s16),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    "Atau jelajahi tanpa login:",
-                    style: TextStyle(fontSize: 14, color: textGrayColor),
-                  ),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
+                  Row(
                     children: [
-                      _buildBrowseChip(
-                        "Lihat Produk",
-                        Icons.shopping_bag_outlined,
-                        () {
-                          SessionManager.currentTabIndex.value = 1;
-                        },
-                        isDark,
+                      Expanded(
+                        child: SirkuitButton(
+                          label: 'Masuk',
+                          onPressed: () => context.push('/login'),
+                        ),
                       ),
-                      _buildBrowseChip(
-                        "Cari Brand",
-                        Icons.branding_watermark_outlined,
-                        () {
-                          SessionManager.currentTabIndex.value = 3;
-                        },
-                        isDark,
+                      const SizedBox(width: SirkuitSpacing.s12),
+                      Expanded(
+                        child: SirkuitButton(
+                          label: 'Daftar gratis',
+                          variant: SirkuitButtonVariant.secondary,
+                          onPressed: () => context.push('/register'),
+                        ),
                       ),
-                      _buildBrowseChip(
-                        "Lihat Kursus",
-                        Icons.school_outlined,
-                        () {
-                          SessionManager.currentTabIndex.value = 3;
-                        },
-                        isDark,
+                    ],
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s16),
+                  Container(
+                    padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                      border: Border.all(color: tokens.borderDefault),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Keuntungan member',
+                          style: SirkuitTypography.titleSm(tokens.textPrimary),
+                        ),
+                        const SizedBox(height: SirkuitSpacing.s12),
+                        _benefitRow(
+                          tokens,
+                          SirkuitIconName.course,
+                          'Preview video materi gratis',
+                        ),
+                        _benefitRow(
+                          tokens,
+                          SirkuitIconName.certificate,
+                          'Sertifikat digital resmi & KTA',
+                        ),
+                        _benefitRow(
+                          tokens,
+                          SirkuitIconName.users,
+                          'Bergabung komunitas teknisi',
+                        ),
+                        _benefitRow(
+                          tokens,
+                          SirkuitIconName.bestdeal,
+                          'Harga spesial dari mitra sponsor',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s20),
+                  Text(
+                    'Jelajahi dulu',
+                    style: SirkuitTypography.labelLg(tokens.textSecondary),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _exploreTile(
+                        tokens,
+                        icon: SirkuitIconName.course,
+                        hue: SirkuitIconHue.blue,
+                        label: 'Lihat kursus',
+                        onTap: () => SessionManager.currentTabIndex.value = 2,
+                      ),
+                      _exploreTile(
+                        tokens,
+                        icon: SirkuitIconName.shop,
+                        hue: SirkuitIconHue.orange,
+                        label: 'Lihat produk',
+                        onTap: () => SessionManager.currentTabIndex.value = 1,
+                      ),
+                      _exploreTile(
+                        tokens,
+                        icon: SirkuitIconName.seal,
+                        hue: SirkuitIconHue.sky,
+                        label: 'Cari brand',
+                        onTap: () => context.push('/brand'),
                       ),
                     ],
                   ),
@@ -248,36 +177,47 @@ class GuestProfilePage extends StatelessWidget {
     );
   }
 
-  // --- Helper Widgets ---
-
-  Widget _buildBenefitItem(String text, Color textColor) {
+  Widget _benefitRow(SirkuitColors tokens, SirkuitIconName icon, String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: SirkuitSpacing.s12),
       child: Row(
         children: [
-          Icon(Icons.check_circle_rounded, color: _greenSuccess, size: 20),
-          const SizedBox(width: 12),
+          SirkuitIcon(icon, size: 22),
+          const SizedBox(width: SirkuitSpacing.s12),
           Expanded(
-            child: Text(text, style: TextStyle(fontSize: 14, color: textColor)),
+            child: Text(
+              text,
+              style: SirkuitTypography.bodyMd(tokens.textPrimary),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBrowseChip(String label, IconData icon, VoidCallback onTap, bool isDark) {
-    return OutlinedButton.icon(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: isDark ? const Color(0xFF60A5FA) : _vbatBlue,
-        side: BorderSide(color: (isDark ? const Color(0xFF60A5FA) : _vbatBlue).withValues(alpha: 0.5)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      ),
-      icon: Icon(icon, size: 18),
-      label: Text(
-        label,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+  Widget _exploreTile(
+    SirkuitColors tokens, {
+    required SirkuitIconName icon,
+    required SirkuitIconHue hue,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      child: Padding(
+        padding: const EdgeInsets.all(SirkuitSpacing.s8),
+        child: Column(
+          children: [
+            SirkuitIconTile(
+              icon: icon,
+              hue: hue,
+              size: SirkuitIconTileSize.s48,
+            ),
+            const SizedBox(height: SirkuitSpacing.s8),
+            Text(label, style: SirkuitTypography.labelMd(tokens.textSecondary)),
+          ],
+        ),
       ),
     );
   }

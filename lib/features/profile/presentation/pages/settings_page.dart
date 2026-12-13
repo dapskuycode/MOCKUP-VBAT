@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -9,20 +13,11 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-  final Color _bgLight = const Color(0xFFF5F7FA);
-  final Color _textDark = const Color(0xFF001944);
-  final Color _textGray = const Color(0xFF737782);
-  final Color _borderColor = const Color(0xFFE2E8F0);
-
-  // States
-  String _selectedTheme = "Terang";
-  String _selectedLanguage = "Indonesia";
-
+  String _selectedTheme = 'Terang';
+  bool _notifPengingat = true;
   bool _notifTransaksi = true;
   bool _notifForum = true;
   bool _notifPromo = false;
-  bool _notifPengingat = true;
 
   @override
   void initState() {
@@ -42,13 +37,13 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       switch (ThemeManager.themeMode) {
         case ThemeMode.dark:
-          _selectedTheme = "Gelap";
+          _selectedTheme = 'Gelap';
           break;
         case ThemeMode.system:
-          _selectedTheme = "Otomatis";
+          _selectedTheme = 'Sistem';
           break;
         case ThemeMode.light:
-          _selectedTheme = "Terang";
+          _selectedTheme = 'Terang';
           break;
       }
     });
@@ -56,19 +51,16 @@ class _SettingsPageState extends State<SettingsPage> {
 
   void _onThemeSelected(String title) {
     setState(() => _selectedTheme = title);
-    ThemeMode mode;
-    if (title == "Gelap") {
-      mode = ThemeMode.dark;
-    } else if (title == "Otomatis") {
-      mode = ThemeMode.system;
-    } else {
-      mode = ThemeMode.light;
-    }
+    final ThemeMode mode = switch (title) {
+      'Gelap' => ThemeMode.dark,
+      'Sistem' => ThemeMode.system,
+      _ => ThemeMode.light,
+    };
     ThemeManager.setTheme(mode);
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text("Tema tampilan diubah ke: $title"),
+        content: Text('Tema tampilan diubah ke: $title'),
         duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
       ),
@@ -77,234 +69,199 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = ThemeManager.isDark(context);
-    final Color bgColor = isDark ? ThemeManager.darkBg : _bgLight;
-    final Color cardColor = isDark ? ThemeManager.darkCard : Colors.white;
-    final Color textColor = isDark ? ThemeManager.darkText : _textDark;
-    final Color subtextColor = isDark ? ThemeManager.darkTextSecondary : _textGray;
-    final Color borderColor = isDark ? ThemeManager.darkBorder : _borderColor;
+    final tokens = ThemeManager.tokens(context);
 
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: tokens.bgCanvas,
       appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF151B26) : _primaryBlue,
+        backgroundColor: tokens.bgSurface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          "Pengaturan",
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+        title: Text(
+          'Pengaturan',
+          style: SirkuitTypography.titleMd(tokens.textPrimary),
         ),
-        centerTitle: true,
       ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        padding: const EdgeInsets.all(SirkuitSpacing.s16),
         children: [
-          // --- 1. Tema Tampilan ---
-          Text(
-            "Tema Tampilan",
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: textColor,
+          SirkuitAdaptiveBody(
+            maxWidth: 720,
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'TEMA TAMPILAN',
+                  style: SirkuitTypography.labelSm(tokens.textSecondary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s8),
+                Row(
+                  children: [
+                    _buildThemeOption(
+                      tokens,
+                      'Terang',
+                      Icons.light_mode_rounded,
+                    ),
+                    const SizedBox(width: SirkuitSpacing.s12),
+                    _buildThemeOption(
+                      tokens,
+                      'Gelap',
+                      Icons.dark_mode_rounded,
+                    ),
+                    const SizedBox(width: SirkuitSpacing.s12),
+                    _buildThemeOption(
+                      tokens,
+                      'Sistem',
+                      Icons.brightness_auto_rounded,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: SirkuitSpacing.s24),
+                Text(
+                  'NOTIFIKASI',
+                  style: SirkuitTypography.labelSm(tokens.textSecondary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s8),
+                _buildCard(
+                  tokens,
+                  children: [
+                    _buildSwitchRow(
+                      tokens,
+                      title: 'Pengingat belajar harian',
+                      subtitle: 'Jaga streak kamu',
+                      value: _notifPengingat,
+                      onChanged: (v) => setState(() => _notifPengingat = v),
+                    ),
+                    _divider(tokens),
+                    _buildSwitchRow(
+                      tokens,
+                      title: 'Transaksi',
+                      subtitle: 'Status pembayaran & akses',
+                      value: _notifTransaksi,
+                      onChanged: (v) => setState(() => _notifTransaksi = v),
+                    ),
+                    _divider(tokens),
+                    _buildSwitchRow(
+                      tokens,
+                      title: 'Informasi baru',
+                      subtitle: 'Lowongan, magang, kelas offline',
+                      value: _notifForum,
+                      onChanged: (v) => setState(() => _notifForum = v),
+                    ),
+                    _divider(tokens),
+                    _buildSwitchRow(
+                      tokens,
+                      title: 'Promo mitra',
+                      subtitle: 'Best Deal & event diskon',
+                      value: _notifPromo,
+                      onChanged: (v) => setState(() => _notifPromo = v),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: SirkuitSpacing.s24),
+                Text(
+                  'BAHASA & VIDEO',
+                  style: SirkuitTypography.labelSm(tokens.textSecondary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s8),
+                _buildCard(
+                  tokens,
+                  children: [
+                    _buildLinkRow(
+                      tokens,
+                      icon: SirkuitIconName.globe,
+                      title: 'Bahasa',
+                      trailingText: 'Indonesia',
+                      onTap: () => context.push('/language'),
+                    ),
+                    _divider(tokens),
+                    _buildLinkRow(
+                      tokens,
+                      icon: SirkuitIconName.course,
+                      title: 'Putar video preview otomatis',
+                      trailingText: 'Wi-Fi saja',
+                      onTap: () {},
+                    ),
+                  ],
+                ),
+                const SizedBox(height: SirkuitSpacing.s24),
+                Text(
+                  'INFORMASI',
+                  style: SirkuitTypography.labelSm(tokens.textSecondary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s8),
+                _buildCard(
+                  tokens,
+                  children: [
+                    _buildLinkRow(
+                      tokens,
+                      icon: SirkuitIconName.headset,
+                      title: 'Hubungi bantuan',
+                      onTap: () => context.push('/help-center'),
+                    ),
+                    _divider(tokens),
+                    _buildLinkRow(
+                      tokens,
+                      icon: SirkuitIconName.info,
+                      title: 'Tentang VBAT Ponsel',
+                      onTap: () => context.push('/about'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: SirkuitSpacing.s32),
+                Center(
+                  child: Text(
+                    'VBAT Ponsel v1.0.0',
+                    style: SirkuitTypography.bodySm(tokens.textTertiary),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _buildThemeOption("Terang", Icons.light_mode_rounded, isDark, cardColor, borderColor),
-              const SizedBox(width: 12),
-              _buildThemeOption("Gelap", Icons.dark_mode_outlined, isDark, cardColor, borderColor),
-              const SizedBox(width: 12),
-              _buildThemeOption("Otomatis", Icons.settings_brightness_rounded, isDark, cardColor, borderColor),
-            ],
-          ),
-          const SizedBox(height: 32),
-
-          // --- 2. Notifikasi ---
-          _buildSectionCard(
-            title: "Notifikasi",
-            isDark: isDark,
-            cardColor: cardColor,
-            borderColor: borderColor,
-            textColor: textColor,
-            children: [
-              _buildSwitchTile(
-                "Notifikasi Transaksi",
-                _notifTransaksi,
-                (val) => setState(() => _notifTransaksi = val),
-                textColor,
-              ),
-              _buildDivider(borderColor),
-              _buildSwitchTile(
-                "Notifikasi Forum",
-                _notifForum,
-                (val) => setState(() => _notifForum = val),
-                textColor,
-              ),
-              _buildDivider(borderColor),
-              _buildSwitchTile(
-                "Notifikasi Promo",
-                _notifPromo,
-                (val) => setState(() => _notifPromo = val),
-                textColor,
-              ),
-              _buildDivider(borderColor),
-              _buildSwitchTile(
-                "Pengingat Belajar Harian",
-                _notifPengingat,
-                (val) => setState(() => _notifPengingat = val),
-                textColor,
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // --- 3. Bahasa ---
-          _buildSectionCard(
-            title: "Bahasa",
-            isDark: isDark,
-            cardColor: cardColor,
-            borderColor: borderColor,
-            textColor: textColor,
-            children: [
-              _buildLanguageTile("Indonesia", textColor, isDark),
-              _buildDivider(borderColor),
-              _buildLanguageTile("English", textColor, isDark),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // --- 4. Informasi ---
-          _buildSectionCard(
-            title: "Informasi",
-            isDark: isDark,
-            cardColor: cardColor,
-            borderColor: borderColor,
-            textColor: textColor,
-            children: [
-              _buildLinkTile("Kebijakan Privasi", Icons.chevron_right_rounded, textColor, subtextColor),
-              _buildDivider(borderColor),
-              _buildLinkTile("Syarat & Ketentuan", Icons.chevron_right_rounded, textColor, subtextColor),
-              _buildDivider(borderColor),
-              _buildLinkTile(
-                "Tentang VBat Ponsel",
-                Icons.chevron_right_rounded,
-                textColor,
-                subtextColor,
-              ),
-              _buildDivider(borderColor),
-              _buildLinkTile(
-                "Hubungi Bantuan",
-                Icons.open_in_new_rounded,
-                textColor,
-                subtextColor,
-                isPrimary: true,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 40),
-
-          // --- 5. Footer Version ---
-          Center(
-            child: Text(
-              "VBat Ponsel v1.0.0",
-              style: TextStyle(
-                color: subtextColor,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1,
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
         ],
       ),
     );
   }
 
-  // --- Helper Widgets ---
-
-  // Pilihan Tema
   Widget _buildThemeOption(
+    SirkuitColors tokens,
     String title,
     IconData icon,
-    bool isDark,
-    Color cardColor,
-    Color borderColor,
   ) {
-    bool isSelected = _selectedTheme == title;
-    final Color activeColor = isDark ? const Color(0xFF60A5FA) : _primaryBlue;
-
+    final bool selected = _selectedTheme == title;
     return Expanded(
-      child: GestureDetector(
+      child: InkWell(
         onTap: () => _onThemeSelected(title),
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 16),
+          padding: const EdgeInsets.symmetric(vertical: SirkuitSpacing.s16),
           decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(16),
+            color: selected ? tokens.bgBrandSubtle : tokens.bgSurface,
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
             border: Border.all(
-              color: isSelected ? activeColor : borderColor,
-              width: isSelected ? 2 : 1,
+              color: selected ? tokens.actionPrimary : tokens.borderDefault,
+              width: selected ? 1.5 : 1,
             ),
-            boxShadow: [
-              if (!isSelected && !isDark)
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: 4,
-                ),
-            ],
           ),
-          child: Stack(
-            clipBehavior: Clip.none,
+          child: Column(
             children: [
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      icon,
-                      color: isSelected ? activeColor : (isDark ? Colors.grey.shade400 : _textGray),
-                      size: 28,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: isSelected ? activeColor : (isDark ? Colors.white : _textGray),
-                      ),
-                    ),
-                  ],
+              Icon(
+                icon,
+                size: 24,
+                color: selected ? tokens.textBrand : tokens.textSecondary,
+              ),
+              const SizedBox(height: SirkuitSpacing.s8),
+              Text(
+                title,
+                style: SirkuitTypography.labelMd(
+                  selected ? tokens.textBrand : tokens.textPrimary,
                 ),
               ),
-              if (isSelected)
-                Positioned(
-                  top: -8,
-                  right: 8,
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      color: activeColor,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check_rounded,
-                      color: Colors.white,
-                      size: 14,
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
@@ -312,71 +269,53 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  // Wrapper untuk Kartu Pengaturan
-  Widget _buildSectionCard({
-    required String title,
-    required List<Widget> children,
-    required bool isDark,
-    required Color cardColor,
-    required Color borderColor,
-    required Color textColor,
-  }) {
+  Widget _buildCard(SirkuitColors tokens, {required List<Widget> children}) {
     return Container(
       decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor),
-        boxShadow: [
-          if (!isDark)
-            BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 4),
-        ],
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: Border.all(color: tokens.borderDefault),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? const Color(0xFF243042)
-                  : const Color(0xFFF1F3FF).withValues(alpha: 0.5),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(16),
-              ),
-              border: Border(bottom: BorderSide(color: borderColor)),
-            ),
-            child: Text(
-              title,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: textColor,
-              ),
-            ),
-          ),
-          ...children,
-        ],
-      ),
+      child: Column(children: children),
     );
   }
 
-  // Item Notifikasi (Switch)
-  Widget _buildSwitchTile(
-    String title,
-    bool value,
-    Function(bool) onChanged,
-    Color textColor,
-  ) {
+  Widget _divider(SirkuitColors tokens) =>
+      Divider(height: 1, color: tokens.borderDefault);
+
+  Widget _buildSwitchRow(
+    SirkuitColors tokens, {
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: SirkuitSpacing.s16,
+        vertical: SirkuitSpacing.s12,
+      ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: TextStyle(fontSize: 15, color: textColor)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: SirkuitTypography.labelLg(tokens.textPrimary),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: SirkuitTypography.bodySm(tokens.textSecondary),
+                ),
+              ],
+            ),
+          ),
           Switch.adaptive(
             value: value,
-            activeThumbColor: _primaryBlue,
+            activeThumbColor: tokens.actionPrimary,
             onChanged: onChanged,
           ),
         ],
@@ -384,84 +323,45 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  // Item Bahasa (Radio Button Custom)
-  Widget _buildLanguageTile(String language, Color textColor, bool isDark) {
-    bool isSelected = _selectedLanguage == language;
-    final Color activeColor = isDark ? const Color(0xFF60A5FA) : _primaryBlue;
-
-    return InkWell(
-      onTap: () => setState(() => _selectedLanguage = language),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(language, style: TextStyle(fontSize: 15, color: textColor)),
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isSelected ? activeColor : (isDark ? Colors.grey.shade600 : _textGray),
-                  width: 2,
-                ),
-              ),
-              child: isSelected
-                  ? Center(
-                      child: Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: activeColor,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    )
-                  : null,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Item Link (Syarat, Privasi, dll)
-  Widget _buildLinkTile(
-    String title,
-    IconData trailingIcon,
-    Color textColor,
-    Color subtextColor, {
-    bool isPrimary = false,
+  Widget _buildLinkRow(
+    SirkuitColors tokens, {
+    required SirkuitIconName icon,
+    required String title,
+    String? trailingText,
+    required VoidCallback onTap,
   }) {
     return InkWell(
-      onTap: () {},
+      onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: SirkuitSpacing.s16,
+          vertical: SirkuitSpacing.s12,
+        ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 15,
-                color: isPrimary ? _primaryBlue : textColor,
-                fontWeight: isPrimary ? FontWeight.w600 : FontWeight.normal,
+            SirkuitIconTile(
+              icon: icon,
+              hue: SirkuitIconHue.blue,
+              size: SirkuitIconTileSize.s40,
+            ),
+            const SizedBox(width: SirkuitSpacing.s12),
+            Expanded(
+              child: Text(
+                title,
+                style: SirkuitTypography.labelLg(tokens.textPrimary),
               ),
             ),
-            Icon(
-              trailingIcon,
-              color: isPrimary ? _primaryBlue : subtextColor,
-              size: 20,
-            ),
+            if (trailingText != null) ...[
+              Text(
+                trailingText,
+                style: SirkuitTypography.bodySm(tokens.textSecondary),
+              ),
+              const SizedBox(width: SirkuitSpacing.s4),
+            ],
+            Icon(Icons.chevron_right, color: tokens.textTertiary),
           ],
         ),
       ),
     );
-  }
-
-  // Garis Pemisah (Divider)
-  Widget _buildDivider(Color borderColor) {
-    return Divider(height: 1, color: borderColor);
   }
 }

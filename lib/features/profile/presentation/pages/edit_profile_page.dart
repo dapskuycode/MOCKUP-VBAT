@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -11,19 +13,17 @@ class EditProfilePage extends StatefulWidget {
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
   bool get _isDark => ThemeManager.isDark(context);
-  Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
-  Color get _cardColor => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark =>
-      _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray =>
-      _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor =>
-      _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
-  final Color _orangeCTA = const Color(0xFFF78B00);
-  final Color _redWarning = const Color(0xFFEF4444);
-  final Color _greenSuccess = const Color(0xFF10B981);
+  SirkuitColors get _tokens => ThemeManager.tokens(context);
+  Color get _primaryBlue => _tokens.actionPrimary;
+  Color get _bgLight => _tokens.bgCanvas;
+  Color get _cardColor => _tokens.bgSurface;
+  Color get _textDark => _tokens.textPrimary;
+  Color get _textGray => _tokens.textSecondary;
+  Color get _borderColor => _tokens.borderDefault;
+  Color get _orangeCTA => _tokens.badgePromo;
+  Color get _redWarning => _tokens.statusDanger;
+  Color get _greenSuccess => _tokens.statusSuccess;
 
   // Form Controllers
   late final TextEditingController _nameController;
@@ -155,9 +155,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: SirkuitAdaptiveBody(
+          maxWidth: 640,
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             // --- Warning Banner KTA & Sertifikat ---
             Container(
               margin: const EdgeInsets.only(bottom: 24),
@@ -544,7 +547,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
               ),
             ),
             const SizedBox(height: 40),
-          ],
+            ],
+          ),
         ),
       ),
     );

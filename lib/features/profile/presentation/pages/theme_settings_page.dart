@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
 class ThemeSettingsPage extends StatefulWidget {
   const ThemeSettingsPage({super.key});
@@ -10,12 +12,7 @@ class ThemeSettingsPage extends StatefulWidget {
 }
 
 class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-  final Color _bgLight = const Color(0xFFF5F7FA);
-  final Color _textDark = const Color(0xFF001944);
-  final Color _textGray = const Color(0xFF737782);
-
-  String _selectedTheme = "Terang"; // Options: Terang, Gelap, Sistem
+  String _selectedTheme = 'Terang';
 
   @override
   void initState() {
@@ -35,13 +32,13 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
     setState(() {
       switch (ThemeManager.themeMode) {
         case ThemeMode.dark:
-          _selectedTheme = "Gelap";
+          _selectedTheme = 'Gelap';
           break;
         case ThemeMode.system:
-          _selectedTheme = "Sistem";
+          _selectedTheme = 'Sistem';
           break;
         case ThemeMode.light:
-          _selectedTheme = "Terang";
+          _selectedTheme = 'Terang';
           break;
       }
     });
@@ -49,81 +46,62 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = ThemeManager.isDark(context);
-    final Color bgColor = isDark ? ThemeManager.darkBg : _bgLight;
-    final Color cardColor = isDark ? ThemeManager.darkCard : Colors.white;
-    final Color textColor = isDark ? ThemeManager.darkText : _textDark;
-    final Color textSubtitleColor =
-        isDark ? ThemeManager.darkTextSecondary : _textGray;
-    final Color borderColor =
-        isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
-    final Color dividerColor =
-        isDark ? ThemeManager.darkBorder : Colors.grey.shade100;
+    final tokens = ThemeManager.tokens(context);
 
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: tokens.bgCanvas,
       appBar: AppBar(
-        backgroundColor: cardColor,
+        backgroundColor: tokens.bgSurface,
         elevation: 0,
-        centerTitle: true,
         leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_rounded,
-            color: isDark ? Colors.white : _primaryBlue,
-          ),
+          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
           onPressed: () => context.pop(),
         ),
         title: Text(
-          "Pengaturan Tema",
-          style: TextStyle(
-            color: textColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
+          'Pengaturan Tema',
+          style: SirkuitTypography.titleMd(tokens.textPrimary),
         ),
       ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(SirkuitSpacing.s16),
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: borderColor),
-            ),
-            child: Column(
-              children: [
-                _buildThemeOption(
-                  title: "Tema Terang",
-                  subtitle: "Tampilan cerah standar aplikasi",
-                  icon: Icons.light_mode_rounded,
-                  value: "Terang",
-                  textColor: textColor,
-                  subtitleColor: textSubtitleColor,
-                  isDark: isDark,
-                ),
-                Divider(height: 1, color: dividerColor),
-                _buildThemeOption(
-                  title: "Tema Gelap",
-                  subtitle: "Tampilan gelap (nyaman di mata pada malam hari)",
-                  icon: Icons.dark_mode_rounded,
-                  value: "Gelap",
-                  textColor: textColor,
-                  subtitleColor: textSubtitleColor,
-                  isDark: isDark,
-                ),
-                Divider(height: 1, color: dividerColor),
-                _buildThemeOption(
-                  title: "Sesuai Sistem",
-                  subtitle: "Secara otomatis menyesuaikan tema perangkat",
-                  icon: Icons.settings_system_daydream_rounded,
-                  value: "Sistem",
-                  textColor: textColor,
-                  subtitleColor: textSubtitleColor,
-                  isDark: isDark,
-                ),
-              ],
+          SirkuitAdaptiveBody(
+            maxWidth: 640,
+            padding: EdgeInsets.zero,
+            child: Container(
+              decoration: BoxDecoration(
+                color: tokens.bgSurface,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                border: Border.all(color: tokens.borderDefault),
+              ),
+              child: Column(
+                children: [
+                  _buildThemeOption(
+                    tokens,
+                    title: 'Tema Terang',
+                    subtitle: 'Tampilan cerah standar aplikasi',
+                    icon: Icons.light_mode_rounded,
+                    value: 'Terang',
+                  ),
+                  Divider(height: 1, color: tokens.borderDefault),
+                  _buildThemeOption(
+                    tokens,
+                    title: 'Tema Gelap',
+                    subtitle: 'Tampilan gelap nyaman untuk malam hari',
+                    icon: Icons.dark_mode_rounded,
+                    value: 'Gelap',
+                  ),
+                  Divider(height: 1, color: tokens.borderDefault),
+                  _buildThemeOption(
+                    tokens,
+                    title: 'Sesuai Sistem',
+                    subtitle: 'Secara otomatis menyesuaikan tema perangkat',
+                    icon: Icons.brightness_auto_rounded,
+                    value: 'Sistem',
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -131,89 +109,69 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
     );
   }
 
-  Widget _buildThemeOption({
+  Widget _buildThemeOption(
+    SirkuitColors tokens, {
     required String title,
     required String subtitle,
     required IconData icon,
     required String value,
-    required Color textColor,
-    required Color subtitleColor,
-    required bool isDark,
   }) {
     final bool isSelected = _selectedTheme == value;
 
     return InkWell(
       onTap: () {
-        ThemeMode newMode;
-        if (value == "Gelap") {
-          newMode = ThemeMode.dark;
-        } else if (value == "Sistem") {
-          newMode = ThemeMode.system;
-        } else {
-          newMode = ThemeMode.light;
-        }
-        ThemeManager.setTheme(newMode);
+        setState(() => _selectedTheme = value);
+        final mode = switch (value) {
+          'Gelap' => ThemeMode.dark,
+          'Sistem' => ThemeMode.system,
+          _ => ThemeMode.light,
+        };
+        ThemeManager.setTheme(mode);
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Tema berhasil diubah ke: $value"),
-            duration: const Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-          ),
+          SnackBar(content: Text('Tema diubah ke: $title')),
         );
       },
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(SirkuitSpacing.s16),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: isSelected
-                    ? _primaryBlue.withValues(alpha: 0.15)
-                    : (isDark
-                        ? const Color(0xFF243042)
-                        : Colors.grey.shade100),
-                shape: BoxShape.circle,
+                color: isSelected ? tokens.bgBrandSubtle : tokens.bgCanvas,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
               ),
               child: Icon(
                 icon,
-                color: isSelected
-                    ? (isDark ? const Color(0xFF60A5FA) : _primaryBlue)
-                    : (isDark ? Colors.grey.shade400 : Colors.grey.shade500),
+                color: isSelected ? tokens.textBrand : tokens.textSecondary,
                 size: 20,
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: SirkuitSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: isSelected
-                          ? (isDark ? const Color(0xFF60A5FA) : _primaryBlue)
-                          : textColor,
-                    ),
+                    style: SirkuitTypography.labelLg(tokens.textPrimary),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 12, color: subtitleColor),
+                    style: SirkuitTypography.bodySm(tokens.textSecondary),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 16),
-            if (isSelected)
-              Icon(
-                Icons.check_circle_rounded,
-                color: isDark ? const Color(0xFF60A5FA) : _primaryBlue,
-                size: 24,
-              ),
+            Icon(
+              isSelected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              color: isSelected ? tokens.actionPrimary : tokens.borderStrong,
+            ),
           ],
         ),
       ),

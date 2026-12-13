@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class TransactionHistoryPage extends StatefulWidget {
   const TransactionHistoryPage({super.key});
@@ -10,15 +13,6 @@ class TransactionHistoryPage extends StatefulWidget {
 }
 
 class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
-  final Color _primaryBlue = const Color(0xFF1B4F9B);
-
-  bool get _isDark => ThemeManager.isDark(context);
-  Color get _bgLight => _isDark ? ThemeManager.darkBg : const Color(0xFFF5F7FA);
-  Color get _cardBg => _isDark ? ThemeManager.darkCard : Colors.white;
-  Color get _textDark => _isDark ? ThemeManager.darkText : const Color(0xFF001944);
-  Color get _textGray => _isDark ? ThemeManager.darkTextSecondary : const Color(0xFF737782);
-  Color get _borderColor => _isDark ? ThemeManager.darkBorder : Colors.grey.shade200;
-
   @override
   void initState() {
     super.initState();
@@ -37,60 +31,65 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: tokens.bgCanvas,
       appBar: AppBar(
-        backgroundColor: _cardBg,
+        backgroundColor: tokens.bgSurface,
         elevation: 0,
-        centerTitle: true,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: _isDark ? Colors.blue.shade300 : _primaryBlue),
+          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
           onPressed: () => context.pop(),
         ),
         title: Text(
-          "Riwayat Transaksi",
-          style: TextStyle(
-            color: _textDark,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
+          'Riwayat Transaksi',
+          style: SirkuitTypography.titleMd(tokens.textPrimary),
         ),
       ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(SirkuitSpacing.s16),
         children: [
-          _buildTransactionCard(
-            context,
-            id: "TRX-001234",
-            title: "Langganan Kelas Online Teknisi iPhone",
-            date: "14 Feb 2024, 10:30 WIB",
-            amount: "Rp 2.000.000",
-            status: "Berhasil",
-            statusColor: const Color(0xFF10B981),
-            icon: Icons.school_rounded,
-          ),
-          const SizedBox(height: 12),
-          _buildTransactionCard(
-            context,
-            id: "TRX-001180",
-            title: "Pembelian: Blower Quick 850A",
-            date: "02 Feb 2024, 14:15 WIB",
-            amount: "Rp 650.000",
-            status: "Dibatalkan",
-            statusColor: const Color(0xFFEF4444),
-            icon: Icons.shopping_bag_rounded,
-          ),
-          const SizedBox(height: 12),
-          _buildTransactionCard(
-            context,
-            id: "TRX-001095",
-            title: "Langganan Kelas Online Teknisi Android",
-            date: "10 Jan 2024, 09:00 WIB",
-            amount: "Rp 800.000",
-            status: "Berhasil",
-            statusColor: const Color(0xFF10B981),
-            icon: Icons.school_rounded,
+          SirkuitAdaptiveBody(
+            maxWidth: 720,
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                _buildTransactionCard(
+                  tokens,
+                  id: 'TRX-001234',
+                  title: 'Langganan Kelas Online Teknisi iPhone',
+                  date: '14 Feb 2024, 10:30 WIB',
+                  amount: 'Rp2.000.000',
+                  status: SirkuitStatusKind.success,
+                  statusLabel: 'Berhasil',
+                  icon: SirkuitIconName.course,
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                _buildTransactionCard(
+                  tokens,
+                  id: 'TRX-001180',
+                  title: 'Pembelian: Blower Quick 850A',
+                  date: '02 Feb 2024, 14:15 WIB',
+                  amount: 'Rp650.000',
+                  status: SirkuitStatusKind.failed,
+                  statusLabel: 'Dibatalkan',
+                  icon: SirkuitIconName.shop,
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                _buildTransactionCard(
+                  tokens,
+                  id: 'TRX-001095',
+                  title: 'Langganan Kelas Online Teknisi Android',
+                  date: '10 Jan 2024, 09:00 WIB',
+                  amount: 'Rp800.000',
+                  status: SirkuitStatusKind.success,
+                  statusLabel: 'Berhasil',
+                  icon: SirkuitIconName.course,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -98,124 +97,72 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
   }
 
   Widget _buildTransactionCard(
-    BuildContext context, {
+    SirkuitColors tokens, {
     required String id,
     required String title,
     required String date,
     required String amount,
-    required String status,
-    required Color statusColor,
-    required IconData icon,
+    required SirkuitStatusKind status,
+    required String statusLabel,
+    required SirkuitIconName icon,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(SirkuitSpacing.s16),
       decoration: BoxDecoration(
-        color: _cardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: Border.all(color: tokens.borderDefault),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: ID and Status
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                id,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: _textGray,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: _isDark ? 0.2 : 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  status,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: statusColor,
-                  ),
-                ),
-              ),
+              Text(id, style: SirkuitTypography.labelMd(tokens.textSecondary)),
+              SirkuitStatusPill(status: status, customLabel: statusLabel),
             ],
           ),
-          const SizedBox(height: 16),
-
-          // Main Info
+          const SizedBox(height: SirkuitSpacing.s12),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: _isDark
-                      ? Colors.blue.withValues(alpha: 0.2)
-                      : _primaryBlue.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  color: _isDark ? Colors.blue.shade300 : _primaryBlue,
-                  size: 20,
-                ),
+              SirkuitIconTile(
+                icon: icon,
+                hue: SirkuitIconHue.blue,
+                size: SirkuitIconTileSize.s40,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: SirkuitSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: _textDark,
-                      ),
+                      style: SirkuitTypography.titleSm(tokens.textPrimary),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: SirkuitSpacing.s4),
                     Text(
                       date,
-                      style: TextStyle(fontSize: 11, color: _textGray),
+                      style: SirkuitTypography.bodySm(tokens.textSecondary),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Divider(color: _borderColor),
-          const SizedBox(height: 12),
-
-          // Footer: Total Amount
+          const SizedBox(height: SirkuitSpacing.s12),
+          Divider(height: 1, color: tokens.borderDefault),
+          const SizedBox(height: SirkuitSpacing.s12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "Total Pembayaran",
-                style: TextStyle(fontSize: 12, color: _textGray),
+                'Total Pembayaran',
+                style: SirkuitTypography.bodySm(tokens.textSecondary),
               ),
               Text(
                 amount,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: _isDark ? Colors.blue.shade300 : _primaryBlue,
-                ),
+                style: SirkuitTypography.priceMd(tokens.textBrand),
               ),
             ],
           ),

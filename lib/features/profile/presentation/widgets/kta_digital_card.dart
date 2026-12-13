@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 
@@ -15,17 +16,30 @@ class KtaDigitalCard extends StatelessWidget {
     this.isDark,
   });
 
+  String _initialsFrom(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'VB';
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return (parts.first[0] + parts[1][0]).toUpperCase();
+  }
+
   void _showQrDialog(BuildContext context, String memberId, String memberName) {
-    final bool isDark = ThemeManager.isDark(context);
+    final tokens = ThemeManager.tokens(context);
     final verificationUrl = 'https://vbat.id/membership/verify/$memberId';
 
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        backgroundColor: isDark ? ThemeManager.darkCard : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
+        ),
+        backgroundColor: tokens.bgSurface,
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(SirkuitSpacing.s24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -37,12 +51,12 @@ class KtaDigitalCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1B4F9B).withValues(alpha: isDark ? 0.25 : 0.1),
+                          color: tokens.bgBrandSubtle,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           Icons.verified_rounded,
-                          color: isDark ? Colors.blue.shade300 : const Color(0xFF1B4F9B),
+                          color: tokens.textBrand,
                           size: 24,
                         ),
                       ),
@@ -51,18 +65,15 @@ class KtaDigitalCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            "Verifikasi KTA Publik",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: isDark ? Colors.white : const Color(0xFF001944),
+                            'Verifikasi KTA Publik',
+                            style: SirkuitTypography.titleSm(
+                              tokens.textPrimary,
                             ),
                           ),
                           Text(
-                            "Scan untuk validasi keaslian",
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark ? ThemeManager.darkTextSecondary : Colors.grey,
+                            'Scan untuk validasi keaslian',
+                            style: SirkuitTypography.bodySm(
+                              tokens.textSecondary,
                             ),
                           ),
                         ],
@@ -70,25 +81,18 @@ class KtaDigitalCard extends StatelessWidget {
                     ],
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.grey),
+                    icon: Icon(Icons.close_rounded, color: tokens.textTertiary),
                     onPressed: () => Navigator.of(ctx).pop(),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: SirkuitSpacing.s20),
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(SirkuitSpacing.s16),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200, width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                  border: Border.all(color: tokens.borderDefault, width: 1.5),
                 ),
                 child: QrImageView(
                   data: verificationUrl,
@@ -97,7 +101,7 @@ class KtaDigitalCard extends StatelessWidget {
                   backgroundColor: Colors.white,
                   eyeStyle: const QrEyeStyle(
                     eyeShape: QrEyeShape.square,
-                    color: Color(0xFF0A192F),
+                    color: Color(0xFF0A1F40),
                   ),
                   dataModuleStyle: const QrDataModuleStyle(
                     dataModuleShape: QrDataModuleShape.square,
@@ -105,49 +109,45 @@ class KtaDigitalCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: SirkuitSpacing.s16),
               Text(
                 memberId,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.5,
-                  color: Color(0xFF001944),
-                ),
+                style: SirkuitTypography.titleMd(
+                  tokens.textPrimary,
+                ).copyWith(letterSpacing: 1.5),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: SirkuitSpacing.s4),
               Text(
                 memberName,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade700,
-                ),
+                style: SirkuitTypography.labelLg(tokens.textSecondary),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: SirkuitSpacing.s8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
-                child: const Row(
+                decoration: BoxDecoration(
+                  color: tokens.statusSuccess.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
+                ),
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 14),
-                    SizedBox(width: 4),
+                    Icon(
+                      Icons.check_circle_rounded,
+                      color: tokens.textSuccess,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 4),
                     Text(
-                      "STATUS: AKTIF SEUMUR HIDUP",
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF10B981),
-                      ),
+                      'STATUS: AKTIF SEUMUR HIDUP',
+                      style: SirkuitTypography.labelSm(tokens.textSuccess),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: SirkuitSpacing.s20),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -155,20 +155,22 @@ class KtaDigitalCard extends StatelessWidget {
                     Clipboard.setData(ClipboardData(text: verificationUrl));
                     Navigator.of(ctx).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text("Link verifikasi publik berhasil disalin!"),
-                        backgroundColor: Color(0xFF1B4F9B),
+                      SnackBar(
+                        content: const Text(
+                          'Link verifikasi publik berhasil disalin!',
+                        ),
+                        backgroundColor: tokens.bgBrand,
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
                   },
                   icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: const Text("Salin Link Verifikasi"),
+                  label: const Text('Salin Link Verifikasi'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1B4F9B),
-                    side: const BorderSide(color: Color(0xFF1B4F9B)),
+                    foregroundColor: tokens.textBrand,
+                    side: BorderSide(color: tokens.actionPrimary),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
@@ -194,378 +196,308 @@ class KtaDigitalCard extends StatelessWidget {
             final bool isPermanent = SessionManager.hasPermanentMembership;
             final String memberId = SessionManager.membershipNumber;
             final String memberName = SessionManager.userName;
+            final String initials = _initialsFrom(memberName);
 
-            // --- Explicit If-Else untuk Styling Tema (Light vs Dark) ---
-            final Gradient cardGradient;
-            final Border? cardBorder;
-            final Color textColorPrimary;
-            final Color textColorSecondary;
-            final Color contactlessIconColor;
-            final Color watermarkColor;
-            final double watermarkOpacity;
-            final List<Shadow>? idShadow;
-            final BoxShadow cardShadow;
+            final Gradient cardGradient = isPermanent
+                ? const LinearGradient(
+                    colors: [
+                      Color(0xFF0A1F40),
+                      Color(0xFF10305E),
+                      Color(0xFF1B4F9B),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : (effectiveDark
+                    ? const LinearGradient(
+                        colors: [Color(0xFF1E2430), Color(0xFF171D28)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      )
+                    : const LinearGradient(
+                        colors: [Color(0xFFFFFFFF), Color(0xFFF1F5F9)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ));
 
-            if (isPermanent) {
-              // --- KTA AKTIF (VIP PERMANENT) ---
-              if (effectiveDark) {
-                // Dark Mode: Deep Midnight Navy Blue VIP
-                cardGradient = const LinearGradient(
-                  colors: [
-                    Color(0xFF0F172A), // Slate 900
-                    Color(0xFF1E3A8A), // Blue 900
-                    Color(0xFF1B4F9B), // VBAT Primary
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                );
-                cardBorder = Border.all(
-                  color: const Color(0xFF3B82F6).withValues(alpha: 0.3),
-                  width: 1.2,
-                );
-                textColorPrimary = Colors.white;
-                textColorSecondary = Colors.white.withValues(alpha: 0.7);
-                contactlessIconColor = Colors.white70;
-                watermarkColor = Colors.white;
-                watermarkOpacity = 0.08;
-                idShadow = const [
-                  Shadow(
-                    color: Colors.black45,
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
-                  ),
-                ];
-                cardShadow = BoxShadow(
-                  color: const Color(0xFF0A192F).withValues(alpha: 0.6),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                );
-              } else {
-                // Light Mode: Vibrant Official VBAT Blue VIP
-                cardGradient = const LinearGradient(
-                  colors: [
-                    Color(0xFF0F172A),
-                    Color(0xFF1E3A8A),
-                    Color(0xFF1B4F9B),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                );
-                cardBorder = null;
-                textColorPrimary = Colors.white;
-                textColorSecondary = Colors.white.withValues(alpha: 0.75);
-                contactlessIconColor = Colors.white70;
-                watermarkColor = Colors.white;
-                watermarkOpacity = 0.08;
-                idShadow = const [
-                  Shadow(
-                    color: Colors.black38,
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
-                  ),
-                ];
-                cardShadow = BoxShadow(
-                  color: const Color(0xFF0A192F).withValues(alpha: 0.35),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                );
-              }
-            } else {
-              // --- KTA BELUM AKTIF ---
-              if (effectiveDark) {
-                // Dark Mode: Charcoal Dark Slate
-                cardGradient = const LinearGradient(
-                  colors: [
-                    Color(0xFF1F2937),
-                    Color(0xFF111827),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                );
-                cardBorder = Border.all(
-                  color: const Color(0xFF374151),
-                  width: 1.2,
-                );
-                textColorPrimary = Colors.white;
-                textColorSecondary = Colors.white.withValues(alpha: 0.65);
-                contactlessIconColor = Colors.white70;
-                watermarkColor = Colors.white;
-                watermarkOpacity = 0.08;
-                idShadow = const [
-                  Shadow(
-                    color: Colors.black45,
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
-                  ),
-                ];
-                cardShadow = BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                );
-              } else {
-                // Light Mode: Sleek Platinum / Silver White Card
-                cardGradient = const LinearGradient(
-                  colors: [
-                    Color(0xFFFFFFFF),
-                    Color(0xFFE2E8F0),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                );
-                cardBorder = Border.all(
-                  color: const Color(0xFFCBD5E1),
-                  width: 1.5,
-                );
-                textColorPrimary = const Color(0xFF0F172A); // Teks gelap kontras tinggi
-                textColorSecondary = const Color(0xFF64748B);
-                contactlessIconColor = const Color(0xFF64748B);
-                watermarkColor = const Color(0xFF0F172A);
-                watermarkOpacity = 0.04;
-                idShadow = null;
-                cardShadow = BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 14,
-                  offset: const Offset(0, 6),
-                );
-              }
-            }
+            final Color primaryText = (isPermanent || effectiveDark)
+                ? Colors.white
+                : SirkuitColors.light.textPrimary;
+            final Color secondaryText = (isPermanent || effectiveDark)
+                ? Colors.white.withValues(alpha: 0.72)
+                : SirkuitColors.light.textSecondary;
 
             return Container(
               width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [cardShadow],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(22),
-                child: Stack(
-                  children: [
-                    // Background Card Gradient & Border
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        gradient: cardGradient,
-                        border: cardBorder,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Header Card: Chip + VBAT Logo / Badge
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  // Holographic EMV Chip
-                                  Container(
-                                    width: 36,
-                                    height: 26,
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xFFFFD700),
-                                          Color(0xFFFFA500),
-                                        ],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      ),
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                        color: Colors.amber.shade200,
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Stack(
-                                      children: [
-                                        Positioned(
-                                          left: 10,
-                                          top: 0,
-                                          bottom: 0,
-                                          width: 1,
-                                          child: Container(color: Colors.amber.shade800),
-                                        ),
-                                        Positioned(
-                                          right: 10,
-                                          top: 0,
-                                          bottom: 0,
-                                          width: 1,
-                                          child: Container(color: Colors.amber.shade800),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Icon(
-                                    Icons.contactless_rounded,
-                                    color: contactlessIconColor,
-                                    size: 22,
-                                  ),
-                                ],
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isPermanent
-                                      ? const Color(0xFF10B981)
-                                      : Colors.orange.shade700,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      isPermanent
-                                          ? Icons.verified_user_rounded
-                                          : Icons.lock_clock_rounded,
-                                      color: Colors.white,
-                                      size: 13,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      isPermanent ? "PERMANENT ID" : "BELUM AKTIF",
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 0.8,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 22),
-
-                          // Member ID Number
-                          Text(
-                            isPermanent ? memberId : "VBAT-XXXX-XXXX",
-                            style: TextStyle(
-                              color: textColorPrimary,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 3.5,
-                              shadows: idShadow,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-
-                          // Footer Card: Name & Action / QR Button
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    "MEMBER RESMI VBAT ACADEMY",
-                                    style: TextStyle(
-                                      color: textColorSecondary,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: 1.0,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    memberName.toUpperCase(),
-                                    style: TextStyle(
-                                      color: textColorPrimary,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (isPermanent)
-                                GestureDetector(
-                                  onTap: () => _showQrDialog(context, memberId, memberName),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.2),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: Colors.white.withValues(alpha: 0.35),
-                                      ),
-                                    ),
-                                    child: const Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.qr_code_rounded,
-                                          color: Colors.white,
-                                          size: 18,
-                                        ),
-                                        SizedBox(width: 6),
-                                        Text(
-                                          "QR KTA",
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                )
-                              else
-                                ElevatedButton(
-                                  onPressed: onUpgradePressed ?? () => context.push('/pricelist'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFF97316),
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    elevation: 0,
-                                  ),
-                                  child: const Text(
-                                    "Aktifkan KTA",
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
+                gradient: cardGradient,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isPermanent
+                      ? Colors.white.withValues(alpha: 0.14)
+                      : (effectiveDark
+                          ? SirkuitColors.dark.borderDefault
+                          : SirkuitColors.light.borderDefault),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0A1F40).withValues(
+                      alpha: isPermanent ? (effectiveDark ? 0.45 : 0.28) : 0.08,
                     ),
-
-                    // Holographic watermark decoration
-                    Positioned(
-                      right: -25,
-                      bottom: -25,
-                      child: IgnorePointer(
-                        child: Opacity(
-                          opacity: watermarkOpacity,
-                          child: Icon(
-                            Icons.military_tech_rounded,
-                            size: 160,
-                            color: watermarkColor,
-                          ),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  // Watermark sirkuit V halus
+                  Positioned(
+                    right: -12,
+                    bottom: -16,
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: isPermanent ? 0.07 : 0.04,
+                        child: Image.asset(
+                          'assets/images/vbat_logo.png',
+                          width: 150,
+                          height: 150,
+                          fit: BoxFit.contain,
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header Kartu: Logo VBAT & Judul KTA (Figma 9:89)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 28,
+                                  height: 28,
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
+                                  child: Image.asset(
+                                    'assets/images/vbat_logo.png',
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'VBAT PONSEL',
+                                  style: SirkuitTypography.labelMd(primaryText)
+                                      .copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.8,
+                                      ),
+                                ),
+                              ],
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  'KARTU TANDA ANGGOTA',
+                                  style: SirkuitTypography.labelSm(primaryText)
+                                      .copyWith(
+                                        fontSize: 9,
+                                        letterSpacing: 1.4,
+                                      ),
+                                ),
+                                Text(
+                                  'VBAT Academy · Member',
+                                  style: SirkuitTypography.bodySm(secondaryText)
+                                      .copyWith(fontSize: 10),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          height: 1,
+                          color: (isPermanent || effectiveDark)
+                              ? Colors.white.withValues(alpha: 0.14)
+                              : SirkuitColors.light.borderDefault,
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Tengah: Inisial + Nama Anggota + QR / CTA Aktivasi
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 54,
+                              height: 64,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFF4A84D4),
+                                    Color(0xFF163F7C),
+                                  ],
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  width: 1.5,
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                initials,
+                                style: SirkuitTypography.titleMd(
+                                  Colors.white,
+                                ).copyWith(fontSize: 19),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    memberName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: SirkuitTypography.titleSm(
+                                      primaryText,
+                                    ).copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    isPermanent
+                                        ? 'Anggota aktif VBAT Academy'
+                                        : 'KTA belum aktif',
+                                    style: SirkuitTypography.bodySm(
+                                      secondaryText,
+                                    ).copyWith(fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (isPermanent)
+                              GestureDetector(
+                                onTap: () =>
+                                    _showQrDialog(context, memberId, memberName),
+                                child: Container(
+                                  width: 62,
+                                  height: 62,
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: QrImageView(
+                                    data:
+                                        'https://vbat.id/membership/verify/$memberId',
+                                    version: QrVersions.auto,
+                                    backgroundColor: Colors.white,
+                                    padding: EdgeInsets.zero,
+                                    eyeStyle: const QrEyeStyle(
+                                      eyeShape: QrEyeShape.square,
+                                      color: Color(0xFF0A1F40),
+                                    ),
+                                    dataModuleStyle: const QrDataModuleStyle(
+                                      dataModuleShape: QrDataModuleShape.square,
+                                      color: Color(0xFF0A1F40),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              FilledButton(
+                                onPressed: onUpgradePressed ??
+                                    () => context.push('/pricelist'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: SirkuitColors.light.badgePromo,
+                                  foregroundColor:
+                                      SirkuitColors.light.badgeOnPromo,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      SirkuitSpacing.r12,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  'Aktifkan KTA',
+                                  style: SirkuitTypography.labelMd(
+                                    SirkuitColors.light.badgeOnPromo,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Bawah: NO. ANGGOTA & BERLAKU
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'NO. ANGGOTA',
+                                  style: SirkuitTypography.labelSm(secondaryText)
+                                      .copyWith(
+                                        fontSize: 9,
+                                        letterSpacing: 1.2,
+                                      ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isPermanent ? memberId : 'VBAT-XXXX-XXXX',
+                                  style: SirkuitTypography.titleSm(primaryText)
+                                      .copyWith(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 1,
+                                      ),
+                                ),
+                              ],
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  'BERLAKU',
+                                  style: SirkuitTypography.labelSm(secondaryText)
+                                      .copyWith(
+                                        fontSize: 9,
+                                        letterSpacing: 1.2,
+                                      ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isPermanent ? 'Seumur hidup' : 'Belum aktif',
+                                  style: SirkuitTypography.labelLg(primaryText)
+                                      .copyWith(fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             );
           },
