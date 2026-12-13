@@ -1560,6 +1560,7 @@ class _HomePageState extends State<HomePage> {
       ratingInfo: ratingInfo,
       storeName: partner.isNotEmpty ? partner : null,
       storeTier: tier.isNotEmpty ? tier : null,
+      storeTierIcon: tier.isNotEmpty ? SponsorTierStore.iconFor(tier) : null,
       image: imageWidget,
       onTap: () => context.push('/product-detail', extra: item),
     );
@@ -2596,6 +2597,7 @@ class _HomePageState extends State<HomePage> {
         discountLabel: discountChip,
         storeName: partner,
         storeTier: tier,
+        storeTierIcon: SponsorTierStore.iconFor(tier),
         image: imageWidget,
         onTap: () => context.push('/best-deals'),
       ),
