@@ -52,12 +52,16 @@ class VideoPreviewPool<T> {
     _candidates.remove(owner);
     _blocked.remove(owner);
     final entry = _active.remove(owner);
-    if (entry != null) await _dispose(entry.value);
+    if (entry == null) return;
+    // The slot is free: cards evicted while still visible may compete again.
+    _blocked.clear();
+    if (_candidates.isNotEmpty) _scheduleSelection();
+    await _dispose(entry.value);
   }
 
   /// Report [owner]'s visible fraction. At or above [threshold] it is a
-  /// candidate (unless blocked after an eviction); below it, it stops being one
-  /// and is unblocked. [onSelected] runs when it wins the slot.
+  /// candidate (skipped while blocked after an eviction); below it, it stops
+  /// being one and is unblocked. [onSelected] runs when it wins the slot.
   void reportVisibility(
     Object owner,
     double fraction, {
@@ -67,9 +71,13 @@ class VideoPreviewPool<T> {
     if (fraction < threshold) {
       _candidates.remove(owner);
       _blocked.remove(owner);
-    } else if (!_blocked.contains(owner)) {
+    } else {
       _candidates[owner] = (fraction: fraction, onSelected: onSelected);
     }
+    _scheduleSelection();
+  }
+
+  void _scheduleSelection() {
     _timer?.cancel();
     _timer = Timer(debounce, _runSelection);
   }
@@ -92,8 +100,9 @@ class VideoPreviewPool<T> {
   }
 
   Future<void> _select() async {
-    if (_candidates.isEmpty) return;
-    final winner = _candidates.entries
+    final eligible = _candidates.entries.where((e) => !_blocked.contains(e.key));
+    if (eligible.isEmpty) return;
+    final winner = eligible
         .reduce((a, b) => b.value.fraction > a.value.fraction ? b : a)
         .key;
     if (_active.containsKey(winner)) return;
@@ -101,8 +110,7 @@ class VideoPreviewPool<T> {
     while (_active.length >= maxActive) {
       final loser = _active.keys.first;
       final entry = _active.remove(loser)!;
-      _candidates.remove(loser);
-      _blocked.add(loser);
+      _blocked.add(loser); // keeps its report, so it can return once unblocked
       entry.onEvicted();
       _dispose(entry.value);
     }
@@ -110,7 +118,9 @@ class VideoPreviewPool<T> {
 
     // The winner may have scrolled away or been disposed while we waited.
     final current = _candidates[winner];
-    if (current != null && _active.length < maxActive) current.onSelected();
+    if (current != null && !_blocked.contains(winner) && _active.length < maxActive) {
+      current.onSelected();
+    }
   }
 
   Future<void> _dispose(T value) {

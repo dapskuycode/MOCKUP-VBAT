@@ -117,6 +117,21 @@ void main() {
       expect(pool.activeCount, 1);
     });
 
+    testWidgets('blocked_visible_card_takes_over_when_active_leaves', (tester) async {
+      report('a', 0.7);
+      await tester.pump(debounce);
+      report('b', 0.9);
+      await tester.pump(debounce);
+      expect(log, ['select a', 'evict a', 'select b']);
+
+      // b scrolls away; a never left the screen and must not stay blocked.
+      report('b', 0.0);
+      await pool.release('b');
+      await tester.pump(debounce);
+      expect(log.last, 'select a');
+      expect(pool.activeCount, 1);
+    });
+
     testWidgets('winner_waits_for_pending_dispose', (tester) async {
       final pending = Completer<void>();
       pool = VideoPreviewPool<_FakePlayer>(

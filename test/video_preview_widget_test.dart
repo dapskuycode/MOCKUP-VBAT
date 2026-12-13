@@ -46,6 +46,7 @@ void main() {
   Future<void> tearDownTree(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await flushDisposals(tester);
+    await tester.pump(Duration.zero); // fire the pool's re-selection timer from the last release
   }
 
   testWidgets('offscreen_previews_never_create_controller', (tester) async {
