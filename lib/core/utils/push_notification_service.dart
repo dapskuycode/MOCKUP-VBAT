@@ -2,8 +2,8 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
+import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 
 class LmsDeepLinkResolution {
@@ -533,14 +533,10 @@ class PushNotificationService {
       return resolution;
     }
     if (item.targetUrl != null && item.targetUrl!.isNotEmpty) {
-      try {
-        final uri = Uri.parse(item.targetUrl!);
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
-      } catch (e) {
-        debugPrint('[PushNotificationService] Failed to open URL: $e');
-      }
+      await SafeLink.open(
+        context != null && context.mounted ? context : null,
+        item.targetUrl,
+      );
     }
     return null;
   }

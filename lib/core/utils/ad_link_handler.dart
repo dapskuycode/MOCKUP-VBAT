@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 
 /// Membuka tujuan yang diatur pada sebuah iklan.
@@ -26,7 +26,8 @@ import 'package:vbat_ponsel/core/utils/session_manager.dart';
 /// - `vbat://sponsor/5` — halaman mitra nomor 5
 ///
 /// Nama menu tanpa awalan juga diterima, misalnya `event` atau `best-deals`.
-/// Kalau tujuannya tidak dikenali, tautan dicoba dibuka sebagai tautan luar.
+/// Tautan luar hanya `https://` (lewat [SafeLink]). Tujuan yang tidak dikenali
+/// diabaikan dan dicatat ke log, tidak dibuka (BUG-040).
 class AdLinkHandler {
   AdLinkHandler._();
 
@@ -37,9 +38,9 @@ class AdLinkHandler {
 
     final String lower = target.toLowerCase();
 
-    // 1. Tautan luar.
+    // 1. Tautan luar: SafeLink membuka https dan menolak http.
     if (lower.startsWith('http://') || lower.startsWith('https://')) {
-      await _openExternal(target);
+      await SafeLink.open(context, target);
       return;
     }
 
@@ -113,8 +114,8 @@ class AdLinkHandler {
         return;
     }
 
-    // 3. Tidak dikenali: coba sebagai tautan luar.
-    await _openExternal(target);
+    // 3. Tidak dikenali: abaikan, jangan dibuka.
+    debugPrint('[AdLinkHandler] Ignored unknown ad target: $target');
   }
 
   /// Pindah ke tab bawah aplikasi.
@@ -176,17 +177,6 @@ class AdLinkHandler {
       if (tierInfo.isNotEmpty) 'tier_info': tierInfo,
       'isFromAd': true,
     });
-  }
-
-  static Future<void> _openExternal(String url) async {
-    try {
-      final Uri uri = Uri.parse(url);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    } catch (_) {
-      // Tautan tidak dapat dibuka. Tidak ada yang perlu ditampilkan.
-    }
   }
 
   static Future<Map<String, dynamic>?> _fetchData(String path) async {
