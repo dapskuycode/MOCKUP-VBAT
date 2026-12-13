@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 
 /// Komponen dasar Shimmer Effect yang menghasilkan animasi sapuan cahaya
 /// berulang (shimmer sweep) secara halus tanpa membutuhkan library eksternal.
 class ShimmerEffect extends StatefulWidget {
   final Widget child;
-  final Color baseColor;
-  final Color highlightColor;
+  final Color? baseColor;
+  final Color? highlightColor;
   final Duration duration;
 
   const ShimmerEffect({
     super.key,
     required this.child,
-    this.baseColor = const Color(0xFFE2E8F0),
-    this.highlightColor = const Color(0xFFF8FAFC),
+    this.baseColor,
+    this.highlightColor,
     this.duration = const Duration(milliseconds: 1400),
   });
 
@@ -41,6 +43,13 @@ class _ShimmerEffectState extends State<ShimmerEffect>
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
+    final Color base = widget.baseColor ??
+        (isDark ? tokens.bgSurfaceRaised : tokens.borderDefault);
+    final Color highlight = widget.highlightColor ??
+        (isDark ? const Color(0xFF2B3445) : const Color(0xFFF8FAFC));
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
@@ -53,13 +62,11 @@ class _ShimmerEffectState extends State<ShimmerEffect>
             return LinearGradient(
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
-              colors: [
-                widget.baseColor,
-                widget.highlightColor,
-                widget.baseColor,
-              ],
+              colors: [base, highlight, base],
               stops: const [0.0, 0.5, 1.0],
-              transform: _SlidingGradientTransform(slidePercent: left / bounds.width),
+              transform: _SlidingGradientTransform(
+                slidePercent: left / (bounds.width == 0 ? 1 : bounds.width),
+              ),
             ).createShader(bounds);
           },
           child: child,
@@ -81,7 +88,7 @@ class _SlidingGradientTransform extends GradientTransform {
   }
 }
 
-/// Kotak Skeleton berbentuk persegi/rounded
+/// Kotak Skeleton berbentuk persegi/rounded mengikuti token Light/Dark Sirkuit.
 class SkeletonBox extends StatelessWidget {
   final double? width;
   final double? height;
@@ -100,12 +107,13 @@ class SkeletonBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
     return Container(
       width: width,
       height: height,
       margin: margin,
       decoration: BoxDecoration(
-        color: const Color(0xFFE2E8F0),
+        color: tokens.bgMuted,
         shape: shape,
         borderRadius: shape == BoxShape.rectangle
             ? BorderRadius.circular(borderRadius)
@@ -115,7 +123,7 @@ class SkeletonBox extends StatelessWidget {
   }
 }
 
-/// Skeleton Lingkaran (untuk Avatar atau Logo Sponsor)
+/// Skeleton Lingkaran (untuk Avatar atau Logo Sponsor).
 class SkeletonCircle extends StatelessWidget {
   final double size;
   final EdgeInsetsGeometry? margin;
@@ -137,7 +145,7 @@ class SkeletonCircle extends StatelessWidget {
   }
 }
 
-/// Skeleton Baris Teks
+/// Skeleton Baris Teks.
 class SkeletonText extends StatelessWidget {
   final double width;
   final double height;
@@ -164,7 +172,7 @@ class SkeletonText extends StatelessWidget {
 }
 
 // ============================================================================
-// TEMPLATE SKELETON KHUSUS FITUR VBAT PONSEL
+// TEMPLATE SKELETON KHUSUS FITUR VBAT PONSEL (FIGMA FeedSkeleton 50:295)
 // ============================================================================
 
 /// 1. Skeleton untuk Banner Hero Slider Beranda
@@ -178,6 +186,7 @@ class HeroBannerSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
     return ShimmerEffect(
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: marginHorizontal, vertical: 8),
@@ -185,25 +194,33 @@ class HeroBannerSkeleton extends StatelessWidget {
           aspectRatio: 16 / 9,
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFE2E8F0),
-              borderRadius: BorderRadius.circular(16),
+              color: tokens.bgMuted,
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
             ),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(SirkuitSpacing.s16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Row(
+                const Row(
                   children: [
-                    const SkeletonCircle(size: 28),
-                    const SizedBox(width: 8),
+                    SkeletonCircle(size: 28),
+                    SizedBox(width: 8),
                     SkeletonBox(width: 90, height: 16, borderRadius: 4),
                   ],
                 ),
                 const SizedBox(height: 10),
-                SkeletonBox(width: MediaQuery.of(context).size.width * 0.6, height: 18, borderRadius: 4),
+                SkeletonBox(
+                  width: MediaQuery.of(context).size.width * 0.6,
+                  height: 18,
+                  borderRadius: 4,
+                ),
                 const SizedBox(height: 6),
-                SkeletonBox(width: MediaQuery.of(context).size.width * 0.4, height: 12, borderRadius: 4),
+                SkeletonBox(
+                  width: MediaQuery.of(context).size.width * 0.4,
+                  height: 12,
+                  borderRadius: 4,
+                ),
               ],
             ),
           ),
@@ -231,7 +248,7 @@ class HorizontalBannerSkeleton extends StatelessWidget {
         margin: margin,
         child: AspectRatio(
           aspectRatio: aspectRatio,
-          child: SkeletonBox(
+          child: const SkeletonBox(
             borderRadius: 12,
             width: double.infinity,
           ),
@@ -241,7 +258,7 @@ class HorizontalBannerSkeleton extends StatelessWidget {
   }
 }
 
-/// 3. Skeleton Kartu Produk (Product Card) Grid Katalog
+/// 3. Skeleton Kartu Produk (Product Card) Grid Katalog (Figma FeedSkeleton 50:295)
 class ProductCardSkeleton extends StatelessWidget {
   final double width;
 
@@ -252,46 +269,44 @@ class ProductCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     return ShimmerEffect(
       child: Container(
         width: width,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          color: tokens.bgSurface,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          border: isDark ? Border.all(color: tokens.borderDefault) : null,
+          boxShadow: SirkuitShadows.card(isDark),
         ),
-        padding: const EdgeInsets.all(10),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Gambar Produk
-            AspectRatio(
+            const AspectRatio(
               aspectRatio: 1,
-              child: SkeletonBox(
-                borderRadius: 8,
-                width: double.infinity,
-              ),
+              child: SkeletonBox(borderRadius: 0, width: double.infinity),
             ),
-            const SizedBox(height: 10),
-            // Kategori / Brand Tag
-            SkeletonBox(width: 50, height: 10, borderRadius: 3),
-            const SizedBox(height: 6),
-            // Nama Produk (2 baris)
-            SkeletonBox(width: double.infinity, height: 12, borderRadius: 3),
-            const SizedBox(height: 4),
-            SkeletonBox(width: width * 0.7, height: 12, borderRadius: 3),
-            const SizedBox(height: 8),
-            // Harga
-            SkeletonBox(width: 80, height: 14, borderRadius: 4),
-            const SizedBox(height: 6),
-            // Rating & Terjual
-            Row(
-              children: [
-                SkeletonBox(width: 35, height: 10, borderRadius: 2),
-                const SizedBox(width: 6),
-                SkeletonBox(width: 45, height: 10, borderRadius: 2),
-              ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SkeletonBox(
+                    width: double.infinity,
+                    height: 10,
+                    borderRadius: 5,
+                  ),
+                  const SizedBox(height: 6),
+                  SkeletonBox(width: width * 0.65, height: 10, borderRadius: 5),
+                  const SizedBox(height: 8),
+                  const SkeletonBox(width: 76, height: 14, borderRadius: 5),
+                  const SizedBox(height: 6),
+                  const SkeletonBox(width: 91, height: 10, borderRadius: 5),
+                ],
+              ),
             ),
           ],
         ),
@@ -346,11 +361,11 @@ class BrandPartnerSkeletonList extends StatelessWidget {
           itemCount: itemCount,
           separatorBuilder: (_, _) => const SizedBox(width: 16),
           itemBuilder: (_, _) {
-            return Column(
+            return const Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SkeletonCircle(size: 56),
-                const SizedBox(height: 8),
+                SkeletonCircle(size: 56),
+                SizedBox(height: 8),
                 SkeletonBox(width: 48, height: 10, borderRadius: 3),
               ],
             );
@@ -367,33 +382,36 @@ class CourseCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     return ShimmerEffect(
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: tokens.bgSurface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: tokens.borderDefault),
+          boxShadow: SirkuitShadows.card(isDark),
         ),
-        child: Row(
+        child: const Row(
           children: [
             SkeletonBox(width: 90, height: 75, borderRadius: 10),
-            const SizedBox(width: 14),
+            SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SkeletonBox(width: 60, height: 10, borderRadius: 3),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   SkeletonBox(width: double.infinity, height: 14, borderRadius: 4),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   SkeletonBox(width: 120, height: 12, borderRadius: 3),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   Row(
                     children: [
                       SkeletonBox(width: 50, height: 10, borderRadius: 3),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10),
                       SkeletonBox(width: 40, height: 10, borderRadius: 3),
                     ],
                   ),
@@ -413,17 +431,18 @@ class NotificationItemSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
     return ShimmerEffect(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: tokens.borderDefault)),
         ),
-        child: Row(
+        child: const Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SkeletonCircle(size: 40),
-            const SizedBox(width: 12),
+            SkeletonCircle(size: 40),
+            SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,9 +454,9 @@ class NotificationItemSkeleton extends StatelessWidget {
                       SkeletonBox(width: 45, height: 10, borderRadius: 3),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   SkeletonBox(width: double.infinity, height: 11, borderRadius: 3),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   SkeletonBox(width: 180, height: 11, borderRadius: 3),
                 ],
               ),
