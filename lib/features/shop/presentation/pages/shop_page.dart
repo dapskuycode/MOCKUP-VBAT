@@ -11,7 +11,6 @@ import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/horizontal_sponsor_slider.dart';
-import 'package:vbat_ponsel/core/widgets/event_promo_carousel.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_header_sliver.dart';
 import 'package:vbat_ponsel/features/shop/data/repositories/feed_repository.dart';
@@ -421,16 +420,16 @@ class _ShopPageState extends State<ShopPage> {
             parent: BouncingScrollPhysics(),
           ),
           slivers: [
-            // --- 1. Header (`SearchBar` + Wishlist + Notif) ---
-            const HomeHeaderSliver(),
+            // --- 1. Header (`SearchBar` + Wishlist + Notif Figma 10:455) ---
+            const HomeHeaderSliver(
+              searchHint: 'Cari sparepart, alat, mitra',
+              wishlistFirst: true,
+            ),
 
-            // --- 1.1 Promo Event Carousel (`10:468`) ---
-            if (_activeEvents.isNotEmpty)
+            // --- 1.1 Event Diskon Banner (`10:468` Event diskon dari web admin) ---
+            if (_activeEvents.isNotEmpty || (_activeEvent?['has_active'] == true))
               SliverToBoxAdapter(
-                child: EventPromoCarousel(
-                  events: _activeEvents,
-                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                ),
+                child: _buildShopDiscountEventBanner(context),
               ),
 
             const SliverToBoxAdapter(child: SizedBox(height: SirkuitSpacing.s16)),
@@ -441,51 +440,54 @@ class _ShopPageState extends State<ShopPage> {
                 padding: const EdgeInsets.symmetric(
                   horizontal: SirkuitSpacing.s16,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _buildQuickFilter(
-                        SirkuitIconName.tools,
-                        'Semua Alat',
-                        'Semua',
-                        isActive: _selectedCategory == 'Semua',
-                        onTap: () {
-                          _selectCategory('Semua');
-                          _scrollController.animateTo(
-                            420,
-                            duration: const Duration(milliseconds: 500),
-                            curve: Curves.easeInOut,
-                          );
-                        },
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _buildQuickFilter(
+                          SirkuitIconName.tools,
+                          'Semua Alat',
+                          'Semua',
+                          iconSize: 22,
+                          onTap: () {
+                            _selectCategory('Semua');
+                            _scrollController.animateTo(
+                              420,
+                              duration: const Duration(milliseconds: 500),
+                              curve: Curves.easeInOut,
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: SirkuitSpacing.s8),
-                    Expanded(
-                      child: _buildQuickFilter(
-                        SirkuitIconName.bestdeal,
-                        'Best Deal',
-                        'Diskon terbaik',
-                        isActive: false,
-                        onTap: () => context.push('/best-deals'),
+                      const SizedBox(width: SirkuitSpacing.s8),
+                      Expanded(
+                        child: _buildQuickFilter(
+                          SirkuitIconName.bestdeal,
+                          'Best Deal',
+                          'Diskon terbaik',
+                          iconSize: 28,
+                          onTap: () => context.push('/best-deals'),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: SirkuitSpacing.s8),
-                    Expanded(
-                      child: _buildQuickFilter(
-                        SirkuitIconName.partner,
-                        'Mitra Resmi',
-                        'Produk terjamin',
-                        isActive: false,
-                        onTap: () {
-                          _scrollController.animateTo(
-                            260,
-                            duration: const Duration(milliseconds: 500),
-                            curve: Curves.easeInOut,
-                          );
-                        },
+                      const SizedBox(width: SirkuitSpacing.s8),
+                      Expanded(
+                        child: _buildQuickFilter(
+                          SirkuitIconName.partner,
+                          'Mitra Resmi',
+                          'Produk terjamin',
+                          iconSize: 28,
+                          onTap: () {
+                            _scrollController.animateTo(
+                              260,
+                              duration: const Duration(milliseconds: 500),
+                              curve: Curves.easeInOut,
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -503,30 +505,40 @@ class _ShopPageState extends State<ShopPage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildCategoryIcon(
-                      SirkuitIconName.lcd,
-                      SirkuitIconHue.blue,
-                      'LCD & Layar',
+                    Expanded(
+                      child: _buildCategoryIcon(
+                        SirkuitIconName.lcd,
+                        SirkuitIconHue.blue,
+                        'LCD & Layar',
+                      ),
                     ),
-                    _buildCategoryIcon(
-                      SirkuitIconName.battery,
-                      SirkuitIconHue.green,
-                      'Baterai',
+                    Expanded(
+                      child: _buildCategoryIcon(
+                        SirkuitIconName.battery,
+                        SirkuitIconHue.green,
+                        'Baterai',
+                      ),
                     ),
-                    _buildCategoryIcon(
-                      SirkuitIconName.connector,
-                      SirkuitIconHue.amber,
-                      'Konektor\nCharging',
+                    Expanded(
+                      child: _buildCategoryIcon(
+                        SirkuitIconName.connector,
+                        SirkuitIconHue.amber,
+                        'Konektor\nCharging',
+                      ),
                     ),
-                    _buildCategoryIcon(
-                      SirkuitIconName.tools,
-                      SirkuitIconHue.orange,
-                      'Tools & Alat',
+                    Expanded(
+                      child: _buildCategoryIcon(
+                        SirkuitIconName.tools,
+                        SirkuitIconHue.orange,
+                        'Tools & Alat',
+                      ),
                     ),
-                    _buildCategoryIcon(
-                      SirkuitIconName.accessories,
-                      SirkuitIconHue.sky,
-                      'Aksesoris',
+                    Expanded(
+                      child: _buildCategoryIcon(
+                        SirkuitIconName.accessories,
+                        SirkuitIconHue.sky,
+                        'Aksesoris',
+                      ),
                     ),
                   ],
                 ),
@@ -955,11 +967,71 @@ class _ShopPageState extends State<ShopPage> {
     );
   }
 
+  // --- Event Diskon Card (`10:468` Event diskon dari web admin) ---
+  Widget _buildShopDiscountEventBanner(BuildContext context) {
+    final Map<String, dynamic> event = _activeEvents.isNotEmpty
+        ? _activeEvents.first
+        : (_activeEvent ?? const <String, dynamic>{});
+    final String name =
+        (event['name'] ?? 'Flash Event Diskon').toString().trim();
+    final String subtitle =
+        (event['banner_text'] ?? 'Diskon spesial untuk produk pilihan mitra')
+            .toString()
+            .trim();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Material(
+        color: _tokens.bgPromoSubtle,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        child: InkWell(
+          onTap: () => context.push('/discount-event', extra: event),
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          child: Padding(
+            padding: const EdgeInsets.all(SirkuitSpacing.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _tokens.badgePromo,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
+                  ),
+                  child: Text(
+                    'BEST DEAL',
+                    style: SirkuitTypography.labelSm(_tokens.badgeOnPromo),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${name.isNotEmpty ? name : 'Flash Event Diskon'} · berakhir ${_formatDuration(_flashSaleTime)}',
+                  style: SirkuitTypography.titleSm(_tokens.textPrimary),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle.isNotEmpty
+                      ? subtitle
+                      : 'Diskon spesial untuk produk pilihan mitra',
+                  style: SirkuitTypography.bodySm(_tokens.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   // --- Quick Filter Card (`10:473`) ---
   Widget _buildQuickFilter(
     SirkuitIconName icon,
     String title,
     String subtitle, {
+    double iconSize = 24,
     bool isActive = false,
     required VoidCallback onTap,
   }) {
@@ -975,14 +1047,14 @@ class _ShopPageState extends State<ShopPage> {
             borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
             border: isActive
                 ? Border.all(color: _tokens.actionPrimary, width: 1.5)
-                : (_isDark ? Border.all(color: _borderColor) : null),
+                : null,
             boxShadow: isActive ? null : SirkuitShadows.card(_isDark),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SirkuitIcon(icon, size: 24),
-              const SizedBox(height: 4),
+              SirkuitIcon(icon, size: iconSize),
+              const SizedBox(height: 2),
               Text(
                 title,
                 style: SirkuitTypography.labelMd(
@@ -991,6 +1063,7 @@ class _ShopPageState extends State<ShopPage> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+              const SizedBox(height: 2),
               Text(
                 subtitle,
                 style: SirkuitTypography.bodySm(_tokens.textTertiary),
@@ -1004,7 +1077,7 @@ class _ShopPageState extends State<ShopPage> {
     );
   }
 
-  // --- Category Icon with active highlight (`10:486`) ---
+  // --- Category Icon with active highlight (`10:486` / `9:90`) ---
   Widget _buildCategoryIcon(
     SirkuitIconName icon,
     SirkuitIconHue hue,
@@ -1021,20 +1094,20 @@ class _ShopPageState extends State<ShopPage> {
           _selectCategory(mappedKey);
         }
       },
-      child: SizedBox(
-        width: 64,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 68),
         child: Column(
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isActive ? _tokens.actionPrimary : Colors.transparent,
-                  width: 2,
-                ),
-              ),
+            Container(
+              decoration: isActive
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _tokens.actionPrimary,
+                        width: 2,
+                      ),
+                    )
+                  : null,
               child: SirkuitIconTile(
                 icon: icon,
                 hue: hue,
@@ -1311,7 +1384,6 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                 decoration: BoxDecoration(
                   color: tokens.bgSurface,
                   borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                  border: isDark ? Border.all(color: tokens.borderDefault) : null,
                   boxShadow: SirkuitShadows.card(isDark),
                 ),
                 child: Column(
@@ -1390,7 +1462,7 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const SirkuitIcon(SirkuitIconName.star, size: 15),
+                        const SirkuitIcon(SirkuitIconName.star, size: 16),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
