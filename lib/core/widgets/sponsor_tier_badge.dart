@@ -126,6 +126,10 @@ class SponsorTierBadge extends StatelessWidget {
   /// nilainya tidak lagi mengubah bentuk.
   final bool isSolid;
 
+  /// Bila `true` (Figma `TierBadge Size=S`), hanya kotak ikon tier yang
+  /// ditampilkan tanpa label teks di sampingnya.
+  final bool iconOnly;
+
   const SponsorTierBadge({
     super.key,
     required this.rawTier,
@@ -136,6 +140,7 @@ class SponsorTierBadge extends StatelessWidget {
     this.tierLabelOverride,
     this.iconSource,
     this.isSolid = false,
+    this.iconOnly = false,
   });
 
   /// Standardisasi nama tier ringkas (APP-02):
@@ -233,30 +238,39 @@ class SponsorTierBadge extends StatelessWidget {
 
     final Widget glyph = _buildGlyph(
       tierName: tierName,
-      size: glyphSize,
+      size: iconOnly ? (iconSize * 0.96).clamp(8.0, 20.0) : glyphSize,
     );
+
+    final double compactBox = iconOnly
+        ? (iconSize * 1.44).clamp(14.0, 32.0)
+        : boxSize;
+    final double compactRadius = iconOnly ? 4.0 : radius;
+
+    final Widget iconBox = Container(
+      width: compactBox,
+      height: compactBox,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(compactRadius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 2,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: glyph,
+    );
+
+    if (iconOnly) return iconBox;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          width: boxSize,
-          height: boxSize,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(radius),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.16),
-                blurRadius: 2,
-                offset: const Offset(0, 1),
-              ),
-            ],
-          ),
-          alignment: Alignment.center,
-          child: glyph,
-        ),
+        iconBox,
         Transform.translate(
           offset: Offset(-boxSize * 0.16, 0),
           child: Container(

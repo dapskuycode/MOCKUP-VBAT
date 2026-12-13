@@ -7,7 +7,7 @@ import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 /// Variasi hue latar untuk `SirkuitIconTile` (Figma `25:316`).
 enum SirkuitIconHue { blue, orange, green, amber, sky }
 
-enum SirkuitIconTileSize { s40, s48 }
+enum SirkuitIconTileSize { s36, s40, s48 }
 
 /// Ubin ikon standar Figma `IconTile` (`25:316`) dengan adaptasi Light & Dark.
 class SirkuitIconTile extends StatelessWidget {
@@ -40,9 +40,21 @@ class SirkuitIconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isDark = ThemeManager.isDark(context);
-    final double boxSize = size == SirkuitIconTileSize.s48 ? 48 : 40;
-    final double iconSize = size == SirkuitIconTileSize.s48 ? 28 : 22;
-    final double radius = size == SirkuitIconTileSize.s48 ? 14 : 12;
+    final double boxSize = switch (size) {
+      SirkuitIconTileSize.s36 => 36,
+      SirkuitIconTileSize.s40 => 40,
+      SirkuitIconTileSize.s48 => 48,
+    };
+    final double iconSize = switch (size) {
+      SirkuitIconTileSize.s36 => 20,
+      SirkuitIconTileSize.s40 => 22,
+      SirkuitIconTileSize.s48 => 28,
+    };
+    final double radius = switch (size) {
+      SirkuitIconTileSize.s36 => 11,
+      SirkuitIconTileSize.s40 => 12,
+      SirkuitIconTileSize.s48 => 14,
+    };
 
     return Container(
       width: boxSize,
@@ -471,12 +483,8 @@ class SirkuitProductCard extends StatelessWidget {
                             if (storeTier != null && storeTier!.isNotEmpty) ...[
                               SponsorTierBadge(
                                 rawTier: storeTier!,
-                                fontSize: 7.5,
                                 iconSize: 10,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 1,
-                                ),
+                                iconOnly: true,
                               ),
                               const SizedBox(width: 4),
                             ],

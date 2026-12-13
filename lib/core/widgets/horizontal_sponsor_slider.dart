@@ -12,6 +12,7 @@ class HorizontalSponsorSlider extends StatefulWidget {
   final double aspectRatio;
   final double borderRadius;
   final bool isLoading;
+  final bool figmaCleanStyle;
 
   const HorizontalSponsorSlider({
     super.key,
@@ -20,6 +21,7 @@ class HorizontalSponsorSlider extends StatefulWidget {
     this.aspectRatio = 2.7, // Standar rasio horizontal slider beranda (ala Tokopedia)
     this.borderRadius = 12.0,
     this.isLoading = false,
+    this.figmaCleanStyle = false,
   });
 
   @override
@@ -176,139 +178,166 @@ class _HorizontalSponsorSliderState extends State<HorizontalSponsorSlider> {
                       },
                       child: Stack(
                         fit: StackFit.expand,
-                        children: [
-                          mediaWidget,
-
-                          // Gradient Overlay
-                          Container(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.black.withValues(alpha: 0.8),
-                                  Colors.transparent,
-                                  Colors.black.withValues(alpha: 0.5),
-                                ],
-                                stops: const [0.0, 0.45, 1.0],
-                                begin: Alignment.bottomCenter,
-                                end: Alignment.topCenter,
-                              ),
-                            ),
-                          ),
-
-                          // Tier Badge at Top Left (APP-02)
-                          Positioned(
-                            top: 10,
-                            left: 12,
-                            child: SponsorTierBadge(
-                              rawTier: tier,
-                              isSolid: true,
-                              fontSize: 10,
-                              iconSize: 12,
-                              // Ikon dan warna dari server bila Admin sudah
-                              // mengunggahnya (halaman ini tidak perlu diubah).
-                              iconSource: SponsorTierStore.iconFor(tier),
-                            ),
-                          ),
-
-                          // Slide Counter at Top Right
-                          Positioned(
-                            top: 10,
-                            right: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.5),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                "${sIndex + 1}/${items.length}",
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          // Title and Sponsor name at Bottom Left
-                          Positioned(
-                            bottom: 10,
-                            left: 12,
-                            right: 105,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  sponsorName,
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
+                        children: widget.figmaCleanStyle
+                            ? [
+                                mediaWidget,
+                                Positioned(
+                                  top: 10,
+                                  left: 10,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0x9914161A),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Text(
+                                      'Iklan',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 7.5,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.3,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.black54,
-                                        blurRadius: 4,
-                                        offset: Offset(0, 1),
+                              ]
+                            : [
+                                mediaWidget,
+
+                                // Gradient Overlay
+                                Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Colors.black.withValues(alpha: 0.8),
+                                        Colors.transparent,
+                                        Colors.black.withValues(alpha: 0.5),
+                                      ],
+                                      stops: const [0.0, 0.45, 1.0],
+                                      begin: Alignment.bottomCenter,
+                                      end: Alignment.topCenter,
+                                    ),
+                                  ),
+                                ),
+
+                                // Tier Badge at Top Left (APP-02)
+                                Positioned(
+                                  top: 10,
+                                  left: 12,
+                                  child: SponsorTierBadge(
+                                    rawTier: tier,
+                                    isSolid: true,
+                                    fontSize: 10,
+                                    iconSize: 12,
+                                    // Ikon dan warna dari server bila Admin sudah
+                                    // mengunggahnya (halaman ini tidak perlu diubah).
+                                    iconSource: SponsorTierStore.iconFor(tier),
+                                  ),
+                                ),
+
+                                // Slide Counter at Top Right
+                                Positioned(
+                                  top: 10,
+                                  right: 12,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.5),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      "${sIndex + 1}/${items.length}",
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+
+                                // Title and Sponsor name at Bottom Left
+                                Positioned(
+                                  bottom: 10,
+                                  left: 12,
+                                  right: 105,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        sponsorName,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 1),
+                                      Text(
+                                        title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold,
+                                          shadows: [
+                                            Shadow(
+                                              color: Colors.black54,
+                                              blurRadius: 4,
+                                              offset: Offset(0, 1),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
 
-                          // Action Button "Kunjungi" at Bottom Right
-                          Positioned(
-                            bottom: 10,
-                            right: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.2),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: const [
-                                  Text(
-                                    "Kunjungi",
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF1B4F9B),
+                                // Action Button "Kunjungi" at Bottom Right
+                                Positioned(
+                                  bottom: 10,
+                                  right: 12,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.2),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: const [
+                                        Text(
+                                          "Kunjungi",
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF1B4F9B),
+                                          ),
+                                        ),
+                                        SizedBox(width: 3),
+                                        Icon(
+                                          Icons.open_in_new_rounded,
+                                          size: 11,
+                                          color: Color(0xFF1B4F9B),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  SizedBox(width: 3),
-                                  Icon(
-                                    Icons.open_in_new_rounded,
-                                    size: 11,
-                                    color: Color(0xFF1B4F9B),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+                                ),
+                              ],
                       ),
                     );
                   },
@@ -317,7 +346,7 @@ class _HorizontalSponsorSliderState extends State<HorizontalSponsorSlider> {
                 // Slide dots indicator at bottom center if multiple
                 if (items.length > 1)
                   Positioned(
-                    bottom: 3,
+                    bottom: widget.figmaCleanStyle ? 12 : 3,
                     left: 0,
                     right: 0,
                     child: Row(
@@ -327,13 +356,15 @@ class _HorizontalSponsorSliderState extends State<HorizontalSponsorSlider> {
                         return AnimatedContainer(
                           duration: const Duration(milliseconds: 250),
                           margin: const EdgeInsets.symmetric(horizontal: 2),
-                          width: isActive ? 12 : 4,
-                          height: 3.5,
+                          width: isActive ? 14 : 5,
+                          height: widget.figmaCleanStyle ? 5 : 3.5,
                           decoration: BoxDecoration(
                             color: isActive
                                 ? Colors.white
-                                : Colors.white.withValues(alpha: 0.45),
-                            borderRadius: BorderRadius.circular(2),
+                                : Colors.white.withValues(
+                                    alpha: widget.figmaCleanStyle ? 0.55 : 0.45,
+                                  ),
+                            borderRadius: BorderRadius.circular(3),
                           ),
                         );
                       }),
