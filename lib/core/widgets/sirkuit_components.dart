@@ -367,19 +367,19 @@ class SirkuitProductCard extends StatelessWidget {
     final tokens = ThemeManager.tokens(context);
     final bool isDark = ThemeManager.isDark(context);
 
-    return Material(
-      color: tokens.bgSurface,
-      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-      child: InkWell(
-        onTap: onTap,
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-            border: isDark ? Border.all(color: tokens.borderDefault) : null,
-            boxShadow: SirkuitShadows.card(isDark),
-          ),
-          clipBehavior: Clip.antiAlias,
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
+        boxShadow: SirkuitShadows.card(isDark),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
