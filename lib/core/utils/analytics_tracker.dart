@@ -3,7 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 
 class AnalyticsTracker {
-  static final Dio _dio = Dio(
+  @visibleForTesting
+  static final Dio dio = Dio(
     BaseOptions(
       baseUrl: SessionManager.apiBaseUrl,
       connectTimeout: const Duration(seconds: 4),
@@ -13,7 +14,14 @@ class AnalyticsTracker {
         'Content-Type': 'application/json',
       },
     ),
-  );
+  )..interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      // Identity comes from the token only, never from the payload (BUG-015).
+      final token = SessionManager.currentToken;
+      if (token != null && token.isNotEmpty) {
+        options.headers['Authorization'] = 'Bearer $token';
+      }
+      handler.next(options);
+    }));
 
   static Future<void> trackEvent({
     required String eventType,
@@ -31,7 +39,7 @@ class AnalyticsTracker {
         'events': [eventItem]
       };
 
-      await _dio.post('/events', data: payload);
+      await dio.post('/events', data: payload);
       debugPrint("Analytics event recorded: $eventType target: $targetType #$targetId");
     } catch (e) {
       debugPrint("Analytics tracking notice: $e");
@@ -50,10 +58,8 @@ class AnalyticsTracker {
         'product_name': productName,
       };
       if (productId != null) payload['product_id'] = productId;
-      if (SessionManager.userId != null) payload['user_id'] = SessionManager.userId;
-      if (SessionManager.userEmail.isNotEmpty) payload['email'] = SessionManager.userEmail;
 
-      await _dio.post('/track', data: payload);
+      await dio.post('/track', data: payload);
       debugPrint("[AnalyticsTracker] Click berhasil direkam ke /track untuk: $productName (ID: $productId)");
     } catch (e) {
       debugPrint("[AnalyticsTracker] trackProductClick notice: $e");
@@ -107,13 +113,14 @@ class AnalyticsTracker {
     required bool isAdded,
   }) async {
     try {
-      final Map<String, dynamic> payload = {
-        if (productId != null) 'product_id': productId,
-        if (productName != null) 'product_name': productName,
-        if (SessionManager.userId != null) 'user_id': SessionManager.userId,
-        if (SessionManager.userEmail.isNotEmpty) 'email': SessionManager.userEmail,
-      };
-      await _dio.post('/wishlist/toggle', data: payload);
+      final token = SessionManager.currentToken;
+      // Wishlist requires login; skip the API call for guests.
+      if (token != null && token.isNotEmpty) {
+        await dio.post('/wishlist/toggle', data: {
+          if (productId != null) 'product_id': productId,
+          if (productName != null) 'product_name': productName,
+        });
+      }
     } catch (e) {
       debugPrint("[AnalyticsTracker] trackWishlist notice: $e");
     }
