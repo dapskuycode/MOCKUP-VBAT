@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 
 class BrandPage extends StatefulWidget {
   const BrandPage({super.key});
@@ -11,14 +16,47 @@ class BrandPage extends StatefulWidget {
 }
 
 class _BrandPageState extends State<BrandPage> {
+  static const List<String> _popularBrands = [
+    'Apple',
+    'Samsung',
+    'Xiaomi',
+    'Oppo',
+    'Vivo',
+  ];
+
+  static const Set<String> _brandsWithLogo = {
+    'apple',
+    'asus',
+    'oppo',
+    'samsung',
+    'vivo',
+    'xiaomi',
+  };
+
+  static const List<String> _allBrands = [
+    'Advan',
+    'Apple',
+    'Asus',
+    'Infinix',
+    'Itel',
+    'Oppo',
+    'Realme',
+    'Samsung',
+    'Tecno',
+    'Vivo',
+    'Xiaomi',
+  ];
+
+  static const List<String> _indexLetters = [
+    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K',
+    'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V', 'X', 'Z',
+  ];
+
+  final TextEditingController _searchController = TextEditingController();
+  final Map<String, GlobalKey> _sectionKeys = {};
+
   bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
-  Color get _primaryBlue => _tokens.actionPrimary;
-  Color get _bgLight => _tokens.bgCanvas;
-  Color get _cardColor => _tokens.bgSurface;
-  Color get _textDark => _tokens.textPrimary;
-  Color get _textGray => _tokens.textSecondary;
-  Color get _borderColor => _tokens.borderDefault;
 
   @override
   void initState() {
@@ -29,6 +67,7 @@ class _BrandPageState extends State<BrandPage> {
   @override
   void dispose() {
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -36,301 +75,265 @@ class _BrandPageState extends State<BrandPage> {
     if (mounted) setState(() {});
   }
 
+  Map<String, List<String>> get _groupedBrands {
+    final query = _searchController.text.trim().toLowerCase();
+    final filtered = _allBrands.where((b) {
+      return query.isEmpty || b.toLowerCase().contains(query);
+    }).toList();
+
+    final map = <String, List<String>>{};
+    for (final brand in filtered) {
+      final letter = brand[0].toUpperCase();
+      map.putIfAbsent(letter, () => []).add(brand);
+    }
+    return map;
+  }
+
+  void _scrollToLetter(String letter) {
+    final key = _sectionKeys[letter];
+    final ctx = key?.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bgLight,
-      body: SafeArea(
-        child: Stack(
+    final tokens = _tokens;
+    final bool isDark = _isDark;
+    final grouped = _groupedBrands;
+    final availableLetters = grouped.keys.toSet();
+
+    for (final letter in availableLetters) {
+      _sectionKeys.putIfAbsent(letter, () => GlobalKey());
+    }
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+            onPressed: () => context.pop(),
+          ),
+          title: Text(
+            'Brand HP',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+        ),
+        body: Stack(
           children: [
-            Column(
-              children: [
-                // 1. Header (Statis)
-                Container(
-                  height: 64,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: _cardColor,
-                    border: Border(
-                      bottom: BorderSide(color: _borderColor),
+            SirkuitAdaptiveBody(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 28, 32),
+                physics: const BouncingScrollPhysics(),
+                children: [
+                  // --- 1. SearchBar (`11:747`) ---
+                  Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                      boxShadow: SirkuitShadows.card(isDark),
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: 'Cari brand HP…',
+                        hintStyle: SirkuitTypography.bodyMd(
+                          tokens.textTertiary,
+                        ),
+                        prefixIcon: Icon(
+                          Icons.search_rounded,
+                          color: tokens.textTertiary,
+                          size: 20,
+                        ),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                icon: Icon(
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: tokens.textTertiary,
+                                ),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() {});
+                                },
+                              )
+                            : null,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 11,
+                        ),
+                      ),
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back_rounded),
-                        color: _textDark,
-                        onPressed: () => context.pop(),
-                      ),
-                      Expanded(
-                        child: Text(
-                          "Brand Resmi",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: _textDark,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.help_outline_rounded),
-                        color: _textDark,
-                        onPressed: () {},
-                      ),
-                    ],
-                  ),
-                ),
+                  const SizedBox(height: 14),
 
-                // 2. Search & List Content
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      16,
-                      16,
-                      40,
-                      100,
-                    ), // padding right 40 untuk sidebar A-Z
-                    physics: const BouncingScrollPhysics(),
-                    children: [
-                      // Search Bar
-                      Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: _cardColor,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: _borderColor),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                  // --- 2. Sponsored Banner (`11:750`) ---
+                  Material(
+                    color: tokens.bgBrandSubtle,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                    child: InkWell(
+                      onTap: () => context.push('/best-deals'),
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
                         child: Row(
                           children: [
-                            Icon(
-                              Icons.search_rounded,
-                              color: _textGray,
-                              size: 20,
+                            const SirkuitIconTile(
+                              icon: SirkuitIconName.shop,
+                              hue: SirkuitIconHue.orange,
+                              size: SirkuitIconTileSize.s48,
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextField(
-                                style: TextStyle(color: _textDark, fontSize: 14),
-                                decoration: InputDecoration(
-                                  hintText: "Cari brand HP...",
-                                  border: InputBorder.none,
-                                  isDense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  hintStyle: TextStyle(
-                                    color: _textGray.withValues(alpha: 0.7),
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Icons.camera_alt_outlined,
-                              color: _textGray,
-                              size: 20,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Brand Terpopuler
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "Brand Terpopuler",
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: _textDark,
-                              fontSize: 15,
-                            ),
-                          ),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: _textDark,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 90,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          children: [
-                            _buildPopularBrand(context, "Apple"),
-                            _buildPopularBrand(context, "Samsung"),
-                            _buildPopularBrand(context, "Oppo"),
-                            _buildPopularBrand(context, "Xiaomi"),
-                            _buildPopularBrand(context, "Vivo"),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Promo Banner
-                      Container(
-                        height: 120,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              _primaryBlue.withValues(alpha: 0.9),
-                              _primaryBlue.withValues(alpha: 0.5),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
+                            const SizedBox(width: SirkuitSpacing.s12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
+                                  SponsorTierBadge(
+                                    rawTier: 'GOLD',
+                                    fontSize: 11,
+                                    iconSize: 14,
+                                    padding: const EdgeInsets.fromLTRB(
+                                      10,
+                                      4,
+                                      8,
+                                      4,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.orange,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: const Text(
-                                      "SPONSORED",
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 8,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+                                    iconSource: SponsorTierStore.iconFor('GOLD'),
                                   ),
-                                  const SizedBox(height: 8),
-                                  const Text(
-                                    "Bersama BraderParts",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                  const Text(
-                                    "Sparepart Resmi Semua Brand",
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12,
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Sparepart resmi semua brand bersama BraderParts',
+                                    style: SirkuitTypography.labelLg(
+                                      tokens.textPrimary,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.arrow_forward_rounded,
-                                color: Colors.white,
-                              ),
-                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 24),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
 
-                      // Semua Brand List
-                      Text(
-                        "Semua Brand (A-Z)",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: _textDark,
-                          fontSize: 15,
+                  // --- 3. Brand terpopuler (`11:757` & `11:758`) ---
+                  Text(
+                    'Brand terpopuler',
+                    style: SirkuitTypography.titleSm(tokens.textPrimary),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final brand in _popularBrands)
+                        Expanded(
+                          child: _buildPopularBrand(context, brand, tokens),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      _buildLetterHeader("A"),
-                      _buildBrandListItem(
-                        context,
-                        "Apple",
-                        "42 tipe tersedia",
-                        "48",
-                        "120",
-                      ),
-                      _buildBrandListItem(
-                        context,
-                        "Asus",
-                        "28 tipe tersedia",
-                        "12",
-                        "45",
-                      ),
-
-                      const SizedBox(height: 16),
-                      _buildLetterHeader("I"),
-                      _buildBrandListItem(
-                        context,
-                        "Infinix",
-                        "35 tipe tersedia",
-                        "20",
-                        "85",
-                      ),
-
-                      const SizedBox(height: 16),
-                      _buildLetterHeader("O"),
-                      _buildBrandListItem(
-                        context,
-                        "Oppo",
-                        "56 tipe tersedia",
-                        "65",
-                        "150",
-                      ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
+
+                  // --- 4. Semua brand (A–Z) (`11:779` & `11:780`) ---
+                  Text(
+                    'Semua brand (A–Z)',
+                    style: SirkuitTypography.titleSm(tokens.textPrimary),
+                  ),
+                  const SizedBox(height: 14),
+
+                  if (grouped.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: SirkuitStateView(
+                        icon: SirkuitIconName.search,
+                        hue: SirkuitIconHue.blue,
+                        title: 'Brand tidak ditemukan',
+                        description: 'Coba kata kunci pencarian yang lain.',
+                      ),
+                    )
+                  else
+                    Container(
+                      decoration: BoxDecoration(
+                        color: tokens.bgSurface,
+                        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                        boxShadow: SirkuitShadows.card(isDark),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final entry in grouped.entries) ...[
+                            Padding(
+                              key: _sectionKeys[entry.key],
+                              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                              child: Text(
+                                entry.key,
+                                style: SirkuitTypography.labelMd(
+                                  tokens.textBrand,
+                                ),
+                              ),
+                            ),
+                            for (final brand in entry.value)
+                              _buildBrandListItem(context, brand, tokens),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
 
-            // 3. Alphabet Sidebar (Floating on right)
+            // --- 5. Indeks Huruf A-Z Floating (`11:817`) ---
             Positioned(
-              right: 8,
+              right: 6,
               top: 0,
               bottom: 0,
               child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 12,
-                    horizontal: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _cardColor.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _borderColor),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.05),
-                        blurRadius: 4,
-                      ),
-                    ],
-                  ),
+                child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _buildSidebarLetter("A", true),
-                      _buildSidebarLetter("B", false),
-                      _buildSidebarLetter("C", false),
-                      _buildSidebarLetter("D", true),
-                      _buildSidebarLetter("E", false),
-                      _buildSidebarLetter("•", false),
-                      _buildSidebarLetter("I", true),
-                      _buildSidebarLetter("•", false),
-                      _buildSidebarLetter("O", true),
-                      _buildSidebarLetter("•", false),
-                      _buildSidebarLetter("Z", false),
+                      for (final letter in _indexLetters)
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: availableLetters.contains(letter)
+                              ? () => _scrollToLetter(letter)
+                              : null,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 1,
+                            ),
+                            child: Text(
+                              letter,
+                              style: SirkuitTypography.labelSm(
+                                availableLetters.contains(letter)
+                                    ? tokens.textBrand
+                                    : tokens.textDisabled,
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -342,62 +345,51 @@ class _BrandPageState extends State<BrandPage> {
     );
   }
 
-  // --- Helper Widgets ---
-
-  Widget _buildPopularBrand(BuildContext context, String name) {
+  Widget _buildPopularBrand(
+    BuildContext context,
+    String name,
+    SirkuitColors tokens,
+  ) {
+    final bool hasLogo = _brandsWithLogo.contains(name.toLowerCase());
     return GestureDetector(
       onTap: () => context.push('/brand-detail/$name'),
-      child: Padding(
-        padding: const EdgeInsets.only(right: 12),
-        child: Column(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: _cardColor,
-                shape: BoxShape.circle,
-                border: Border.all(color: _borderColor),
-              ),
-              child: ClipOval(
-                child: Image.asset(
-                  'assets/images/brand_${name.toLowerCase()}.png',
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => Center(
-                    child: Icon(
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            clipBehavior: Clip.antiAlias,
+            padding: const EdgeInsets.all(6),
+            child: hasLogo
+                ? Image.asset(
+                    'assets/images/brand_${name.toLowerCase()}.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => Icon(
                       Icons.phone_android_rounded,
-                      color: _textGray,
+                      color: tokens.textBrand,
+                      size: 24,
                     ),
+                  )
+                : Icon(
+                    Icons.phone_android_rounded,
+                    color: tokens.textBrand,
+                    size: 24,
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              name,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: _textDark,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLetterHeader(String letter) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        letter,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
-          color: _isDark ? Colors.blue.shade300 : _primaryBlue,
-        ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: SirkuitTypography.labelSm(tokens.textSecondary),
+          ),
+        ],
       ),
     );
   }
@@ -405,130 +397,57 @@ class _BrandPageState extends State<BrandPage> {
   Widget _buildBrandListItem(
     BuildContext context,
     String name,
-    String typeCount,
-    String courseCount,
-    String productCount,
+    SirkuitColors tokens,
   ) {
-    return GestureDetector(
+    final bool hasLogo = _brandsWithLogo.contains(name.toLowerCase());
+    return InkWell(
       onTap: () => context.push('/brand-detail/$name'),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: _cardColor,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _borderColor),
-        ),
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s16),
         child: Row(
           children: [
             Container(
-              width: 48,
-              height: 48,
-              padding: const EdgeInsets.all(6),
+              width: 32,
+              height: 32,
               decoration: BoxDecoration(
-                color: _isDark ? Colors.black26 : _bgLight,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: _borderColor),
+                color: hasLogo ? Colors.white : tokens.bgBrandSubtle,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: Image.asset(
-                  'assets/images/brand_${name.toLowerCase()}.png',
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => const Icon(
-                    Icons.phone_android_rounded,
-                    color: Colors.grey,
-                  ),
-                ),
-              ),
+              clipBehavior: Clip.antiAlias,
+              padding: hasLogo ? const EdgeInsets.all(2) : EdgeInsets.zero,
+              alignment: Alignment.center,
+              child: hasLogo
+                  ? Image.asset(
+                      'assets/images/brand_${name.toLowerCase()}.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.smartphone_rounded,
+                        size: 16,
+                        color: tokens.textBrand,
+                      ),
+                    )
+                  : Icon(
+                      Icons.smartphone_rounded,
+                      size: 16,
+                      color: tokens.textBrand,
+                    ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: SirkuitSpacing.s12),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: _textDark,
-                    ),
-                  ),
-                  Text(
-                    typeCount,
-                    style: TextStyle(fontSize: 12, color: _textGray),
-                  ),
-                ],
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SirkuitTypography.bodyMd(tokens.textPrimary),
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _primaryBlue.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        "$courseCount Kursus",
-                        style: TextStyle(
-                          color: _primaryBlue,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Text(
-                        "120 Produk",
-                        style: TextStyle(
-                          color: Colors.orange,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: Colors.grey.shade400,
-                  size: 16,
-                ),
-              ],
+            Icon(
+              Icons.chevron_right_rounded,
+              color: tokens.textTertiary,
+              size: 20,
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSidebarLetter(String text, bool isHighlight) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          color: isHighlight ? _primaryBlue : Colors.grey.shade500,
         ),
       ),
     );
