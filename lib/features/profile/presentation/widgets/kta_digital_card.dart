@@ -227,7 +227,11 @@ class KtaDigitalCard extends StatelessWidget {
                 ? Colors.white.withValues(alpha: 0.72)
                 : SirkuitColors.light.textSecondary;
 
-            return Container(
+            return GestureDetector(
+              onTap: isPermanent
+                  ? () => _showQrDialog(context, memberId, memberName)
+                  : null,
+              child: Container(
               width: double.infinity,
               decoration: BoxDecoration(
                 gradient: cardGradient,
@@ -499,6 +503,7 @@ class KtaDigitalCard extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             );
           },
         );

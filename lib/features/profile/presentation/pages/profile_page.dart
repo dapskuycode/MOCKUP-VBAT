@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
@@ -18,8 +19,6 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  bool _isNotificationEnabled = true;
-
   @override
   void initState() {
     super.initState();
@@ -68,582 +67,487 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  Future<void> _openWhatsAppSupport(bool isPremium) async {
+    if (!isPremium) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Fitur Dukungan Bantuan Khusus Pengguna Langganan/Premium',
+          ),
+        ),
+      );
+      return;
+    }
+    final Uri waUri = Uri.parse('https://wa.me/62811268717');
+    if (!await launchUrl(waUri, mode: LaunchMode.externalApplication)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal membuka WhatsApp')),
+        );
+      }
+    }
+  }
+
+  Future<void> _logout() async {
+    await SessionManager.logout();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Berhasil keluar dari akun.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = _tokens;
+    final bool isDark = _isDark;
 
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            SirkuitSpacing.s16,
-            SirkuitSpacing.s12,
-            SirkuitSpacing.s16,
-            SirkuitSpacing.s32,
-          ),
-          child: SirkuitAdaptiveBody(
-            maxWidth: 1120,
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // --- 1. Header Akun (Figma A1 Akun) ---
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Akun',
-                        style: SirkuitTypography.titleLg(tokens.textPrimary),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Notifikasi',
-                      onPressed: () => context.push('/notification'),
-                      constraints: const BoxConstraints(
-                        minWidth: SirkuitSpacing.minTouchTarget,
-                        minHeight: SirkuitSpacing.minTouchTarget,
-                      ),
-                      icon: Icon(
-                        Icons.notifications_outlined,
-                        color: tokens.textBrand,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Pengaturan',
-                      onPressed: () => context.push('/settings'),
-                      constraints: const BoxConstraints(
-                        minWidth: SirkuitSpacing.minTouchTarget,
-                        minHeight: SirkuitSpacing.minTouchTarget,
-                      ),
-                      icon: Icon(
-                        Icons.settings_rounded,
-                        color: tokens.textBrand,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-
-                // --- Responsive Split on Tablet (TB08) ---
-                SirkuitSplitLayout(
-                  breakpoint: SirkuitBreakpoints.mediumMax,
-                  primaryFlex: 5,
-                  secondaryFlex: 5,
-                  primary: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        body: SafeArea(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            child: SirkuitAdaptiveBody(
+              maxWidth: 1120,
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // --- 1. Header Akun (`81:5041` / `83:5049`) ---
+                  Row(
                     children: [
-                      // --- 2. Baris Identitas Pengguna + Tombol Ubah ---
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          ValueListenableBuilder<String>(
-                            valueListenable: SessionManager.userNameNotifier,
-                            builder: (context, name, _) {
-                              return Container(
-                                width: 56,
-                                height: 56,
-                                decoration: BoxDecoration(
-                                  color: tokens.actionPrimary,
-                                  shape: BoxShape.circle,
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  _initialsFrom(name),
-                                  style: SirkuitTypography.titleMd(
-                                    tokens.actionOnPrimary,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                          const SizedBox(width: SirkuitSpacing.s12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ValueListenableBuilder<String>(
-                                  valueListenable:
-                                      SessionManager.userNameNotifier,
-                                  builder: (context, name, _) {
-                                    return Text(
-                                      name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: SirkuitTypography.titleSm(
-                                        tokens.textPrimary,
-                                      ),
-                                    );
-                                  },
-                                ),
-                                const SizedBox(height: SirkuitSpacing.s2),
-                                ValueListenableBuilder<bool>(
-                                  valueListenable:
-                                      SessionManager.isProfileCompleteNotifier,
-                                  builder: (context, isComplete, _) {
-                                    final city = SessionManager.city;
-                                    final age = SessionManager.userAge;
-                                    final subtitle = isComplete
-                                        ? '$city · Usia $age Thn'
-                                        : (city != null && age != null
-                                              ? '$city · Usia $age Thn (Belum Lengkap)'
-                                              : 'Profil belum lengkap');
-                                    return Text(
-                                      subtitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: SirkuitTypography.bodySm(
-                                        isComplete
-                                            ? tokens.textSecondary
-                                            : tokens.textWarning,
-                                      ),
-                                    );
-                                  },
-                                ),
-                                ValueListenableBuilder<String>(
-                                  valueListenable:
-                                      SessionManager.userEmailNotifier,
-                                  builder: (context, email, _) {
-                                    if (email.isEmpty) {
-                                      return const SizedBox.shrink();
-                                    }
-                                    return Text(
-                                      email,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: SirkuitTypography.bodySm(
-                                        tokens.textSecondary,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: SirkuitSpacing.s8),
-                          Stack(
-                            clipBehavior: Clip.none,
-                            alignment: Alignment.centerRight,
-                            children: [
-                              TextButton(
-                                onPressed: _openEditProfile,
-                                style: TextButton.styleFrom(
-                                  backgroundColor: tokens.bgBrandSubtle,
-                                  foregroundColor: tokens.textBrand,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: SirkuitSpacing.s16,
-                                    vertical: SirkuitSpacing.s8,
-                                  ),
-                                  minimumSize: const Size(
-                                    SirkuitSpacing.minTouchTarget,
-                                    36,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      SirkuitSpacing.rFull,
-                                    ),
-                                  ),
-                                ),
-                                child: Text(
-                                  'Ubah',
-                                  style: SirkuitTypography.labelMd(
-                                    tokens.textBrand,
-                                  ),
-                                ),
-                              ),
-                              ValueListenableBuilder<bool>(
-                                valueListenable:
-                                    SessionManager.isProfileCompleteNotifier,
-                                builder: (context, isComplete, _) {
-                                  return ValueListenableBuilder<bool>(
-                                    valueListenable: SessionManager.isLoggedIn,
-                                    builder: (context, isLoggedIn, _) {
-                                      if (isLoggedIn && !isComplete) {
-                                        return Positioned(
-                                          right: 76,
-                                          child: ProfileBubbleChat(
-                                            onTap: _openEditProfile,
-                                          ),
-                                        );
-                                      }
-                                      return const SizedBox.shrink();
-                                    },
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ],
+                      Expanded(
+                        child: Text(
+                          'Akun',
+                          style: SirkuitTypography.titleLg(
+                            tokens.textPrimary,
+                          ).copyWith(fontWeight: FontWeight.w800),
+                        ),
                       ),
-                      const SizedBox(height: SirkuitSpacing.s16),
-
-                      // --- 3. KTA Digital VBAT ---
-                      KtaDigitalCard(isDark: _isDark),
-                      const SizedBox(height: SirkuitSpacing.s16),
-
-                      // --- 4. Strip Statistik 4 Kolom (Figma A1 Akun) ---
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: SirkuitSpacing.s16,
+                      IconButton(
+                        tooltip: 'Pengaturan',
+                        onPressed: () => context.push('/settings'),
+                        constraints: const BoxConstraints(
+                          minWidth: SirkuitSpacing.minTouchTarget,
+                          minHeight: SirkuitSpacing.minTouchTarget,
                         ),
-                        decoration: BoxDecoration(
-                          color: tokens.bgSurface,
-                          borderRadius: BorderRadius.circular(
-                            SirkuitSpacing.r16,
-                          ),
-                          border: Border.all(color: tokens.borderDefault),
+                        icon: const SirkuitIcon(
+                          SirkuitIconName.gear,
+                          size: 24,
                         ),
-                        child: Row(
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s12),
+
+                  // --- 2. Baris Identitas Pengguna (`12:862` / `83:5052`) ---
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      ValueListenableBuilder<String>(
+                        valueListenable: SessionManager.userNameNotifier,
+                        builder: (context, name, _) {
+                          return Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: tokens.textBrand,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              _initialsFrom(name),
+                              style: SirkuitTypography.titleMd(
+                                tokens.bgSurface,
+                              ).copyWith(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: _buildStatItem('42', 'Video', tokens),
+                            ValueListenableBuilder<String>(
+                              valueListenable: SessionManager.userNameNotifier,
+                              builder: (context, name, _) {
+                                return Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: SirkuitTypography.titleMd(
+                                    tokens.textPrimary,
+                                  ),
+                                );
+                              },
                             ),
-                            _verticalDivider(tokens),
-                            Expanded(
-                              child: _buildStatItem('2', 'Kelas', tokens),
+                            const SizedBox(height: SirkuitSpacing.s2),
+                            ValueListenableBuilder<bool>(
+                              valueListenable:
+                                  SessionManager.isProfileCompleteNotifier,
+                              builder: (context, isComplete, _) {
+                                final city = SessionManager.city;
+                                final age = SessionManager.userAge;
+                                final subtitle = isComplete
+                                    ? '$city · Usia $age Thn'
+                                    : (city != null && age != null
+                                          ? '$city · Usia $age Thn (Belum Lengkap)'
+                                          : 'Profil belum lengkap');
+                                return Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: SirkuitTypography.bodySm(
+                                    isComplete
+                                        ? tokens.textSecondary
+                                        : tokens.textWarning,
+                                  ).copyWith(fontSize: 13),
+                                );
+                              },
                             ),
-                            _verticalDivider(tokens),
-                            Expanded(
-                              child: _buildStatItem('5', 'Sertifikat', tokens),
-                            ),
-                            _verticalDivider(tokens),
-                            Expanded(
-                              child: _buildStatItem('78%', 'Progres', tokens),
+                            ValueListenableBuilder<String>(
+                              valueListenable: SessionManager.userEmailNotifier,
+                              builder: (context, email, _) {
+                                if (email.isEmpty) {
+                                  return const SizedBox.shrink();
+                                }
+                                return Text(
+                                  email,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: SirkuitTypography.bodySm(
+                                    tokens.textTertiary,
+                                  ),
+                                );
+                              },
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: SirkuitSpacing.s16),
-
-                      // --- 5. Gamifikasi & Badges ---
-                      GamificationBadgesSection(isDark: _isDark),
+                      const SizedBox(width: SirkuitSpacing.s8),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.centerRight,
+                        children: [
+                          Material(
+                            color: tokens.bgMuted,
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r16,
+                            ),
+                            child: InkWell(
+                              onTap: _openEditProfile,
+                              borderRadius: BorderRadius.circular(
+                                SirkuitSpacing.r16,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                child: Text(
+                                  'Ubah',
+                                  style: SirkuitTypography.labelLg(
+                                    tokens.textBrand,
+                                  ).copyWith(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          ValueListenableBuilder<bool>(
+                            valueListenable:
+                                SessionManager.isProfileCompleteNotifier,
+                            builder: (context, isComplete, _) {
+                              return ValueListenableBuilder<bool>(
+                                valueListenable: SessionManager.isLoggedIn,
+                                builder: (context, isLoggedIn, _) {
+                                  if (isLoggedIn && !isComplete) {
+                                    return Positioned(
+                                      right: 76,
+                                      child: ProfileBubbleChat(
+                                        onTap: _openEditProfile,
+                                      ),
+                                    );
+                                  }
+                                  return const SizedBox.shrink();
+                                },
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ],
                   ),
-                  secondary: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+                  const SizedBox(height: 20),
 
-                  // --- 6. Menu: PEMBELAJARAN ---
-                  _buildMenuSection('PEMBELAJARAN', tokens, [
-                    _buildMenuItem(
-                      SirkuitIconName.dashboard,
-                      SirkuitIconHue.blue,
-                      'Dashboard Saya',
-                      tokens,
-                      onTap: () => context.push('/learning-dashboard'),
-                    ),
-                    _buildMenuItem(
-                      SirkuitIconName.certificate,
-                      SirkuitIconHue.green,
-                      'Sertifikasi',
-                      tokens,
-                      onTap: () => context.push('/certificate'),
-                    ),
-                    _buildMenuItem(
-                      SirkuitIconName.clock,
-                      SirkuitIconHue.sky,
-                      'Riwayat Belajar',
-                      tokens,
-                      onTap: () => context.push('/learning-history'),
-                    ),
-                    _buildMenuItem(
-                      SirkuitIconName.heart,
-                      SirkuitIconHue.orange,
-                      'Wishlist Toko',
-                      tokens,
-                      onTap: () => context.push('/wishlist'),
-                    ),
-                    _buildMenuItem(
-                      SirkuitIconName.ebook,
-                      SirkuitIconHue.green,
-                      'E-Book & Modul Panduan',
-                      tokens,
-                      showBorder: false,
-                      onTap: () => context.push('/ebooks'),
-                    ),
-                  ]),
+                  // --- Responsive Split on Tablet (`TB08`), Vertical on Phone (`A1`) ---
+                  SirkuitSplitLayout(
+                    breakpoint: SirkuitBreakpoints.mediumMax,
+                    primaryFlex: 5,
+                    secondaryFlex: 5,
+                    spacing: SirkuitSpacing.s16,
+                    primary: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // --- 3. KTA Digital VBAT (`12:873`) ---
+                        KtaDigitalCard(isDark: isDark),
+                        const SizedBox(height: SirkuitSpacing.s16),
 
-                  // --- 7. Menu: AKUN & LANGGANAN ---
-                  _buildMenuSection('AKUN & LANGGANAN', tokens, [
-                    _buildMenuItem(
-                      SirkuitIconName.receipt,
-                      SirkuitIconHue.blue,
-                      'Riwayat Transaksi',
-                      tokens,
-                      onTap: () => context.push('/transaction-history'),
-                    ),
-                    _buildMenuItem(
-                      SirkuitIconName.crown,
-                      SirkuitIconHue.amber,
-                      'Langganan',
-                      tokens,
-                      showBorder: false,
-                      onTap: () => context.push('/subscription'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: SirkuitSpacing.s8,
-                              vertical: SirkuitSpacing.s2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: tokens.badgePromo,
-                              borderRadius: BorderRadius.circular(
-                                SirkuitSpacing.rFull,
-                              ),
-                            ),
-                            child: Text(
-                              'PRO',
-                              style: SirkuitTypography.labelSm(
-                                tokens.badgeOnPromo,
-                              ),
+                        // --- 4. Strip Statistik 4 Kolom (`12:893` / `83:5064`) ---
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: tokens.bgSurface,
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r16,
                             ),
                           ),
-                          const SizedBox(width: SirkuitSpacing.s4),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: tokens.textTertiary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ]),
-
-                  // --- 8. Menu: PENGATURAN ---
-                  _buildMenuSection('PENGATURAN', tokens, [
-                    _buildMenuItem(
-                      SirkuitIconName.gear,
-                      SirkuitIconHue.blue,
-                      'Tema',
-                      tokens,
-                      trailing: _buildThemeToggle(tokens),
-                      onTap: () => context.push('/theme-settings'),
-                    ),
-                    _buildMenuItem(
-                      SirkuitIconName.bell,
-                      SirkuitIconHue.blue,
-                      'Notifikasi',
-                      tokens,
-                      trailing: Switch.adaptive(
-                        value: _isNotificationEnabled,
-                        activeThumbColor: tokens.actionPrimary,
-                        onChanged: (val) =>
-                            setState(() => _isNotificationEnabled = val),
-                      ),
-                    ),
-                    _buildMenuItem(
-                      SirkuitIconName.globe,
-                      SirkuitIconHue.sky,
-                      'Bahasa',
-                      tokens,
-                      showBorder: false,
-                      onTap: () => context.push('/language'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'ID',
-                            style: SirkuitTypography.labelMd(
-                              tokens.textSecondary,
-                            ),
-                          ),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: tokens.textTertiary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ]),
-
-                  // --- 9. Menu: LAINNYA ---
-                  _buildMenuSection('LAINNYA', tokens, [
-                    _buildMenuItem(
-                      SirkuitIconName.info,
-                      SirkuitIconHue.blue,
-                      'Bantuan & FAQ',
-                      tokens,
-                      onTap: () => context.push('/help-center'),
-                    ),
-                    ValueListenableBuilder<bool>(
-                      valueListenable: SessionManager.isPremium,
-                      builder: (context, isPremium, child) {
-                        return _buildMenuItem(
-                          SirkuitIconName.headset,
-                          SirkuitIconHue.sky,
-                          'Dukungan Bantuan (WhatsApp)',
-                          tokens,
-                          trailing: isPremium
-                              ? Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: tokens.textTertiary,
-                                )
-                              : Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: SirkuitSpacing.s8,
-                                    vertical: SirkuitSpacing.s4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: tokens.bgMuted,
-                                    borderRadius: BorderRadius.circular(
-                                      SirkuitSpacing.r8,
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: SessionManager.streakDaysNotifier,
+                            builder: (context, streakDays, _) {
+                              return Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildStatItem(
+                                      '42',
+                                      'Video',
+                                      tokens,
+                                      showLeftBorder: false,
                                     ),
                                   ),
-                                  child: Text(
-                                    'PREMIUM',
-                                    style: SirkuitTypography.labelSm(
-                                      tokens.textTertiary,
+                                  Expanded(
+                                    child: _buildStatItem('2', 'Kelas', tokens),
+                                  ),
+                                  Expanded(
+                                    child: _buildStatItem(
+                                      '1',
+                                      'Sertifikat',
+                                      tokens,
                                     ),
                                   ),
-                                ),
-                          onTap: () async {
-                            if (!isPremium) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Fitur Dukungan Bantuan Khusus Pengguna Langganan/Premium',
+                                  Expanded(
+                                    child: _buildStatItem(
+                                      '$streakDays 🔥',
+                                      'Streak',
+                                      tokens,
+                                    ),
                                   ),
-                                ),
+                                ],
                               );
-                              return;
-                            }
-                            final Uri waUri = Uri.parse(
-                              'https://wa.me/62811268717',
-                            );
-                            if (!await launchUrl(
-                              waUri,
-                              mode: LaunchMode.externalApplication,
-                            )) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Gagal membuka WhatsApp'),
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                        );
-                      },
-                    ),
-                    _buildMenuItem(
-                      SirkuitIconName.rocket,
-                      SirkuitIconHue.orange,
-                      'Tour Aplikasi (Onboarding)',
-                      tokens,
-                      onTap: () => context.push('/onboarding'),
-                    ),
-                    _buildMenuItem(
-                      SirkuitIconName.phone,
-                      SirkuitIconHue.blue,
-                      'Tentang VBat Ponsel',
-                      tokens,
-                      showBorder: false,
-                      onTap: () => context.push('/about'),
-                    ),
-                  ]),
-
-                  // --- 10. Logout ---
-                  const SizedBox(height: SirkuitSpacing.s8),
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: () async {
-                        await SessionManager.logout();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Berhasil keluar dari akun.'),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        }
-                      },
-                      style: TextButton.styleFrom(
-                        backgroundColor: tokens.statusDanger.withValues(
-                          alpha: 0.12,
-                        ),
-                        foregroundColor: tokens.textDanger,
-                        minimumSize: const Size(0, SirkuitSpacing.minTouchTarget),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SirkuitSpacing.s24,
-                          vertical: SirkuitSpacing.s12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            SirkuitSpacing.rFull,
+                            },
                           ),
                         ),
-                      ),
-                      icon: const Icon(Icons.logout_rounded, size: 20),
-                      label: Text(
-                        'Keluar dari Akun',
-                        style: SirkuitTypography.labelLg(tokens.textDanger),
-                      ),
+                        const SizedBox(height: SirkuitSpacing.s16),
+
+                        // --- 5. Badge & Pencapaian (`12:906` / `83:5077`) ---
+                        GamificationBadgesSection(isDark: isDark),
+                      ],
+                    ),
+                    secondary: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // --- 6. Menu: PEMBELAJARAN (`12:927`) ---
+                        _buildMenuSection('PEMBELAJARAN', tokens, [
+                          _buildMenuItem(
+                            SirkuitIconName.dashboard,
+                            SirkuitIconHue.blue,
+                            'Kelas & hasil belajar',
+                            tokens,
+                            onTap: () => context.push('/learning-dashboard'),
+                          ),
+                          _buildMenuItem(
+                            SirkuitIconName.certificate,
+                            SirkuitIconHue.green,
+                            'Sertifikat',
+                            tokens,
+                            onTap: () => context.push('/certificate'),
+                          ),
+                          _buildMenuItem(
+                            SirkuitIconName.ebook,
+                            SirkuitIconHue.green,
+                            'E-book & modul',
+                            tokens,
+                            onTap: () => context.push('/ebooks'),
+                          ),
+                          _buildMenuItem(
+                            SirkuitIconName.clock,
+                            SirkuitIconHue.sky,
+                            'Riwayat belajar',
+                            tokens,
+                            onTap: () => context.push('/learning-history'),
+                          ),
+                          _buildMenuItem(
+                            SirkuitIconName.download,
+                            SirkuitIconHue.blue,
+                            'Bacaan & video offline',
+                            tokens,
+                            onTap: () => context.push('/ebooks'),
+                          ),
+                        ]),
+
+                        // --- 7. Menu: AKUN & LANGGANAN (`12:959`) ---
+                        ValueListenableBuilder<bool>(
+                          valueListenable: SessionManager.isPremium,
+                          builder: (context, isPremium, _) {
+                            return _buildMenuSection(
+                              'AKUN & LANGGANAN',
+                              tokens,
+                              [
+                                _buildMenuItem(
+                                  SirkuitIconName.crown,
+                                  SirkuitIconHue.amber,
+                                  'Langganan',
+                                  tokens,
+                                  trailingText:
+                                      isPremium ? 'Premium' : 'Free Premium',
+                                  onTap: () => context.push('/subscription'),
+                                ),
+                                _buildMenuItem(
+                                  SirkuitIconName.receipt,
+                                  SirkuitIconHue.blue,
+                                  'Riwayat transaksi',
+                                  tokens,
+                                  onTap: () =>
+                                      context.push('/transaction-history'),
+                                ),
+                                _buildMenuItem(
+                                  SirkuitIconName.heart,
+                                  SirkuitIconHue.orange,
+                                  'Wishlist toko',
+                                  tokens,
+                                  onTap: () => context.push('/wishlist'),
+                                ),
+                                _buildMenuItem(
+                                  SirkuitIconName.chat,
+                                  SirkuitIconHue.blue,
+                                  'Konsultasi WA Pak Tomi',
+                                  tokens,
+                                  trailingText: 'Premium',
+                                  onTap: () => _openWhatsAppSupport(isPremium),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+
+                        // --- 8. Menu: PENGATURAN & LAINNYA (`12:985`) ---
+                        _buildMenuSection(
+                          'PENGATURAN & LAINNYA',
+                          tokens,
+                          [
+                            _buildMenuItem(
+                              SirkuitIconName.gear,
+                              SirkuitIconHue.blue,
+                              'Pengaturan',
+                              tokens,
+                              onTap: () => context.push('/settings'),
+                            ),
+                            _buildMenuItem(
+                              SirkuitIconName.headset,
+                              SirkuitIconHue.sky,
+                              'Bantuan & FAQ',
+                              tokens,
+                              onTap: () => context.push('/help-center'),
+                            ),
+                            _buildMenuItem(
+                              SirkuitIconName.rocket,
+                              SirkuitIconHue.orange,
+                              'Tour aplikasi',
+                              tokens,
+                              onTap: () => context.push('/onboarding'),
+                            ),
+                            _buildMenuItem(
+                              SirkuitIconName.info,
+                              SirkuitIconHue.blue,
+                              'Tentang VBAT Ponsel',
+                              tokens,
+                              onTap: () => context.push('/about'),
+                            ),
+                            _buildMenuItem(
+                              SirkuitIconName.logout,
+                              SirkuitIconHue.orange,
+                              'Keluar dari akun',
+                              tokens,
+                              onTap: _logout,
+                            ),
+                          ],
+                          bottomPadding: 0,
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            ],
           ),
         ),
       ),
-    ),
     );
   }
 
-  Widget _verticalDivider(SirkuitColors tokens) {
-    return Container(width: 1, height: 32, color: tokens.borderDefault);
-  }
-
-  Widget _buildStatItem(String value, String label, SirkuitColors tokens) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: SirkuitTypography.titleMd(
-            tokens.textPrimary,
-          ).copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: SirkuitSpacing.s2),
-        Text(
-          label,
-          style: SirkuitTypography.bodySm(tokens.textSecondary),
-        ),
-      ],
+  Widget _buildStatItem(
+    String value,
+    String label,
+    SirkuitColors tokens, {
+    bool showLeftBorder = true,
+  }) {
+    return Container(
+      decoration: showLeftBorder
+          ? BoxDecoration(
+              border: Border(
+                left: BorderSide(color: tokens.borderDefault, width: 1),
+              ),
+            )
+          : null,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            value,
+            style: SirkuitTypography.titleMd(tokens.textPrimary),
+          ),
+          const SizedBox(height: SirkuitSpacing.s2),
+          Text(
+            label,
+            style: SirkuitTypography.bodySm(tokens.textSecondary),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildMenuSection(
     String title,
     SirkuitColors tokens,
-    List<Widget> items,
-  ) {
+    List<Widget> items, {
+    double bottomPadding = SirkuitSpacing.s16,
+  }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: SirkuitSpacing.s20),
+      padding: EdgeInsets.only(bottom: bottomPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(
-              left: SirkuitSpacing.s4,
-              bottom: SirkuitSpacing.s8,
-            ),
-            child: Text(
-              title,
-              style: SirkuitTypography.labelMd(
-                tokens.textTertiary,
-              ).copyWith(letterSpacing: 0.6),
-            ),
+          Text(
+            title,
+            style: SirkuitTypography.labelMd(tokens.textSecondary),
           ),
+          const SizedBox(height: SirkuitSpacing.s8),
           Container(
             decoration: BoxDecoration(
               color: tokens.bgSurface,
               borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-              border: Border.all(color: tokens.borderDefault),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(children: items),
@@ -658,106 +562,47 @@ class _ProfilePageState extends State<ProfilePage> {
     SirkuitIconHue hue,
     String title,
     SirkuitColors tokens, {
-    Widget? trailing,
-    bool showBorder = true,
-    VoidCallback? onTap,
+    String? trailingText,
+    required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap ?? () {},
-      child: Container(
-        constraints: const BoxConstraints(
-          minHeight: SirkuitSpacing.minTouchTarget,
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: SirkuitSpacing.s16,
-          vertical: SirkuitSpacing.s12,
-        ),
-        decoration: BoxDecoration(
-          border: showBorder
-              ? Border(bottom: BorderSide(color: tokens.borderDefault))
-              : null,
-        ),
-        child: Row(
-          children: [
-            SirkuitIconTile(
-              icon: icon,
-              hue: hue,
-              size: SirkuitIconTileSize.s40,
-            ),
-            const SizedBox(width: SirkuitSpacing.s12),
-            Expanded(
-              child: Text(
-                title,
-                style: SirkuitTypography.bodyMd(
-                  tokens.textPrimary,
-                ).copyWith(fontWeight: FontWeight.w500),
-              ),
-            ),
-            trailing ??
-                Icon(Icons.chevron_right_rounded, color: tokens.textTertiary),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildThemeToggle(SirkuitColors tokens) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: ThemeManager.themeModeNotifier,
-      builder: (context, currentMode, _) {
-        return Container(
-          padding: const EdgeInsets.all(SirkuitSpacing.s4),
-          decoration: BoxDecoration(
-            color: tokens.bgMuted,
-            borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
-            border: Border.all(color: tokens.borderDefault),
-          ),
+    return Material(
+      color: tokens.bgSurface,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s16),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              _buildThemeBtn(
-                tokens: tokens,
-                icon: Icons.light_mode_rounded,
-                isSelected: currentMode == ThemeMode.light,
-                onTap: () => ThemeManager.setTheme(ThemeMode.light),
+              SirkuitIconTile(
+                icon: icon,
+                hue: hue,
+                size: SirkuitIconTileSize.s40,
               ),
-              _buildThemeBtn(
-                tokens: tokens,
-                icon: Icons.dark_mode_rounded,
-                isSelected: currentMode == ThemeMode.dark,
-                onTap: () => ThemeManager.setTheme(ThemeMode.dark),
+              const SizedBox(width: SirkuitSpacing.s12),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                ),
               ),
-              _buildThemeBtn(
-                tokens: tokens,
-                icon: Icons.settings_suggest_rounded,
-                isSelected: currentMode == ThemeMode.system,
-                onTap: () => ThemeManager.setTheme(ThemeMode.system),
+              if (trailingText != null && trailingText.isNotEmpty) ...[
+                const SizedBox(width: SirkuitSpacing.s8),
+                Text(
+                  trailingText,
+                  style: SirkuitTypography.bodySm(tokens.textTertiary),
+                ),
+              ],
+              const SizedBox(width: SirkuitSpacing.s4),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: tokens.textTertiary,
               ),
             ],
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildThemeBtn({
-    required SirkuitColors tokens,
-    required IconData icon,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: isSelected ? tokens.bgSurface : Colors.transparent,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Icon(
-          icon,
-          color: isSelected ? tokens.textBrand : tokens.textTertiary,
-          size: 16,
         ),
       ),
     );
