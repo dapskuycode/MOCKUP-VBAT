@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -50,65 +51,88 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = ThemeManager.tokens(context);
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeManager.themeModeNotifier,
+      builder: (context, themeMode, child) {
+        final tokens = ThemeManager.tokens(context);
+        final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: tokens.bgSurface,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
-          onPressed: () => context.pop(),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            SirkuitSpacing.s16,
-            SirkuitSpacing.s8,
-            SirkuitSpacing.s16,
-            SirkuitSpacing.s24,
-          ),
-          child: SirkuitAdaptiveBody(
-            maxWidth: 460,
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Lupa kata sandi',
-                  style: SirkuitTypography.display(tokens.textPrimary),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: isDark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: tokens.bgSurface,
+            body: SafeArea(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                child: SirkuitAdaptiveBody(
+                  maxWidth: 460,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: IconButton(
+                            onPressed: () {
+                              if (context.canPop()) {
+                                context.pop();
+                              } else {
+                                context.go('/login');
+                              }
+                            },
+                            icon: Icon(
+                              Icons.arrow_back_rounded,
+                              color: tokens.textPrimary,
+                            ),
+                            tooltip: 'Kembali',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      Text(
+                        'Lupa kata sandi',
+                        style: SirkuitTypography.titleLg(tokens.textPrimary),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      Text(
+                        'Masukkan email akunmu. Kami kirim kode verifikasi untuk membuat kata sandi baru.',
+                        style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      SirkuitTextField(
+                        controller: _emailController,
+                        label: 'Email',
+                        hintText: 'andi@example.com',
+                        errorText: _errorText,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _submit(),
+                        onChanged: (_) {
+                          if (_errorText != null) {
+                            setState(() => _errorText = null);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      SirkuitButton(
+                        label: 'Kirim kode verifikasi',
+                        isLoading: _loading,
+                        onPressed: _submit,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: SirkuitSpacing.s8),
-                Text(
-                  'Masukkan email akunmu. Kami kirim kode verifikasi untuk membuat kata sandi baru.',
-                  style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s20),
-                SirkuitTextField(
-                  controller: _emailController,
-                  label: 'Email',
-                  hintText: 'teknisi@vbat.com',
-                  errorText: _errorText,
-                  keyboardType: TextInputType.emailAddress,
-                  onChanged: (_) {
-                    if (_errorText != null) {
-                      setState(() => _errorText = null);
-                    }
-                  },
-                ),
-                const SizedBox(height: SirkuitSpacing.s20),
-                SirkuitButton(
-                  label: 'Kirim kode verifikasi',
-                  isLoading: _loading,
-                  onPressed: _submit,
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
