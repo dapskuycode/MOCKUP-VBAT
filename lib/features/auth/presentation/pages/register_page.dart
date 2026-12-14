@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -100,205 +101,201 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = ThemeManager.tokens(context);
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeManager.themeModeNotifier,
+      builder: (context, themeMode, child) {
+        final tokens = ThemeManager.tokens(context);
+        final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: tokens.bgSurface,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
-          onPressed: () => context.pop(),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            SirkuitSpacing.s16,
-            0,
-            SirkuitSpacing.s16,
-            SirkuitSpacing.s24,
-          ),
-          child: SirkuitAdaptiveBody(
-            maxWidth: 460,
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Buat akun',
-                  style: SirkuitTypography.display(tokens.textPrimary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                SirkuitTextField(
-                  controller: _nameController,
-                  label: 'Nama lengkap (untuk sertifikat)',
-                  hintText: 'Andi Pratama Wijaya',
-                  helperText: 'Dicetak permanen di sertifikat & KTA',
-                  keyboardType: TextInputType.name,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                SirkuitTextField(
-                  controller: _emailController,
-                  label: 'Email',
-                  hintText: 'andi@example.com',
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                SirkuitTextField(
-                  controller: _passwordController,
-                  label: 'Kata sandi',
-                  hintText: '••••••••',
-                  helperText: 'Min. 8 karakter',
-                  obscureText: _isObscurePassword,
-                  textInputAction: TextInputAction.next,
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _isObscurePassword
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: tokens.textSecondary,
-                      size: 20,
-                    ),
-                    onPressed: () => setState(
-                      () => _isObscurePassword = !_isObscurePassword,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                SirkuitTextField(
-                  controller: _confirmPasswordController,
-                  label: 'Konfirmasi kata sandi',
-                  hintText: '••••••••',
-                  obscureText: _isObscureConfirmPassword,
-                  textInputAction: TextInputAction.done,
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _isObscureConfirmPassword
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: tokens.textSecondary,
-                      size: 20,
-                    ),
-                    onPressed: () => setState(
-                      () => _isObscureConfirmPassword =
-                          !_isObscureConfirmPassword,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: SirkuitSpacing.s20),
-                SirkuitButton(
-                  label: 'Daftar',
-                  isLoading: _isLoading,
-                  onPressed: (_isButtonEnabled && !_isLoading)
-                      ? _handleRegister
-                      : null,
-                ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Divider(color: tokens.borderDefault, height: 1),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: SirkuitSpacing.s12,
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: isDark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: tokens.bgSurface,
+            body: SafeArea(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                child: SirkuitAdaptiveBody(
+                  maxWidth: 460,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: IconButton(
+                            onPressed: () {
+                              if (context.canPop()) {
+                                context.pop();
+                              } else {
+                                context.go('/login');
+                              }
+                            },
+                            icon: Icon(
+                              Icons.arrow_back_rounded,
+                              color: tokens.textPrimary,
+                            ),
+                            tooltip: 'Kembali',
+                          ),
+                        ),
                       ),
-                      child: Text(
-                        'atau',
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      Text(
+                        'Buat akun',
+                        style: SirkuitTypography.titleLg(tokens.textPrimary),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      SirkuitTextField(
+                        controller: _nameController,
+                        label: 'Nama lengkap (untuk sertifikat)',
+                        hintText: 'Andi Pratama Wijaya',
+                        helperText: 'Dicetak permanen di sertifikat & KTA',
+                        keyboardType: TextInputType.name,
+                        textInputAction: TextInputAction.next,
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      SirkuitTextField(
+                        controller: _emailController,
+                        label: 'Email',
+                        hintText: 'andi@example.com',
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      SirkuitTextField(
+                        controller: _passwordController,
+                        label: 'Kata sandi',
+                        hintText: '••••••••',
+                        helperText: 'Min. 8 karakter',
+                        obscureText: _isObscurePassword,
+                        textInputAction: TextInputAction.next,
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _isObscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: tokens.textSecondary,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(
+                            () => _isObscurePassword = !_isObscurePassword,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      SirkuitTextField(
+                        controller: _confirmPasswordController,
+                        label: 'Konfirmasi kata sandi',
+                        hintText: '••••••••',
+                        obscureText: _isObscureConfirmPassword,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _handleRegister(),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _isObscureConfirmPassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: tokens.textSecondary,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(
+                            () => _isObscureConfirmPassword =
+                                !_isObscureConfirmPassword,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      SirkuitButton(
+                        label: 'Daftar',
+                        isLoading: _isLoading,
+                        onPressed: (_isButtonEnabled && !_isLoading)
+                            ? _handleRegister
+                            : null,
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Divider(
+                              color: tokens.borderDefault,
+                              height: 1,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SirkuitSpacing.s12,
+                            ),
+                            child: Text(
+                              'atau',
+                              style: SirkuitTypography.bodySm(
+                                tokens.textTertiary,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Divider(
+                              color: tokens.borderDefault,
+                              height: 1,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: SirkuitSpacing.s12,
+                        runSpacing: SirkuitSpacing.s8,
+                        children: [
+                          _buildCompactSSOBox(
+                            tokens,
+                            tooltip: 'Google',
+                            imagePath: 'assets/images/google_logo.png',
+                            fallbackIcon: Icons.g_mobiledata_rounded,
+                            fallbackColor: const Color(0xFFEA4335),
+                          ),
+                          _buildCompactSSOBox(
+                            tokens,
+                            tooltip: 'Apple',
+                            imagePath: 'assets/images/apple_logo.png',
+                            fallbackIcon: Icons.apple_rounded,
+                            fallbackColor: tokens.textPrimary,
+                            tintColor: isDark ? tokens.textPrimary : null,
+                          ),
+                          _buildCompactSSOBox(
+                            tokens,
+                            tooltip: 'Facebook',
+                            imagePath: 'assets/images/facebook_logo.png',
+                            fallbackIcon: Icons.facebook_rounded,
+                            fallbackColor: const Color(0xFF1877F2),
+                          ),
+                          _buildCompactSSOBox(
+                            tokens,
+                            tooltip: 'WhatsApp',
+                            imagePath: 'assets/images/whatsapp_logo.png',
+                            fallbackIcon: Icons.chat_rounded,
+                            fallbackColor: const Color(0xFF25D366),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      Text(
+                        'Google · Apple · Facebook · WhatsApp',
+                        textAlign: TextAlign.center,
                         style: SirkuitTypography.bodySm(tokens.textTertiary),
                       ),
-                    ),
-                    Expanded(
-                      child: Divider(color: tokens.borderDefault, height: 1),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildCompactSSOBox(
-                        tokens,
-                        tooltip: 'Google',
-                        imagePath: 'assets/images/google_logo.png',
-                        fallbackIcon: Icons.g_mobiledata_rounded,
-                        fallbackColor: const Color(0xFFEA4335),
-                      ),
-                    ),
-                    const SizedBox(width: SirkuitSpacing.s8),
-                    Expanded(
-                      child: _buildCompactSSOBox(
-                        tokens,
-                        tooltip: 'Apple',
-                        imagePath: 'assets/images/apple_logo.png',
-                        fallbackIcon: Icons.apple_rounded,
-                        fallbackColor: tokens.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: SirkuitSpacing.s8),
-                    Expanded(
-                      child: _buildCompactSSOBox(
-                        tokens,
-                        tooltip: 'Facebook',
-                        imagePath: 'assets/images/facebook_logo.png',
-                        fallbackIcon: Icons.facebook_rounded,
-                        fallbackColor: const Color(0xFF1877F2),
-                      ),
-                    ),
-                    const SizedBox(width: SirkuitSpacing.s8),
-                    Expanded(
-                      child: _buildCompactSSOBox(
-                        tokens,
-                        tooltip: 'WhatsApp',
-                        imagePath: 'assets/images/whatsapp_logo.png',
-                        fallbackIcon: Icons.chat_rounded,
-                        fallbackColor: const Color(0xFF25D366),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: SirkuitSpacing.s8),
-                Text(
-                  'Google · Apple · Facebook · WhatsApp',
-                  textAlign: TextAlign.center,
-                  style: SirkuitTypography.bodySm(tokens.textTertiary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s20),
-                SirkuitButton(
-                  label: 'Masuk sebagai Tamu',
-                  variant: SirkuitButtonVariant.secondary,
-                  onPressed: () {
-                    SessionManager.logout();
-                    context.go('/main');
-                  },
-                ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Sudah punya akun? ',
-                      style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                    ),
-                    GestureDetector(
-                      onTap: () => context.push('/login'),
-                      child: Text(
-                        'Masuk',
-                        style: SirkuitTypography.labelLg(tokens.textBrand),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -308,6 +305,7 @@ class _RegisterPageState extends State<RegisterPage> {
     required String imagePath,
     required IconData fallbackIcon,
     required Color fallbackColor,
+    Color? tintColor,
   }) {
     return Tooltip(
       message: 'Lanjutkan dengan $tooltip',
@@ -315,6 +313,7 @@ class _RegisterPageState extends State<RegisterPage> {
         onTap: _showSSOUnavailable,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
         child: Container(
+          width: 64,
           height: 48,
           decoration: BoxDecoration(
             color: tokens.bgSurface,
@@ -327,6 +326,7 @@ class _RegisterPageState extends State<RegisterPage> {
             width: 22,
             height: 22,
             fit: BoxFit.contain,
+            color: tintColor,
             errorBuilder: (context, error, stackTrace) =>
                 Icon(fallbackIcon, color: fallbackColor, size: 22),
           ),
