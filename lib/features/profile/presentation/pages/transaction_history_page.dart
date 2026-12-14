@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -12,7 +13,66 @@ class TransactionHistoryPage extends StatefulWidget {
   State<TransactionHistoryPage> createState() => _TransactionHistoryPageState();
 }
 
+class _TransactionItem {
+  final String id;
+  final String title;
+  final String meta;
+  final String amount;
+  final SirkuitStatusKind status;
+  final String statusLabel;
+  final String filterCategory;
+
+  const _TransactionItem({
+    required this.id,
+    required this.title,
+    required this.meta,
+    required this.amount,
+    required this.status,
+    required this.statusLabel,
+    required this.filterCategory,
+  });
+}
+
 class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
+  static const List<String> _filters = [
+    'Semua',
+    'Berhasil',
+    'Menunggu',
+    'Gagal',
+  ];
+
+  static const List<_TransactionItem> _transactions = [
+    _TransactionItem(
+      id: 'TRX-001234',
+      title: 'Kelas Android',
+      meta: '12 Des 2026 · Midtrans · BCA VA',
+      amount: 'Rp800.000',
+      status: SirkuitStatusKind.success,
+      statusLabel: 'Berhasil',
+      filterCategory: 'Berhasil',
+    ),
+    _TransactionItem(
+      id: 'TRX-001180',
+      title: 'Langganan materi 1 tahun',
+      meta: '02 Des 2026 · QRIS',
+      amount: 'Rp100.000',
+      status: SirkuitStatusKind.pending,
+      statusLabel: 'Menunggu pembayaran',
+      filterCategory: 'Menunggu',
+    ),
+    _TransactionItem(
+      id: 'TRX-001095',
+      title: 'Kelas iPhone',
+      meta: '20 Nov 2026 · GoPay',
+      amount: 'Rp2.000.000',
+      status: SirkuitStatusKind.failed,
+      statusLabel: 'Dibatalkan',
+      filterCategory: 'Gagal',
+    ),
+  ];
+
+  String _selectedFilter = 'Semua';
+
   @override
   void initState() {
     super.initState();
@@ -29,143 +89,161 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
     super.dispose();
   }
 
+  List<_TransactionItem> get _filteredTransactions {
+    if (_selectedFilter == 'Semua') return _transactions;
+    return _transactions
+        .where((item) => item.filterCategory == _selectedFilter)
+        .toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
+    final items = _filteredTransactions;
 
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          'Riwayat Transaksi',
-          style: SirkuitTypography.titleMd(tokens.textPrimary),
-        ),
-      ),
-      body: ListView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(SirkuitSpacing.s16),
-        children: [
-          SirkuitAdaptiveBody(
-            maxWidth: 720,
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _buildTransactionCard(
-                  tokens,
-                  id: 'TRX-001234',
-                  title: 'Langganan Kelas Online Teknisi iPhone',
-                  date: '14 Feb 2024, 10:30 WIB',
-                  amount: 'Rp2.000.000',
-                  status: SirkuitStatusKind.success,
-                  statusLabel: 'Berhasil',
-                  icon: SirkuitIconName.course,
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                _buildTransactionCard(
-                  tokens,
-                  id: 'TRX-001180',
-                  title: 'Pembelian: Blower Quick 850A',
-                  date: '02 Feb 2024, 14:15 WIB',
-                  amount: 'Rp650.000',
-                  status: SirkuitStatusKind.failed,
-                  statusLabel: 'Dibatalkan',
-                  icon: SirkuitIconName.shop,
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                _buildTransactionCard(
-                  tokens,
-                  id: 'TRX-001095',
-                  title: 'Langganan Kelas Online Teknisi Android',
-                  date: '10 Jan 2024, 09:00 WIB',
-                  amount: 'Rp800.000',
-                  status: SirkuitStatusKind.success,
-                  statusLabel: 'Berhasil',
-                  icon: SirkuitIconName.course,
-                ),
-              ],
-            ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
+          titleSpacing: 4,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+            onPressed: () => context.pop(),
           ),
-        ],
+          title: Text(
+            'Riwayat Transaksi',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+        ),
+        body: ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.all(SirkuitSpacing.s16),
+          children: [
+            SirkuitAdaptiveBody(
+              maxWidth: 720,
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // --- 1. Filter Chips (`13:1139`) ---
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    child: Row(
+                      children: [
+                        for (int i = 0; i < _filters.length; i++) ...[
+                          if (i > 0) const SizedBox(width: SirkuitSpacing.s8),
+                          SirkuitChip(
+                            label: _filters[i],
+                            selected: _selectedFilter == _filters[i],
+                            onTap: () =>
+                                setState(() => _selectedFilter = _filters[i]),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s12),
+
+                  // --- 2. Daftar Transaksi (`13:1148`–`13:1182`) ---
+                  if (items.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: SirkuitStateView(
+                        icon: SirkuitIconName.receipt,
+                        hue: SirkuitIconHue.blue,
+                        title: 'Belum ada transaksi',
+                        description:
+                            'Tidak ada riwayat transaksi dengan status yang dipilih.',
+                      ),
+                    )
+                  else
+                    for (int i = 0; i < items.length; i++) ...[
+                      if (i > 0) const SizedBox(height: SirkuitSpacing.s12),
+                      _buildTransactionCard(context, tokens, items[i]),
+                    ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildTransactionCard(
-    SirkuitColors tokens, {
-    required String id,
-    required String title,
-    required String date,
-    required String amount,
-    required SirkuitStatusKind status,
-    required String statusLabel,
-    required SirkuitIconName icon,
-  }) {
+    BuildContext context,
+    SirkuitColors tokens,
+    _TransactionItem item,
+  ) {
     return Container(
       padding: const EdgeInsets.all(SirkuitSpacing.s16),
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-        border: Border.all(color: tokens.borderDefault),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(id, style: SirkuitTypography.labelMd(tokens.textSecondary)),
-              SirkuitStatusPill(status: status, customLabel: statusLabel),
-            ],
-          ),
-          const SizedBox(height: SirkuitSpacing.s12),
-          Row(
-            children: [
-              SirkuitIconTile(
-                icon: icon,
-                hue: SirkuitIconHue.blue,
-                size: SirkuitIconTileSize.s40,
-              ),
-              const SizedBox(width: SirkuitSpacing.s12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: SirkuitTypography.titleSm(tokens.textPrimary),
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s4),
-                    Text(
-                      date,
-                      style: SirkuitTypography.bodySm(tokens.textSecondary),
-                    ),
-                  ],
+                child: Text(
+                  item.id,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SirkuitTypography.labelMd(tokens.textTertiary),
                 ),
               ),
+              const SizedBox(width: SirkuitSpacing.s8),
+              SirkuitStatusPill(
+                status: item.status,
+                customLabel: item.statusLabel,
+              ),
             ],
           ),
-          const SizedBox(height: SirkuitSpacing.s12),
-          Divider(height: 1, color: tokens.borderDefault),
-          const SizedBox(height: SirkuitSpacing.s12),
+          const SizedBox(height: SirkuitSpacing.s8),
+          Text(
+            item.title,
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+          const SizedBox(height: SirkuitSpacing.s8),
+          Text(
+            item.meta,
+            style: SirkuitTypography.bodySm(tokens.textSecondary),
+          ),
+          const SizedBox(height: SirkuitSpacing.s8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Total Pembayaran',
+                'Total pembayaran',
                 style: SirkuitTypography.bodySm(tokens.textSecondary),
               ),
               Text(
-                amount,
-                style: SirkuitTypography.priceMd(tokens.textBrand),
+                item.amount,
+                style: SirkuitTypography.priceMd(tokens.textPrimary),
               ),
             ],
           ),
+          if (item.status == SirkuitStatusKind.pending) ...[
+            const SizedBox(height: SirkuitSpacing.s8),
+            SirkuitButton(
+              label: 'Lanjutkan pembayaran',
+              variant: SirkuitButtonVariant.secondary,
+              onPressed: () => context.push('/subscription'),
+            ),
+          ],
         ],
       ),
     );
