@@ -16,6 +16,7 @@ import 'package:vbat_ponsel/core/widgets/video_preview_widget.dart';
 import 'package:vbat_ponsel/core/widgets/horizontal_sponsor_slider.dart';
 import 'package:vbat_ponsel/core/widgets/event_promo_carousel.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
+import '../widgets/flash_sale_popup_dialog.dart';
 import '../widgets/latest_info_popup_dialog.dart';
 import '../widgets/sponsor_ad_popup_dialog.dart';
 
@@ -444,9 +445,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _showAdDialog() async {
-    final bool suppressedToday = await SponsorAdPopupDialog.isSuppressedToday();
+    final bool sponsorSuppressed =
+        await SponsorAdPopupDialog.isSuppressedToday();
+    final bool flashSuppressed =
+        await FlashSalePopupDialog.isSuppressedToday();
     List<Map<String, dynamic>> popupList = [];
-    if (!suppressedToday) {
+    if (!sponsorSuppressed || !flashSuppressed) {
       try {
         final dio = Dio(
           BaseOptions(
@@ -473,7 +477,28 @@ class _HomePageState extends State<HomePage> {
       return;
     }
 
-    await SponsorAdPopupDialog.show(context, items: popupList);
+    final flashItems = popupList.where((item) {
+      final type = (item['popup_type'] ?? item['type'] ?? '')
+          .toString()
+          .toLowerCase();
+      return type == 'flash_sale' ||
+          item['promo_price'] != null ||
+          item['discount_price'] != null;
+    }).toList();
+
+    if (flashItems.isNotEmpty && !flashSuppressed) {
+      await FlashSalePopupDialog.show(context, item: flashItems.first);
+      return;
+    }
+
+    final sponsorItems = popupList
+        .where((item) => !flashItems.contains(item))
+        .toList();
+    if (sponsorItems.isNotEmpty && !sponsorSuppressed) {
+      await SponsorAdPopupDialog.show(context, items: sponsorItems);
+    } else if (!flashSuppressed) {
+      await LatestInfoPopupDialog.show(context);
+    }
   }
   void _syncDealCountdown() {
     final now = DateTime.now();
