@@ -559,6 +559,9 @@ class _ForumPageState extends State<ForumPage> {
         'content':
             'Bagi alumni yang membutuhkan jam terbang dan pengalaman menghadapi pelanggan secara nyata, pendaftaran program magang Batch 4 kini resmi dibuka. Tersedia mes/tempat tinggal.',
         'date': 'Kemarin',
+        'schedule': 'Batch 4 · Mulai Februari 2027',
+        'location': 'Bengkel Resmi VBAT & Mitra Jawa Tengah',
+        'benefit': 'Gratis biaya bimbingan + sertifikat kerja',
         'ctaLabel': 'Daftar magang →',
         'imageAsset': 'assets/images/info_magang_banner.png',
       },
@@ -566,8 +569,11 @@ class _ForumPageState extends State<ForumPage> {
         'category': 'Kelas Offline',
         'title': 'Roadshow Training Teknisi Ponsel · Pontianak',
         'content':
-            'Dibimbing langsung dari nol menjadi teknisi profesional. Segera daftarkan diri Anda pada roadshow offline terdekat di Pontianak. Kuota sangat terbatas!',
+            'Pelatihan tatap muka dua hari: diagnosa mati total, reball IC, dan praktik langsung dengan instruktur Borneo. Kuota 30 peserta.',
         'date': '3 hari lalu',
+        'schedule': 'Sabtu–Minggu, 10–11 Jan 2027',
+        'location': 'LPK Quantum, Jl. Gajah Mada 21, Pontianak',
+        'benefit': 'Diskon 30% untuk alumni VBAT',
         'ctaLabel': 'Gabung →',
         'imageAsset': 'assets/images/info_roadshow_banner.png',
       },
@@ -577,6 +583,9 @@ class _ForumPageState extends State<ForumPage> {
         'content':
             'Kami membuka lowongan bagi lulusan VBAT Ponsel yang telah menguasai reparasi iPhone dan Android tingkat lanjut. Penempatan di cabang mitra Semarang dengan benefit menarik.',
         'date': '1 minggu lalu',
+        'schedule': 'Penuh waktu · Senin–Sabtu',
+        'location': 'Konter Mitra Semarang, Jl. Pandanaran',
+        'benefit': 'Gaji pokok + komisi unit selesai',
         'ctaLabel': 'Lihat lowongan →',
         'imageAsset': 'assets/images/info_lowongan_banner.png',
       },

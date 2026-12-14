@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class ForumDetailPage extends StatefulWidget {
   final Map<String, dynamic>? data;
@@ -30,48 +33,104 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _shareInfo(String title) async {
+    await Clipboard.setData(ClipboardData(text: '$title — VBAT Ponsel'));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tautan informasi disalin ke clipboard')),
+      );
+    }
+  }
+
+  Future<void> _openWhatsApp(String title) async {
+    final text = Uri.encodeComponent(
+      'Halo Admin VBAT Ponsel, saya ingin bertanya & bergabung terkait informasi: $title',
+    );
+    final uri = Uri.parse('https://wa.me/6281234567890?text=$text');
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal membuka WhatsApp')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     final infoData =
         widget.data ??
-        {
-          'category': 'Ruang Konsultasi',
-          'title': 'Jadwal Konsultasi Tanya Jawab Kasus Bersama Instruktur',
+        const {
+          'category': 'Kelas Offline',
+          'title': 'Roadshow Training Teknisi Ponsel · Pontianak',
           'content':
-              'Halo Sobat Teknisi,\n\nMengingatkan kembali bahwa sesi konsultasi teknikal minggu ini akan diadakan secara live (via Zoom/Grup) pada hari Jumat pukul 19.30 WIB.\n\nSilakan siapkan pertanyaan mengenai studi kasus perbaikan (troubleshooting) HP, analisa skema jalur, maupun kendala software dan hardware.',
-          'date': '1 Jam yang lalu',
+              'Pelatihan tatap muka dua hari: diagnosa mati total, reball IC, dan praktik langsung dengan instruktur Borneo. Kuota 30 peserta.',
+          'date': '3 hari lalu',
+          'schedule': 'Sabtu–Minggu, 10–11 Jan 2027',
+          'location': 'LPK Quantum, Jl. Gajah Mada 21, Pontianak',
+          'benefit': 'Diskon 30% untuk alumni VBAT',
+          'imageAsset': 'assets/images/info_roadshow_banner.png',
+          'actionLabel': 'Gabung via WhatsApp',
         };
 
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          'Detail Informasi',
-          style: SirkuitTypography.titleMd(tokens.textPrimary),
-        ),
-      ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(SirkuitSpacing.s16),
-        child: SirkuitAdaptiveBody(
-          maxWidth: 740,
-          padding: EdgeInsets.zero,
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: tokens.bgSurface,
-              borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-              border: Border.all(color: tokens.borderDefault),
+    final String category = (infoData['category'] ?? 'Informasi').toString();
+    final String date = (infoData['date'] ?? 'Baru saja').toString();
+    final String title = (infoData['title'] ?? '').toString();
+    final String content = (infoData['content'] ?? '').toString();
+    final String? schedule = infoData['schedule'] as String?;
+    final String? location = infoData['location'] as String?;
+    final String? benefit = infoData['benefit'] as String?;
+    final String actionLabel =
+        (infoData['actionLabel'] as String?) ?? 'Gabung via WhatsApp';
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/main');
+              }
+            },
+          ),
+          titleSpacing: 4,
+          title: Text(
+            'Detail informasi',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => _shareInfo(title),
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.textBrand,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SirkuitSpacing.s16,
+                ),
+              ),
+              child: Text(
+                'Bagikan',
+                style: SirkuitTypography.labelMd(tokens.textBrand),
+              ),
             ),
+          ],
+        ),
+        body: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: SirkuitAdaptiveBody(
+            maxWidth: 740,
+            padding: EdgeInsets.zero,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (infoData['imageAsset'] != null)
                   Image.asset(
@@ -91,53 +150,82 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
                     errorBuilder: (context, error, stackTrace) =>
                         const SizedBox.shrink(),
                   ),
-                Padding(
-                  padding: const EdgeInsets.all(SirkuitSpacing.s20),
+                Container(
+                  color: tokens.bgSurface,
+                  padding: const EdgeInsets.fromLTRB(
+                    SirkuitSpacing.s16,
+                    SirkuitSpacing.s16,
+                    SirkuitSpacing.s16,
+                    SirkuitSpacing.s32,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SirkuitSpacing.s12,
-                          vertical: SirkuitSpacing.s4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: tokens.bgBrandSubtle,
-                          borderRadius: BorderRadius.circular(
-                            SirkuitSpacing.rFull,
-                          ),
-                        ),
-                        child: Text(
-                          (infoData['category'] ?? 'Informasi').toString(),
-                          style: SirkuitTypography.labelSm(tokens.textBrand),
-                        ),
-                      ),
-                      const SizedBox(height: SirkuitSpacing.s12),
-                      Text(
-                        (infoData['title'] ?? '').toString(),
-                        style: SirkuitTypography.titleLg(tokens.textPrimary),
-                      ),
-                      const SizedBox(height: SirkuitSpacing.s8),
                       Row(
                         children: [
-                          Icon(
-                            Icons.calendar_today_rounded,
-                            size: 14,
-                            color: tokens.textTertiary,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SirkuitSpacing.s8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: tokens.bgBrandSubtle,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              category,
+                              style: SirkuitTypography.labelSm(
+                                tokens.textBrand,
+                              ),
+                            ),
                           ),
                           const SizedBox(width: SirkuitSpacing.s8),
-                          Text(
-                            (infoData['date'] ?? '').toString(),
-                            style: SirkuitTypography.bodySm(
-                              tokens.textSecondary,
+                          Expanded(
+                            child: Text(
+                              'Diposting admin VBAT · $date',
+                              style: SirkuitTypography.bodySm(
+                                tokens.textTertiary,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      Divider(height: 32, color: tokens.borderDefault),
+                      const SizedBox(height: SirkuitSpacing.s12),
                       Text(
-                        (infoData['content'] ?? '').toString(),
-                        style: SirkuitTypography.bodyLg(tokens.textPrimary),
+                        title,
+                        style: SirkuitTypography.titleLg(tokens.textPrimary),
+                      ),
+                      if (schedule != null ||
+                          location != null ||
+                          benefit != null) ...[
+                        const SizedBox(height: SirkuitSpacing.s12),
+                        if (schedule != null) ...[
+                          _buildMetaRow(
+                            tokens,
+                            icon: SirkuitIconName.clock,
+                            text: schedule,
+                          ),
+                          const SizedBox(height: SirkuitSpacing.s12),
+                        ],
+                        if (location != null) ...[
+                          _buildMetaRow(
+                            tokens,
+                            icon: SirkuitIconName.pin,
+                            text: location,
+                          ),
+                          const SizedBox(height: SirkuitSpacing.s12),
+                        ],
+                        if (benefit != null)
+                          _buildMetaRow(
+                            tokens,
+                            icon: SirkuitIconName.bestdeal,
+                            text: benefit,
+                          ),
+                      ],
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      Text(
+                        content,
+                        style: SirkuitTypography.bodyLg(tokens.textSecondary),
                       ),
                     ],
                   ),
@@ -146,7 +234,45 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
             ),
           ),
         ),
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            border: Border(
+              top: BorderSide(color: tokens.borderDefault),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+              child: SirkuitButton(
+                label: actionLabel,
+                onPressed: () => _openWhatsApp(title),
+              ),
+            ),
+          ),
+        ),
       ),
+    );
+  }
+
+  Widget _buildMetaRow(
+    SirkuitColors tokens, {
+    required SirkuitIconName icon,
+    required String text,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SirkuitIcon(icon, size: 20),
+        const SizedBox(width: SirkuitSpacing.s8),
+        Expanded(
+          child: Text(
+            text,
+            style: SirkuitTypography.bodyMd(tokens.textPrimary),
+          ),
+        ),
+      ],
     );
   }
 }
