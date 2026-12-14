@@ -1089,57 +1089,52 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
 
   // --- Empty State (Figma E2 Pencarian tidak ditemukan 41:3422) ---
   Widget _buildEmptyState(SirkuitColors tokens) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(32, 64, 32, 32),
-      child: Column(
-        children: [
-          Container(
-            width: 132,
-            height: 132,
-            decoration: BoxDecoration(
-              color: tokens.bgBrandSubtle,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Container(
-              width: 104,
-              height: 104,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: tokens.textBrand.withValues(alpha: 0.25),
-                  width: 1.5,
+    return SizedBox(
+      width: double.infinity,
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(48, 88, 48, 48),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SirkuitEmptyIllustration(
+                  icon: SirkuitIconName.search,
+                  hue: SirkuitIconHue.blue,
                 ),
-              ),
-              alignment: Alignment.center,
-              child: const SirkuitIcon(SirkuitIconName.search, size: 64),
+                const SizedBox(height: 28),
+                Text(
+                  '“$_currentQuery” tidak ditemukan',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.titleMd(
+                    tokens.textPrimary,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                Text(
+                  'Coba kata lain atau lebih umum, misalnya “LCD Poco”. Periksa juga ejaan.',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.bodyMd(
+                    tokens.textSecondary,
+                  ).copyWith(fontSize: 13, height: 18 / 13),
+                ),
+                const SizedBox(height: 28),
+                SirkuitButton(
+                  label: 'Hapus pencarian',
+                  onPressed: _clearSearch,
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                SirkuitButton(
+                  label: 'Lihat kategori populer',
+                  variant: SirkuitButtonVariant.tertiary,
+                  onPressed: _clearSearch,
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: SirkuitSpacing.s16),
-          Text(
-            '“$_currentQuery” tidak ditemukan',
-            textAlign: TextAlign.center,
-            style: SirkuitTypography.titleMd(tokens.textPrimary),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Coba kata lain atau lebih umum, misalnya “IC Power” atau “Blower”. Periksa juga ejaan.',
-            textAlign: TextAlign.center,
-            style: SirkuitTypography.bodyMd(tokens.textSecondary),
-          ),
-          const SizedBox(height: SirkuitSpacing.s16),
-          SirkuitButton(
-            label: 'Hapus pencarian',
-            onPressed: _clearSearch,
-          ),
-          const SizedBox(height: 4),
-          SirkuitButton(
-            label: 'Lihat kategori populer',
-            variant: SirkuitButtonVariant.tertiary,
-            onPressed: _clearSearch,
-          ),
-        ],
+        ),
       ),
     );
   }
