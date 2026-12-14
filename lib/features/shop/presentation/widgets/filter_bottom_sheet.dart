@@ -1,26 +1,69 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 
+/// Hasil filter produk yang dipilih dari `FilterBottomSheet` (`P7` / `TB10b`).
+class ProductFilterResult {
+  final String category;
+  final int minPrice;
+  final int maxPrice;
+  final String rating;
+  final String tier;
+  final Set<String> brands;
+
+  const ProductFilterResult({
+    this.category = 'Baterai',
+    this.minPrice = 50000,
+    this.maxPrice = 500000,
+    this.rating = 'Semua',
+    this.tier = '',
+    this.brands = const {'Xiaomi'},
+  });
+
+  static const ProductFilterResult cleared = ProductFilterResult(
+    category: 'Semua',
+    minPrice: 0,
+    maxPrice: 5000000,
+    rating: 'Semua',
+    tier: '',
+    brands: {},
+  );
+}
+
 class FilterBottomSheet extends StatefulWidget {
   final bool isSideSheet;
+  final ProductFilterResult? initialFilter;
+  final int Function(ProductFilterResult filter)? matchingCountBuilder;
 
-  const FilterBottomSheet({super.key, this.isSideSheet = false});
+  const FilterBottomSheet({
+    super.key,
+    this.isSideSheet = false,
+    this.initialFilter,
+    this.matchingCountBuilder,
+  });
 
-  /// Menampilkan filter sebagai bottom sheet pada Phone (`P7`)
+  /// Scrim resmi overlay P7 (`#0F141C` 55%, Figma `89:5462`).
+  static const Color scrimColor = Color(0x8C0F141C);
+
+  /// Menampilkan filter sebagai bottom sheet pada Phone (`P7` `89:5461`)
   /// dan sebagai side sheet pada Tablet (`TB10b`).
-  static void show(BuildContext context) {
+  static Future<ProductFilterResult?> show(
+    BuildContext context, {
+    ProductFilterResult? initialFilter,
+    int Function(ProductFilterResult filter)? matchingCountBuilder,
+  }) {
     final bool isTablet =
         MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.compactMax;
 
     if (isTablet) {
-      showGeneralDialog(
+      return showGeneralDialog<ProductFilterResult>(
         context: context,
         barrierDismissible: true,
         barrierLabel: 'Filter',
-        barrierColor: Colors.black54,
+        barrierColor: scrimColor,
         transitionDuration: const Duration(milliseconds: 220),
         pageBuilder: (ctx, animation, secondaryAnimation) {
           return Align(
@@ -29,7 +72,11 @@ class FilterBottomSheet extends StatefulWidget {
               color: Colors.transparent,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 400),
-                child: const FilterBottomSheet(isSideSheet: true),
+                child: FilterBottomSheet(
+                  isSideSheet: true,
+                  initialFilter: initialFilter,
+                  matchingCountBuilder: matchingCountBuilder,
+                ),
               ),
             ),
           );
@@ -44,14 +91,17 @@ class FilterBottomSheet extends StatefulWidget {
           );
         },
       );
-      return;
     }
 
-    showModalBottomSheet(
+    return showModalBottomSheet<ProductFilterResult>(
       context: context,
       isScrollControlled: true,
+      barrierColor: scrimColor,
       backgroundColor: Colors.transparent,
-      builder: (context) => const FilterBottomSheet(),
+      builder: (context) => FilterBottomSheet(
+        initialFilter: initialFilter,
+        matchingCountBuilder: matchingCountBuilder,
+      ),
     );
   }
 
@@ -60,313 +110,457 @@ class FilterBottomSheet extends StatefulWidget {
 }
 
 class _FilterBottomSheetState extends State<FilterBottomSheet> {
-  String _selectedCategory = 'Baterai';
-  String _selectedRating = 'Semua';
-  String _selectedTier = 'Diamond';
-  RangeValues _priceRange = const RangeValues(50000, 500000);
+  static const List<String> _categories = [
+    'Semua',
+    'LCD',
+    'Baterai',
+    'Alat Servis',
+    'Sparepart',
+  ];
 
-  final Map<String, bool> _brands = {
-    'Samsung': false,
-    'Xiaomi': true,
-    'Oppo': false,
-    'Vivo': false,
-    'iPhone': false,
-  };
+  static const List<String> _ratings = [
+    'Semua',
+    '★ 4 ke atas',
+    '★ 4,5 ke atas',
+  ];
+
+  static const List<String> _tiers = [
+    'Diamond',
+    'Platinum',
+    'Gold',
+    'Silver',
+  ];
+
+  static const List<String> _brandNames = [
+    'Samsung',
+    'Xiaomi',
+    'Oppo',
+    'Vivo',
+    'iPhone',
+  ];
+
+  late String _selectedCategory;
+  late String _selectedRating;
+  late String _selectedTier;
+  late int _minPrice;
+  late int _maxPrice;
+  late Map<String, bool> _brands;
+
+  late final TextEditingController _minPriceController;
+  late final TextEditingController _maxPriceController;
+  late final FocusNode _minPriceFocus;
+  late final FocusNode _maxPriceFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialFilter ?? const ProductFilterResult();
+    _selectedCategory = initial.category;
+    _selectedRating = initial.rating;
+    _selectedTier = initial.tier;
+    _minPrice = initial.minPrice;
+    _maxPrice = initial.maxPrice;
+    _brands = {
+      for (final brand in _brandNames) brand: initial.brands.contains(brand),
+    };
+
+    _minPriceController = TextEditingController(text: _formatRp(_minPrice));
+    _maxPriceController = TextEditingController(text: _formatRp(_maxPrice));
+    _minPriceFocus = FocusNode()..addListener(_onMinPriceFocusChange);
+    _maxPriceFocus = FocusNode()..addListener(_onMaxPriceFocusChange);
+  }
+
+  @override
+  void dispose() {
+    _minPriceFocus.removeListener(_onMinPriceFocusChange);
+    _maxPriceFocus.removeListener(_onMaxPriceFocusChange);
+    _minPriceFocus.dispose();
+    _maxPriceFocus.dispose();
+    _minPriceController.dispose();
+    _maxPriceController.dispose();
+    super.dispose();
+  }
+
+  void _onMinPriceFocusChange() {
+    if (_minPriceFocus.hasFocus) {
+      setState(() {
+        _minPriceController.text = _minPrice > 0 ? _minPrice.toString() : '';
+      });
+      return;
+    }
+    _commitPriceInputs();
+  }
+
+  void _onMaxPriceFocusChange() {
+    if (_maxPriceFocus.hasFocus) {
+      setState(() {
+        _maxPriceController.text = _maxPrice > 0 ? _maxPrice.toString() : '';
+      });
+      return;
+    }
+    _commitPriceInputs();
+  }
+
+  void _commitPriceInputs() {
+    final parsedMin = _parseDigits(_minPriceController.text) ?? _minPrice;
+    final parsedMax = _parseDigits(_maxPriceController.text) ?? _maxPrice;
+    setState(() {
+      _minPrice = parsedMin.clamp(0, 100000000);
+      _maxPrice = parsedMax.clamp(0, 100000000);
+      if (_maxPrice > 0 && _minPrice > _maxPrice) {
+        final swap = _minPrice;
+        _minPrice = _maxPrice;
+        _maxPrice = swap;
+      }
+      _minPriceController.text = _formatRp(_minPrice);
+      _maxPriceController.text = _formatRp(_maxPrice);
+    });
+  }
+
+  int? _parseDigits(String raw) {
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return null;
+    return int.tryParse(digits);
+  }
 
   void _resetFilters() {
+    _minPriceFocus.unfocus();
+    _maxPriceFocus.unfocus();
     setState(() {
-      _selectedCategory = 'Semua';
-      _selectedRating = 'Semua';
-      _selectedTier = '';
-      _priceRange = const RangeValues(50000, 5000000);
+      _selectedCategory = ProductFilterResult.cleared.category;
+      _selectedRating = ProductFilterResult.cleared.rating;
+      _selectedTier = ProductFilterResult.cleared.tier;
+      _minPrice = 50000;
+      _maxPrice = 5000000;
+      _minPriceController.text = _formatRp(_minPrice);
+      _maxPriceController.text = _formatRp(_maxPrice);
       _brands.updateAll((_, _) => false);
     });
   }
 
-  String _formatRp(double val) {
-    final str = val.round().toString();
+  ProductFilterResult _currentResult() {
+    final activeBrands = _brands.entries
+        .where((e) => e.value)
+        .map((e) => e.key)
+        .toSet();
+    return ProductFilterResult(
+      category: _selectedCategory,
+      minPrice: _minPrice,
+      maxPrice: _maxPrice,
+      rating: _selectedRating,
+      tier: _selectedTier,
+      brands: activeBrands,
+    );
+  }
+
+  int _estimatedResultCount(ProductFilterResult current) {
+    if (widget.matchingCountBuilder != null) {
+      return widget.matchingCountBuilder!(current);
+    }
+    int count = 12;
+    if (current.category == 'Semua' &&
+        current.brands.isEmpty &&
+        current.tier.isEmpty &&
+        current.rating == 'Semua') {
+      return 48;
+    }
+    if (current.tier.isNotEmpty) count = (count - 3).clamp(3, 48);
+    if (current.rating == '★ 4 ke atas') count = (count - 2).clamp(2, 48);
+    if (current.rating == '★ 4,5 ke atas') count = (count - 4).clamp(2, 48);
+    if (current.brands.length > 1) {
+      count = (count + (current.brands.length - 1) * 4).clamp(2, 48);
+    }
+    return count;
+  }
+
+  String _formatRp(int val) {
+    final str = val.toString();
     final buffer = StringBuffer();
     for (int i = 0; i < str.length; i++) {
       if (i > 0 && (str.length - i) % 3 == 0) buffer.write('.');
       buffer.write(str[i]);
     }
-    return 'Rp ${buffer.toString()}';
+    return 'Rp $buffer';
+  }
+
+  TextStyle _sectionTitleStyle(SirkuitColors tokens) {
+    return SirkuitTypography.labelLg(tokens.textPrimary).copyWith(
+      fontWeight: FontWeight.w700,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final media = MediaQuery.of(context);
+    final double bottomPad = (media.padding.bottom + 16).clamp(34.0, 64.0);
     final double maxHeight = widget.isSideSheet
-        ? MediaQuery.sizeOf(context).height
-        : MediaQuery.sizeOf(context).height * 0.86;
+        ? media.size.height
+        : media.size.height * 0.88;
+    final currentFilter = _currentResult();
+    final int matchingCount = _estimatedResultCount(currentFilter);
 
-    return Container(
-      height: maxHeight,
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        borderRadius: widget.isSideSheet
-            ? const BorderRadius.horizontal(
-                left: Radius.circular(SirkuitSpacing.r24),
-              )
-            : const BorderRadius.vertical(
-                top: Radius.circular(SirkuitSpacing.r24),
-              ),
-      ),
-      child: Column(
-        children: [
-          if (!widget.isSideSheet)
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(
-                top: SirkuitSpacing.s12,
-                bottom: SirkuitSpacing.s8,
-              ),
-              decoration: BoxDecoration(
-                color: tokens.borderStrong,
-                borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              SirkuitSpacing.s16,
-              SirkuitSpacing.s12,
-              SirkuitSpacing.s16,
-              SirkuitSpacing.s12,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Filter',
-                  style: SirkuitTypography.titleMd(tokens.textPrimary),
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Container(
+        height: widget.isSideSheet ? media.size.height : null,
+        decoration: BoxDecoration(
+          color: tokens.bgSurface,
+          borderRadius: widget.isSideSheet
+              ? const BorderRadius.horizontal(
+                  left: Radius.circular(SirkuitSpacing.r24),
+                )
+              : const BorderRadius.vertical(
+                  top: Radius.circular(SirkuitSpacing.r24),
                 ),
-                Row(
-                  children: [
-                    TextButton(
-                      onPressed: _resetFilters,
-                      child: Text(
-                        'Reset',
-                        style: SirkuitTypography.labelMd(tokens.textBrand),
-                      ),
-                    ),
-                    if (widget.isSideSheet)
-                      IconButton(
-                        icon: Icon(
-                          Icons.close_rounded,
-                          color: tokens.textSecondary,
-                        ),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            SirkuitSpacing.s20,
+            widget.isSideSheet ? media.padding.top + SirkuitSpacing.s16 : 10,
+            SirkuitSpacing.s20,
+            bottomPad + media.viewInsets.bottom,
           ),
-          Divider(height: 1, color: tokens.borderDefault),
-          Expanded(
-            child: ListView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.all(SirkuitSpacing.s16),
-              children: [
-                Text(
-                  'Kategori',
-                  style: SirkuitTypography.titleSm(tokens.textPrimary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                Wrap(
-                  spacing: SirkuitSpacing.s8,
-                  runSpacing: SirkuitSpacing.s8,
-                  children: [
-                    for (final cat in const [
-                      'Semua',
-                      'LCD',
-                      'Baterai',
-                      'Alat Servis',
-                      'Sparepart',
-                    ])
-                      SirkuitChip(
-                        label: cat,
-                        selected: _selectedCategory == cat,
-                        onTap: () => setState(() => _selectedCategory = cat),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: SirkuitSpacing.s24),
-                Text(
-                  'Rentang harga',
-                  style: SirkuitTypography.titleSm(tokens.textPrimary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildPriceBox(
-                        tokens,
-                        _formatRp(_priceRange.start),
-                      ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!widget.isSideSheet) ...[
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: tokens.borderDefault,
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: SirkuitSpacing.s8,
-                      ),
-                      child: Text(
-                        '-',
-                        style: SirkuitTypography.labelLg(tokens.textSecondary),
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildPriceBox(tokens, _formatRp(_priceRange.end)),
-                    ),
-                  ],
-                ),
-                RangeSlider(
-                  values: _priceRange,
-                  min: 0,
-                  max: 10000000,
-                  activeColor: tokens.actionPrimary,
-                  inactiveColor: tokens.progressTrack,
-                  onChanged: (values) => setState(() => _priceRange = values),
+                  ),
                 ),
                 const SizedBox(height: SirkuitSpacing.s16),
-                Text(
-                  'Rating',
-                  style: SirkuitTypography.titleSm(tokens.textPrimary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                Wrap(
-                  spacing: SirkuitSpacing.s8,
-                  runSpacing: SirkuitSpacing.s8,
-                  children: [
-                    for (final r in const [
-                      'Semua',
-                      '★ 4 ke atas',
-                      '★ 4,5 ke atas',
-                    ])
-                      SirkuitChip(
-                        label: r,
-                        selected: _selectedRating == r,
-                        onTap: () => setState(() => _selectedRating = r),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: SirkuitSpacing.s24),
-                Text(
-                  'Tier toko',
-                  style: SirkuitTypography.titleSm(tokens.textPrimary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                Wrap(
-                  spacing: SirkuitSpacing.s8,
-                  runSpacing: SirkuitSpacing.s8,
-                  children: [
-                    for (final tier in const [
-                      'Diamond',
-                      'Platinum',
-                      'Gold',
-                      'Silver',
-                    ])
-                      GestureDetector(
-                        onTap: () => setState(
-                          () => _selectedTier =
-                              _selectedTier == tier ? '' : tier,
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.r8,
-                            ),
-                            border: Border.all(
-                              color: _selectedTier == tier
-                                  ? tokens.actionPrimary
-                                  : Colors.transparent,
-                              width: 1.5,
-                            ),
+              ],
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Filter',
+                    style: SirkuitTypography.titleMd(tokens.textPrimary)
+                        .copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InkWell(
+                        onTap: _resetFilters,
+                        borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
                           ),
-                          child: SponsorTierBadge(
-                            rawTier: tier,
-                            tierLabelOverride: tier,
+                          child: Text(
+                            'Reset',
+                            style: SirkuitTypography.labelLg(tokens.textBrand),
                           ),
                         ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: SirkuitSpacing.s24),
-                Text(
-                  'Brand',
-                  style: SirkuitTypography.titleSm(tokens.textPrimary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                Wrap(
-                  spacing: SirkuitSpacing.s8,
-                  runSpacing: SirkuitSpacing.s8,
-                  children: [
-                    for (final entry in _brands.entries)
-                      SirkuitChip(
-                        label: entry.key,
-                        selected: entry.value,
-                        onTap: () => setState(
-                          () => _brands[entry.key] = !entry.value,
+                      if (widget.isSideSheet) ...[
+                        const SizedBox(width: SirkuitSpacing.s8),
+                        IconButton(
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: tokens.textSecondary,
+                          ),
+                          onPressed: () => Navigator.pop(context),
                         ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Text('Kategori', style: _sectionTitleStyle(tokens)),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Wrap(
+                spacing: SirkuitSpacing.s8,
+                runSpacing: SirkuitSpacing.s8,
+                children: [
+                  for (final cat in _categories)
+                    SirkuitChip(
+                      label: cat,
+                      selected: _selectedCategory == cat,
+                      onTap: () => setState(() => _selectedCategory = cat),
+                    ),
+                ],
+              ),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Text('Rentang harga', style: _sectionTitleStyle(tokens)),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildPriceInputBox(
+                      tokens: tokens,
+                      controller: _minPriceController,
+                      focusNode: _minPriceFocus,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      '–',
+                      style: TextStyle(
+                        fontFamily: SirkuitTypography.fontFamily,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: tokens.textSecondary,
                       ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: EdgeInsets.fromLTRB(
-              SirkuitSpacing.s16,
-              SirkuitSpacing.s12,
-              SirkuitSpacing.s16,
-              MediaQuery.of(context).padding.bottom + SirkuitSpacing.s16,
-            ),
-            decoration: BoxDecoration(
-              color: tokens.bgSurface,
-              border: Border(top: BorderSide(color: tokens.borderDefault)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: SirkuitButton(
-                    label: 'Reset',
-                    variant: SirkuitButtonVariant.secondary,
-                    onPressed: _resetFilters,
+                    ),
                   ),
-                ),
-                const SizedBox(width: SirkuitSpacing.s12),
-                Expanded(
-                  flex: 3,
-                  child: SirkuitButton(
-                    label: 'Terapkan Filter',
-                    onPressed: () => Navigator.pop(context),
+                  Expanded(
+                    child: _buildPriceInputBox(
+                      tokens: tokens,
+                      controller: _maxPriceController,
+                      focusNode: _maxPriceFocus,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Text('Rating', style: _sectionTitleStyle(tokens)),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Wrap(
+                spacing: SirkuitSpacing.s8,
+                runSpacing: SirkuitSpacing.s8,
+                children: [
+                  for (final rating in _ratings)
+                    SirkuitChip(
+                      label: rating,
+                      selected: _selectedRating == rating,
+                      onTap: () => setState(() => _selectedRating = rating),
+                    ),
+                ],
+              ),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Text('Tier toko', style: _sectionTitleStyle(tokens)),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Wrap(
+                spacing: SirkuitSpacing.s8,
+                runSpacing: SirkuitSpacing.s8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (final tier in _tiers) _buildTierOption(tokens, tier),
+                ],
+              ),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Text('Brand', style: _sectionTitleStyle(tokens)),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Wrap(
+                spacing: SirkuitSpacing.s8,
+                runSpacing: SirkuitSpacing.s8,
+                children: [
+                  for (final entry in _brands.entries)
+                    SirkuitChip(
+                      label: entry.key,
+                      selected: entry.value,
+                      onTap: () => setState(
+                        () => _brands[entry.key] = !entry.value,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 1,
+                    child: SirkuitButton(
+                      label: 'Reset',
+                      variant: SirkuitButtonVariant.secondary,
+                      onPressed: _resetFilters,
+                    ),
+                  ),
+                  const SizedBox(width: SirkuitSpacing.s12),
+                  Expanded(
+                    flex: 2,
+                    child: SirkuitButton(
+                      label: 'Terapkan ($matchingCount produk)',
+                      onPressed: () {
+                        _commitPriceInputs();
+                        Navigator.pop(context, _currentResult());
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildPriceBox(SirkuitColors tokens, String value) {
+  Widget _buildPriceInputBox({
+    required SirkuitColors tokens,
+    required TextEditingController controller,
+    required FocusNode focusNode,
+  }) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: SirkuitSpacing.s12,
-        vertical: SirkuitSpacing.s12,
-      ),
       decoration: BoxDecoration(
-        color: tokens.bgCanvas,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-        border: Border.all(color: tokens.borderDefault),
+        border: Border.all(
+          color: focusNode.hasFocus ? tokens.actionPrimary : tokens.borderDefault,
+        ),
       ),
-      child: Text(
-        value,
-        style: SirkuitTypography.labelMd(tokens.textPrimary),
-        overflow: TextOverflow.ellipsis,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: TextField(
+        controller: controller,
+        focusNode: focusNode,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.done,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        onSubmitted: (_) => _commitPriceInputs(),
+        style: TextStyle(
+          fontFamily: SirkuitTypography.fontFamily,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          height: 1.2,
+          color: tokens.textPrimary,
+        ),
+        decoration: const InputDecoration(
+          isDense: true,
+          border: InputBorder.none,
+          contentPadding: EdgeInsets.zero,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTierOption(SirkuitColors tokens, String tier) {
+    final bool hasSelection = _selectedTier.isNotEmpty;
+    final bool isSelected = _selectedTier == tier;
+
+    return GestureDetector(
+      onTap: () => setState(() => _selectedTier = isSelected ? '' : tier),
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 150),
+        opacity: !hasSelection || isSelected ? 1.0 : 0.45,
+        child: Container(
+          decoration: isSelected
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                  border: Border.all(color: tokens.actionPrimary, width: 1.5),
+                )
+              : null,
+          padding: isSelected ? const EdgeInsets.all(2) : EdgeInsets.zero,
+          child: SponsorTierBadge(
+            rawTier: tier,
+            tierLabelOverride: tier,
+            iconSize: 8.8,
+            fontSize: 11.0,
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+          ),
+        ),
       ),
     );
   }
