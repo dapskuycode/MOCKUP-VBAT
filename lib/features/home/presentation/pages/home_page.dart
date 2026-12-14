@@ -16,6 +16,7 @@ import 'package:vbat_ponsel/core/widgets/video_preview_widget.dart';
 import 'package:vbat_ponsel/core/widgets/horizontal_sponsor_slider.dart';
 import 'package:vbat_ponsel/core/widgets/event_promo_carousel.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
+import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 import '../widgets/flash_sale_popup_dialog.dart';
 import '../widgets/latest_info_popup_dialog.dart';
 import '../widgets/sponsor_ad_popup_dialog.dart';
@@ -2139,97 +2140,181 @@ class PartnerLogoCardWidget extends StatelessWidget {
   final Map<String, dynamic> partner;
   const PartnerLogoCardWidget({super.key, required this.partner});
 
-  void _showPartnerDetailDialog(BuildContext context, String partnerName) {
+  void _showPartnerDetailDialog(BuildContext context, Map<String, dynamic> data) {
     final tokens = ThemeManager.tokens(context);
+    final String partnerName = (data['name'] ?? 'Mitra Resmi VBAT').toString();
+    final String rawTier = (data['tier'] ?? '').toString().trim();
+    final String cleanTier = rawTier.isEmpty
+        ? ''
+        : SponsorTierBadge.cleanTierName(rawTier);
+    final String description =
+        (data['description'] ??
+                'Mitra distribusi resmi VBAT. Suku cadang asli bergaransi, tools presisi, dan pasokan rutin untuk alumni & teknisi VBAT.')
+            .toString();
+    final String? logoPath = data['image'] as String?;
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      barrierColor: const Color(0x9E0F141C),
+      builder: (ctx) => Dialog(
         backgroundColor: tokens.bgSurface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Icon(Icons.verified_rounded, color: tokens.textBrand),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                partnerName,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: tokens.textPrimary,
-                ),
-              ),
-            ),
-          ],
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Mitra Distribusi Resmi & Terverifikasi VBat Ponsel.",
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: tokens.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              "Menyediakan suku cadang smartphone asli bergaransi, tools perbaikan presisi, serta dukungan pasokan reguler untuk seluruh alumni dan teknisi VBat.",
-              style: TextStyle(
-                fontSize: 12,
-                color: tokens.textSecondary,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: tokens.bgBrandSubtle,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.verified_user_rounded,
-                    color: tokens.textBrand,
-                    size: 18,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 329),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: tokens.bgBrandSubtle,
+                    border: Border.all(color: tokens.borderDefault),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      "Jaminan 100% Produk Original",
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: tokens.textBrand,
-                      ),
+                  clipBehavior: Clip.antiAlias,
+                  child: logoPath != null && logoPath.isNotEmpty
+                      ? (logoPath.startsWith('http')
+                            ? Image.network(
+                                logoPath,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => Icon(
+                                  Icons.storefront_rounded,
+                                  color: tokens.textBrand,
+                                  size: 28,
+                                ),
+                              )
+                            : Image.asset(
+                                logoPath,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => Icon(
+                                  Icons.storefront_rounded,
+                                  color: tokens.textBrand,
+                                  size: 28,
+                                ),
+                              ))
+                      : Icon(
+                          data['icon'] as IconData? ?? Icons.storefront_rounded,
+                          color: tokens.textBrand,
+                          size: 28,
+                        ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  partnerName,
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (cleanTier.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  SponsorTierBadge(
+                    rawTier: cleanTier,
+                    fontSize: 13,
+                    iconSize: 18,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
                     ),
+                    iconSource: SponsorTierStore.iconFor(cleanTier),
                   ),
                 ],
-              ),
+                const SizedBox(height: 12),
+                Text(
+                  description,
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.bodySm(tokens.textSecondary)
+                      .copyWith(fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildGuaranteeTile(
+                        tokens,
+                        icon: SirkuitIconName.seal,
+                        label: '100% ori',
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildGuaranteeTile(
+                        tokens,
+                        icon: SirkuitIconName.refund,
+                        label: 'Garansi retur',
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildGuaranteeTile(
+                        tokens,
+                        icon: SirkuitIconName.truck,
+                        label: 'Kirim cepat',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SirkuitButton(
+                  label: 'Lihat toko',
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    if (GoRouter.maybeOf(context) != null) {
+                      context.push(
+                        '/brand-detail/${Uri.encodeComponent(partnerName)}',
+                      );
+                    } else {
+                      SessionManager.currentTabIndex.value = 1;
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                SirkuitButton(
+                  label: 'Tutup',
+                  variant: SirkuitButtonVariant.tertiary,
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Tutup"),
           ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              SessionManager.currentTabIndex.value = 1;
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: tokens.actionPrimary,
-              foregroundColor: tokens.actionOnPrimary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGuaranteeTile(
+    SirkuitColors tokens, {
+    required SirkuitIconName icon,
+    required String label,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      decoration: BoxDecoration(
+        color: tokens.bgMuted,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SirkuitIcon(icon, size: 24),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: tokens.textPrimary,
             ),
-            child: const Text("Lihat Produk"),
           ),
         ],
       ),
@@ -2241,7 +2326,7 @@ class PartnerLogoCardWidget extends StatelessWidget {
     final tokens = ThemeManager.tokens(context);
     final bool isDark = ThemeManager.isDark(context);
     return GestureDetector(
-      onTap: () => _showPartnerDetailDialog(context, partner["name"]),
+      onTap: () => _showPartnerDetailDialog(context, partner),
       child: Container(
         decoration: BoxDecoration(
           color: tokens.bgSurface,
