@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
@@ -118,19 +119,39 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final isDark = ThemeManager.isDark(context);
     final quiz = _quiz;
     if (quiz == null) {
-      return Scaffold(
-        backgroundColor: tokens.bgCanvas,
-        appBar: AppBar(
-          backgroundColor: tokens.bgSurface,
-          elevation: 0,
-          title: Text('Kuis', style: SirkuitTypography.titleMd(tokens.textPrimary)),
-        ),
-        body: const Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Tautan kuis belum memiliki ID yang valid. Buka kuis dari silabus kelas.',
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          backgroundColor: tokens.bgCanvas,
+          appBar: AppBar(
+            backgroundColor: tokens.bgSurface,
+            foregroundColor: tokens.textPrimary,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            toolbarHeight: 56,
+            titleSpacing: 4,
+            leading: IconButton(
+              icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+              tooltip: 'Kembali',
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+            title: Text(
+              'Kuis',
+              style: SirkuitTypography.titleSm(tokens.textPrimary),
+            ),
+          ),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(SirkuitSpacing.s24),
+              child: Text(
+                'Tautan kuis belum memiliki ID yang valid. Buka kuis dari silabus kelas.',
+                style: SirkuitTypography.bodyMd(tokens.textSecondary),
+              ),
+            ),
           ),
         ),
       );
@@ -148,95 +169,117 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
           onPopInvokedWithResult: (didPop, result) {
             if (!didPop) _confirmLeave();
           },
-          child: Scaffold(
-            backgroundColor: tokens.bgCanvas,
-            appBar: AppBar(
-              backgroundColor: tokens.bgSurface,
-              foregroundColor: tokens.textPrimary,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              titleSpacing: 0,
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(1),
-                child: Container(height: 1, color: tokens.borderDefault),
-              ),
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                tooltip: 'Kembali',
-                onPressed: () => Navigator.of(context).maybePop(),
-              ),
-              title: Text(
-                attempt != null && !attempt.active ? 'Hasil kuis' : title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: SirkuitTypography.titleMd(tokens.textPrimary),
-              ),
-              actions: [
-                if (attempt?.active == true)
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    tooltip: 'Tutup kuis',
-                    onPressed: () => Navigator.of(context).maybePop(),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: isDark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+            child: Scaffold(
+              backgroundColor: tokens.bgCanvas,
+              appBar: AppBar(
+                backgroundColor: tokens.bgSurface,
+                foregroundColor: tokens.textPrimary,
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                toolbarHeight: 56,
+                titleSpacing: 4,
+                leading: IconButton(
+                  icon: Icon(
+                    Icons.arrow_back_rounded,
+                    color: tokens.textPrimary,
                   ),
-              ],
-            ),
-            body: SafeArea(
-              child: SirkuitAdaptiveBody(
-                maxWidth: 720,
-                padding: EdgeInsets.zero,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    SirkuitSpacing.s16,
-                    SirkuitSpacing.s16,
-                    SirkuitSpacing.s16,
-                    SirkuitSpacing.s32,
+                  tooltip: 'Kembali',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+                title: Text(
+                  attempt != null && !attempt.active ? 'Hasil kuis' : title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SirkuitTypography.titleSm(tokens.textPrimary),
+                ),
+                actions: [
+                  if (attempt?.active == true)
+                    IconButton(
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: tokens.textPrimary,
+                      ),
+                      tooltip: 'Tutup kuis',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                ],
+              ),
+              body: SafeArea(
+                child: SirkuitAdaptiveBody(
+                  maxWidth: 720,
+                  padding: EdgeInsets.zero,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(
+                      SirkuitSpacing.s16,
+                      SirkuitSpacing.s16,
+                      SirkuitSpacing.s16,
+                      SirkuitSpacing.s32,
+                    ),
+                    children: [
+                      if (quiz.busy) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            SirkuitSpacing.rFull,
+                          ),
+                          child: LinearProgressIndicator(
+                            minHeight: 4,
+                            color: tokens.actionPrimary,
+                            backgroundColor: tokens.progressTrack,
+                            semanticsLabel: 'Menyinkronkan kuis',
+                          ),
+                        ),
+                        const SizedBox(height: SirkuitSpacing.s12),
+                      ],
+                      if (failure != null) ...[
+                        _buildFailureCard(quiz, failure, tokens),
+                        const SizedBox(height: SirkuitSpacing.s16),
+                      ],
+                      if (attempt == null && overview != null)
+                        ..._buildOverviewSection(overview, tokens),
+                      if (attempt?.active == true) ..._question(quiz, tokens),
+                      if (attempt != null && !attempt.active)
+                        ..._buildResultSection(
+                          quiz,
+                          attempt,
+                          overview,
+                          tokens,
+                          isDark,
+                        ),
+                      if (overview != null &&
+                          !overview.canStart &&
+                          attempt == null)
+                        Container(
+                          padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                          decoration: BoxDecoration(
+                            color: tokens.bgSurface,
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r16,
+                            ),
+                            border: isDark
+                                ? Border.all(color: tokens.borderDefault)
+                                : null,
+                          ),
+                          child: Text(
+                            'Percobaan belum tersedia. Periksa batas percobaan dan hasil kuis.',
+                            style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                          ),
+                        ),
+                    ],
                   ),
-                  children: [
-                    if (quiz.busy) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
-                        child: LinearProgressIndicator(
-                          minHeight: 4,
-                          color: tokens.actionPrimary,
-                          backgroundColor: tokens.progressTrack,
-                          semanticsLabel: 'Menyinkronkan kuis',
-                        ),
-                      ),
-                      const SizedBox(height: SirkuitSpacing.s12),
-                    ],
-                    if (failure != null) ...[
-                      _buildFailureCard(quiz, failure, tokens),
-                      const SizedBox(height: SirkuitSpacing.s16),
-                    ],
-                    if (attempt == null && overview != null)
-                      ..._buildOverviewSection(overview, tokens),
-                    if (attempt?.active == true)
-                      ..._question(quiz, tokens),
-                    if (attempt != null && !attempt.active)
-                      ..._buildResultSection(quiz, attempt, overview, tokens),
-                    if (overview != null && !overview.canStart && attempt == null)
-                      Container(
-                        padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                        decoration: BoxDecoration(
-                          color: tokens.bgSurface,
-                          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                          border: Border.all(color: tokens.borderDefault),
-                        ),
-                        child: Text(
-                          'Percobaan belum tersedia. Periksa batas percobaan dan hasil kuis.',
-                          style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                        ),
-                      ),
-                  ],
                 ),
               ),
-            ),
-            bottomNavigationBar: _buildStickyBottomBar(
-              quiz,
-              attempt,
-              overview,
-              failure,
-              tokens,
+              bottomNavigationBar: _buildStickyBottomBar(
+                quiz,
+                attempt,
+                overview,
+                failure,
+                tokens,
+              ),
             ),
           ),
         );
@@ -334,6 +377,7 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
     QuizAttemptData attempt,
     QuizOverview? overview,
     SirkuitColors tokens,
+    bool isDark,
   ) {
     final bool isPending = attempt.gradeStatus == 'pending_review';
     final bool isInvalid = attempt.status == 'invalidated';
@@ -372,15 +416,12 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
         decoration: BoxDecoration(
           color: tokens.bgSurface,
           borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-          border: Border.all(color: tokens.borderDefault),
+          border: isDark ? Border.all(color: tokens.borderDefault) : null,
         ),
         child: Column(
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SirkuitSpacing.s12,
-                vertical: SirkuitSpacing.s4,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: tokens.bgSurface,
                 borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
@@ -401,7 +442,7 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
               ),
             ),
             if (attempt.score != null) ...[
-              const SizedBox(height: SirkuitSpacing.s12),
+              const SizedBox(height: SirkuitSpacing.s4),
               Text(
                 _score(attempt.score!),
                 style: SirkuitTypography.display(statusText),
@@ -427,7 +468,7 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
       if (attempt.status == 'expired' ||
           attempt.status == 'invalidated' ||
           overview != null) ...[
-        const SizedBox(height: SirkuitSpacing.s12),
+        const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(SirkuitSpacing.s12),
           decoration: BoxDecoration(
@@ -474,13 +515,13 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
         ),
       ],
       if (attempt.feedback.isNotEmpty) ...[
-        const SizedBox(height: SirkuitSpacing.s12),
+        const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(SirkuitSpacing.s16),
           decoration: BoxDecoration(
             color: tokens.bgSurface,
             borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-            border: Border.all(color: tokens.borderDefault),
+            border: isDark ? Border.all(color: tokens.borderDefault) : null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -489,21 +530,62 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
                 'Ringkasan jawaban',
                 style: SirkuitTypography.titleSm(tokens.textPrimary),
               ),
-              const SizedBox(height: SirkuitSpacing.s8),
-              for (final feedback in attempt.feedback)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text(
-                    'Soal ${attempt.questions.indexWhere((q) => q.id == feedback['question_id']) + 1}: ${feedback['points']} poin. ${feedback['feedback']}',
-                    style: SirkuitTypography.bodyMd(tokens.textPrimary),
-                  ),
+              const SizedBox(height: 10),
+              for (var i = 0; i < attempt.feedback.length; i++) ...[
+                Builder(
+                  builder: (context) {
+                    final feedback = attempt.feedback[i];
+                    final qNum =
+                        attempt.questions.indexWhere(
+                          (q) => q.id == feedback['question_id'],
+                        ) +
+                        1;
+                    final note = (feedback['feedback'] ?? '')
+                        .toString()
+                        .trim();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                qNum > 0 ? 'Soal $qNum' : 'Soal ${i + 1}',
+                                style: SirkuitTypography.bodyMd(
+                                  tokens.textSecondary,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${feedback['points']} poin',
+                              style: SirkuitTypography.labelMd(
+                                tokens.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (note.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            note,
+                            style: SirkuitTypography.bodySm(
+                              tokens.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                  },
                 ),
+                if (i < attempt.feedback.length - 1)
+                  const SizedBox(height: 10),
+              ],
             ],
           ),
         ),
       ],
       if (overview == null) ...[
-        const SizedBox(height: SirkuitSpacing.s12),
+        const SizedBox(height: 14),
         Align(
           alignment: Alignment.centerLeft,
           child: SirkuitButton(
@@ -561,7 +643,7 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
       final bool canRetry =
           overview != null && overview.canStart && failure == null;
       final Widget backBtn = SirkuitButton(
-        label: 'Kembali ke silabus',
+        label: 'Ke silabus',
         variant: canRetry
             ? SirkuitButtonVariant.secondary
             : SirkuitButtonVariant.primary,
