@@ -393,7 +393,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             SirkuitIconHue.blue,
                             'Bacaan & video offline',
                             tokens,
-                            onTap: () => context.push('/ebooks'),
+                            onTap: () => context.push('/offline-downloads'),
                           ),
                         ]),
 

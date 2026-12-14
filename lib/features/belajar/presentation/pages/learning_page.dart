@@ -312,7 +312,7 @@ class _LearningPageState extends State<LearningPage> {
       color: tokens.bgSurface,
       borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
       child: InkWell(
-        onTap: () => context.push('/ebooks'),
+        onTap: () => context.push('/offline-downloads'),
         borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
         child: Container(
           padding: EdgeInsets.symmetric(

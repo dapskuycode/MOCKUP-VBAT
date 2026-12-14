@@ -20,6 +20,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_pag
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_dashboard_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/certificate_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/ebook_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/offline_downloads_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/quiz_page.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_detail_page.dart';
@@ -60,6 +61,7 @@ class AppRouter {
         '/transaction-history',
         '/learning-history',
         '/learning-dashboard',
+        '/offline-downloads',
         '/wishlist',
       ];
 
@@ -264,6 +266,10 @@ class AppRouter {
       ),
       GoRoute(path: '/quiz', builder: (context, state) => const QuizPage()),
       GoRoute(path: '/ebooks', builder: (context, state) => const EbookPage()),
+      GoRoute(
+        path: '/offline-downloads',
+        builder: (context, state) => const OfflineDownloadsPage(),
+      ),
       GoRoute(path: '/forum', builder: (context, state) => const ForumPage()),
       GoRoute(
         path: '/forum-detail',
