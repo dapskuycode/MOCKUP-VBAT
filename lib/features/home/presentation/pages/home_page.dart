@@ -16,8 +16,8 @@ import 'package:vbat_ponsel/core/widgets/video_preview_widget.dart';
 import 'package:vbat_ponsel/core/widgets/horizontal_sponsor_slider.dart';
 import 'package:vbat_ponsel/core/widgets/event_promo_carousel.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
-import 'package:vbat_ponsel/core/utils/ad_link_handler.dart';
 import '../widgets/latest_info_popup_dialog.dart';
+import '../widgets/sponsor_ad_popup_dialog.dart';
 
 /// Physical pixels for a [logical] extent, so network images decode at display
 /// size instead of full resolution (BUG-042).
@@ -444,25 +444,28 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _showAdDialog() async {
+    final bool suppressedToday = await SponsorAdPopupDialog.isSuppressedToday();
     List<Map<String, dynamic>> popupList = [];
-    try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: SessionManager.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
-      );
-      final res = await dio.get('/banners/popup');
-      if (res.data != null && res.data['data'] != null) {
-        final List list = res.data['data'];
-        if (list.isNotEmpty) {
-          popupList = list
-              .map((item) => Map<String, dynamic>.from(item))
-              .toList();
+    if (!suppressedToday) {
+      try {
+        final dio = Dio(
+          BaseOptions(
+            baseUrl: SessionManager.apiBaseUrl,
+            connectTimeout: const Duration(seconds: 4),
+            receiveTimeout: const Duration(seconds: 4),
+          ),
+        );
+        final res = await dio.get('/banners/popup');
+        if (res.data != null && res.data['data'] != null) {
+          final List list = res.data['data'];
+          if (list.isNotEmpty) {
+            popupList = list
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList();
+          }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
 
     if (!mounted) return;
     if (popupList.isEmpty) {
@@ -470,221 +473,7 @@ class _HomePageState extends State<HomePage> {
       return;
     }
 
-    int activeIndex = 0;
-    final PageController pageController = PageController();
-
-    showGeneralDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierLabel: 'Iklan',
-      barrierColor: Colors.black.withValues(alpha: 0.72),
-      transitionDuration: const Duration(milliseconds: 300),
-      transitionBuilder: (ctx, anim, secondAnim, child) {
-        return FadeTransition(
-          opacity: anim,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.94, end: 1).animate(
-              CurvedAnimation(parent: anim, curve: Curves.easeOut),
-            ),
-            child: child,
-          ),
-        );
-      },
-      pageBuilder: (ctx, anim, secondAnim) {
-        final Size screen = MediaQuery.of(ctx).size;
-        // Lebar kartu 88% layar, dibatasi supaya tetap rapi di layar lebar.
-        final double cardWidth = (screen.width * 0.88).clamp(260.0, 420.0);
-        final double maxImageHeight = screen.height * 0.58;
-
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            final bool hasMultiple = popupList.length > 1;
-
-            void closeAd() => Navigator.of(ctx).pop();
-
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Kartu iklan: hanya gambar, seperti pop up aplikasi
-                    // marketplace. Seluruh kartu dapat diklik, dan bila ada
-                    // lebih dari satu iklan dapat digeser ke samping.
-                    SizedBox(
-                      width: cardWidth,
-                      height: (cardWidth * 4 / 3)
-                          .clamp(200.0, maxImageHeight),
-                      child: PageView.builder(
-                        controller: pageController,
-                        itemCount: popupList.length,
-                        onPageChanged: (idx) =>
-                            setModalState(() => activeIndex = idx),
-                        itemBuilder: (pageContext, index) {
-                          final Map<String, dynamic> item =
-                              popupList[index];
-                          final String itemMediaType =
-                              (item['media_type'] ?? 'image')
-                                  .toString()
-                                  .toLowerCase();
-                          final String itemMediaPath =
-                              (item['media_path'] ?? '')
-                                  .toString()
-                                  .trim();
-                          final String itemThumb =
-                              (item['thumbnail_url'] ??
-                                      item['thumbnail_path'] ??
-                                      '')
-                                  .toString()
-                                  .trim();
-                          final String itemTarget =
-                              (item['target_url'] ?? '')
-                                  .toString()
-                                  .trim();
-
-                          Future<void> openThis() async {
-                            if (itemTarget.isEmpty) return;
-                            try {
-                              Dio(
-                                BaseOptions(
-                                  baseUrl: SessionManager.apiBaseUrl,
-                                ),
-                              ).post('/track', data: {
-                                'campaign_id': item['id'],
-                                'event_type': 'click',
-                              });
-                            } catch (_) {}
-                            await AdLinkHandler.open(ctx, itemTarget);
-                          }
-
-                          return GestureDetector(
-                            onTap: openThis,
-                            child: Material(
-                              color: Colors.transparent,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(14),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.35,
-                                      ),
-                                      blurRadius: 24,
-                                      offset: const Offset(0, 8),
-                                    ),
-                                  ],
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: AspectRatio(
-                                  // Ukuran seragam untuk semua iklan supaya
-                                  // poster berbeda bentuk tetap tampil rapi.
-                                  aspectRatio: 3 / 4,
-                                  child: itemMediaType == 'video' &&
-                                          itemMediaPath.isNotEmpty
-                                      ? VideoPreviewWidget(
-                                          videoUrl: itemMediaPath,
-                                          fallbackImage: itemThumb,
-                                        )
-                                      : _buildAdImage(
-                                          itemMediaPath.isNotEmpty
-                                              ? itemMediaPath
-                                              : itemThumb,
-                                        ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    // Satu-satunya tombol: X untuk menutup.
-                    _buildAdCloseButton(closeAd),
-                    if (hasMultiple) ...[
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List.generate(
-                          popupList.length,
-                          (dotIdx) => AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            margin: const EdgeInsets.symmetric(
-                              horizontal: 3,
-                            ),
-                            width: dotIdx == activeIndex ? 16 : 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: dotIdx == activeIndex
-                                  ? Colors.white
-                                  : Colors.white38,
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  /// Gambar iklan pop up. Mendukung tautan `http` dan aset lokal.
-  Widget _buildAdImage(String path) {
-    if (path.isEmpty) return _adImagePlaceholder();
-
-    if (path.startsWith('http')) {
-      return Image.network(
-        path,
-        fit: BoxFit.cover,
-        width: double.infinity,
-        cacheWidth: _decodePx(context, MediaQuery.sizeOf(context).width),
-        errorBuilder: (context, error, stackTrace) =>
-            _adImagePlaceholder(),
-      );
-    }
-
-    return Image.asset(
-      path,
-      fit: BoxFit.cover,
-      width: double.infinity,
-      errorBuilder: (context, error, stackTrace) => _adImagePlaceholder(),
-    );
-  }
-
-  Widget _adImagePlaceholder() {
-    return Container(
-      color: _tokens.bgMuted,
-      alignment: Alignment.center,
-      child: Icon(
-        Icons.image_not_supported_outlined,
-        color: _tokens.textTertiary,
-        size: 36,
-      ),
-    );
-  }
-
-  /// Tombol X putih pada lingkaran gelap, di bawah kartu iklan.
-  Widget _buildAdCloseButton(VoidCallback onClose) {
-    return GestureDetector(
-      onTap: onClose,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.55),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white24, width: 1),
-        ),
-        child: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
-      ),
-    );
+    await SponsorAdPopupDialog.show(context, items: popupList);
   }
   void _syncDealCountdown() {
     final now = DateTime.now();
