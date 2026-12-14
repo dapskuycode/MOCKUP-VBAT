@@ -1,0 +1,409 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+
+/// Halaman I3 Direktori konter alumni (`99:5893`).
+class AlumniDirectoryPage extends StatefulWidget {
+  const AlumniDirectoryPage({super.key});
+
+  @override
+  State<AlumniDirectoryPage> createState() => _AlumniDirectoryPageState();
+}
+
+class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
+  final TextEditingController _searchController = TextEditingController();
+  String _selectedFilter = 'Terdekat';
+
+  static const List<String> _filters = [
+    'Terdekat',
+    'Jawa Tengah',
+    'Kalimantan',
+    'Spesialis iPhone',
+  ];
+
+  static const List<_AlumniShop> _shops = [
+    _AlumniShop(
+      name: 'Andi Cell',
+      meta: 'Andi Pratama W. · alumni Android 2025',
+      address: 'Jl. Diponegoro 12, Ungaran, Kab. Semarang',
+      distance: '1,2 km',
+      region: 'Jawa Tengah',
+      isIphoneSpecialist: false,
+    ),
+    _AlumniShop(
+      name: 'Borneo Servis HP',
+      meta: 'Rudi Hartono · alumni Bundling 2024',
+      address: 'Jl. Gajah Mada 88, Pontianak',
+      distance: '—',
+      region: 'Kalimantan',
+      isIphoneSpecialist: true,
+    ),
+    _AlumniShop(
+      name: 'iFix Semarang',
+      meta: 'Dewi Lestari · alumni iPhone 2025',
+      address: 'Ruko Majapahit B3, Semarang',
+      distance: '9,8 km',
+      region: 'Jawa Tengah',
+      isIphoneSpecialist: true,
+    ),
+    _AlumniShop(
+      name: 'Mitra Phone',
+      meta: 'Budi Santoso · alumni Android 2023',
+      address: 'Jl. Ahmad Yani 5, Salatiga',
+      distance: '18 km',
+      region: 'Jawa Tengah',
+      isIphoneSpecialist: false,
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<_AlumniShop> get _filteredShops {
+    final query = _searchController.text.trim().toLowerCase();
+    return _shops.where((shop) {
+      final matchesFilter = switch (_selectedFilter) {
+        'Jawa Tengah' => shop.region == 'Jawa Tengah',
+        'Kalimantan' => shop.region == 'Kalimantan',
+        'Spesialis iPhone' => shop.isIphoneSpecialist,
+        _ => true,
+      };
+      if (!matchesFilter) return false;
+      if (query.isEmpty) return true;
+      return shop.name.toLowerCase().contains(query) ||
+          shop.meta.toLowerCase().contains(query) ||
+          shop.address.toLowerCase().contains(query);
+    }).toList();
+  }
+
+  Future<void> _openMaps(_AlumniShop shop) async {
+    final uri = Uri.parse(
+      'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent('${shop.name} ${shop.address}')}',
+    );
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Lokasi: ${shop.address}')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeManager.themeModeNotifier,
+      builder: (context, themeMode, child) {
+        final tokens = ThemeManager.tokens(context);
+        final bool isDark = Theme.of(context).brightness == Brightness.dark;
+        final shops = _filteredShops;
+
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: isDark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: tokens.bgCanvas,
+            appBar: AppBar(
+              backgroundColor: tokens.bgSurface,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                icon: Icon(
+                  Icons.arrow_back_rounded,
+                  color: tokens.textPrimary,
+                ),
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/main');
+                  }
+                },
+              ),
+              titleSpacing: 4,
+              title: Text(
+                'Konter alumni',
+                style: SirkuitTypography.titleSm(tokens.textPrimary),
+              ),
+            ),
+            body: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                child: SirkuitAdaptiveBody(
+                  maxWidth: 720,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          color: tokens.bgSurface,
+                          borderRadius: BorderRadius.circular(
+                            SirkuitSpacing.r12,
+                          ),
+                          border: isDark
+                              ? Border.all(color: tokens.borderDefault)
+                              : null,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 4,
+                        ),
+                        child: TextField(
+                          controller: _searchController,
+                          style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                          decoration: InputDecoration(
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 10,
+                            ),
+                            icon: Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                              color: tokens.textTertiary,
+                            ),
+                            hintText: 'Cari kota atau nama konter',
+                            hintStyle: SirkuitTypography.bodyMd(
+                              tokens.textTertiary,
+                            ),
+                            suffixIcon: _searchController.text.isNotEmpty
+                                ? IconButton(
+                                    icon: Icon(
+                                      Icons.close_rounded,
+                                      size: 18,
+                                      color: tokens.textTertiary,
+                                    ),
+                                    onPressed: _searchController.clear,
+                                  )
+                                : null,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      SizedBox(
+                        height: 30,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: _filters.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(width: SirkuitSpacing.s8),
+                          itemBuilder: (context, index) {
+                            final label = _filters[index];
+                            final selected = _selectedFilter == label;
+                            return InkWell(
+                              onTap: () =>
+                                  setState(() => _selectedFilter = label),
+                              borderRadius: BorderRadius.circular(
+                                SirkuitSpacing.r16,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: SirkuitSpacing.s12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? tokens.bgBrandSubtle
+                                      : tokens.bgSurface,
+                                  borderRadius: BorderRadius.circular(
+                                    SirkuitSpacing.r16,
+                                  ),
+                                ),
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontFamily: 'PlusJakartaSans',
+                                    fontSize: 12,
+                                    fontWeight: selected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: selected
+                                        ? tokens.textBrand
+                                        : tokens.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      if (shops.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(SirkuitSpacing.s24),
+                          decoration: BoxDecoration(
+                            color: tokens.bgSurface,
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r16,
+                            ),
+                          ),
+                          child: Text(
+                            'Belum ada konter alumni yang cocok dengan pencarianmu.',
+                            textAlign: TextAlign.center,
+                            style: SirkuitTypography.bodyMd(
+                              tokens.textSecondary,
+                            ),
+                          ),
+                        )
+                      else
+                        Container(
+                          decoration: BoxDecoration(
+                            color: tokens.bgSurface,
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r16,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              for (int i = 0; i < shops.length; i++) ...[
+                                if (i > 0)
+                                  Divider(
+                                    height: 1,
+                                    thickness: 1,
+                                    color: tokens.borderDefault,
+                                  ),
+                                _buildShopRow(tokens, shops[i]),
+                              ],
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      Text(
+                        'Hanya konter alumni yang setuju ditampilkan. Atur di Akun › Edit profil › Tampilkan di direktori alumni.',
+                        style: SirkuitTypography.bodySm(tokens.textTertiary),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildShopRow(SirkuitColors tokens, _AlumniShop shop) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SirkuitSpacing.s16,
+        vertical: 14,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  shop.name,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  shop.meta,
+                  style: SirkuitTypography.bodySm(tokens.textSecondary),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  shop.address,
+                  style: SirkuitTypography.bodySm(tokens.textTertiary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: SirkuitSpacing.s12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                shop.distance,
+                style: SirkuitTypography.labelMd(tokens.textSecondary),
+              ),
+              const SizedBox(height: 6),
+              InkWell(
+                onTap: () => _openMaps(shop),
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SirkuitSpacing.s12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.bgMuted,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.near_me_rounded,
+                        size: 14,
+                        color: tokens.textBrand,
+                      ),
+                      const SizedBox(width: SirkuitSpacing.s4),
+                      Text(
+                        'Arah',
+                        style: TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.textBrand,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AlumniShop {
+  final String name;
+  final String meta;
+  final String address;
+  final String distance;
+  final String region;
+  final bool isIphoneSpecialist;
+
+  const _AlumniShop({
+    required this.name,
+    required this.meta,
+    required this.address,
+    required this.distance,
+    required this.region,
+    required this.isIphoneSpecialist,
+  });
+}
