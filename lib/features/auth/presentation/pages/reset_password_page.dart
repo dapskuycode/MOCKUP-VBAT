@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -70,96 +71,120 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = ThemeManager.tokens(context);
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeManager.themeModeNotifier,
+      builder: (context, themeMode, child) {
+        final tokens = ThemeManager.tokens(context);
+        final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: tokens.bgSurface,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
-          onPressed: () => context.pop(),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            SirkuitSpacing.s16,
-            SirkuitSpacing.s8,
-            SirkuitSpacing.s16,
-            SirkuitSpacing.s24,
-          ),
-          child: SirkuitAdaptiveBody(
-            maxWidth: 460,
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Buat kata sandi baru',
-                  style: SirkuitTypography.display(tokens.textPrimary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s8),
-                Text(
-                  'Pastikan kuat dan mudah kamu ingat.',
-                  style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s20),
-                SirkuitTextField(
-                  controller: _newController,
-                  label: 'Kata sandi baru',
-                  hintText: '••••••••',
-                  helperText: 'Kuat: huruf, angka & simbol',
-                  obscureText: _obscureNew,
-                  textInputAction: TextInputAction.next,
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscureNew
-                          ? Icons.visibility_off_rounded
-                          : Icons.visibility_rounded,
-                      color: tokens.textSecondary,
-                      size: 20,
-                    ),
-                    onPressed: () => setState(() => _obscureNew = !_obscureNew),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: isDark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: tokens.bgSurface,
+            body: SafeArea(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                child: SirkuitAdaptiveBody(
+                  maxWidth: 460,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: IconButton(
+                            onPressed: () {
+                              if (context.canPop()) {
+                                context.pop();
+                              } else {
+                                context.go('/login');
+                              }
+                            },
+                            icon: Icon(
+                              Icons.arrow_back_rounded,
+                              color: tokens.textPrimary,
+                            ),
+                            tooltip: 'Kembali',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      Text(
+                        'Buat kata sandi baru',
+                        style: SirkuitTypography.titleLg(tokens.textPrimary),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      Text(
+                        'Pastikan kuat dan mudah kamu ingat.',
+                        style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      SirkuitTextField(
+                        controller: _newController,
+                        label: 'Kata sandi baru',
+                        hintText: '••••••••••',
+                        helperText: 'Kuat: huruf, angka & simbol',
+                        obscureText: _obscureNew,
+                        textInputAction: TextInputAction.next,
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureNew
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: tokens.textSecondary,
+                            size: 20,
+                          ),
+                          onPressed: () =>
+                              setState(() => _obscureNew = !_obscureNew),
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      SirkuitTextField(
+                        controller: _confirmController,
+                        label: 'Konfirmasi kata sandi baru',
+                        hintText: '••••••••••',
+                        errorText: _confirmError,
+                        obscureText: _obscureConfirm,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _submit(),
+                        onChanged: (_) {
+                          if (_confirmError != null) {
+                            setState(() => _confirmError = null);
+                          }
+                        },
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureConfirm
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: tokens.textSecondary,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(
+                            () => _obscureConfirm = !_obscureConfirm,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      SirkuitButton(
+                        label: 'Simpan kata sandi baru',
+                        isLoading: _loading,
+                        onPressed: _submit,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                SirkuitTextField(
-                  controller: _confirmController,
-                  label: 'Konfirmasi kata sandi baru',
-                  hintText: '••••••••',
-                  errorText: _confirmError,
-                  obscureText: _obscureConfirm,
-                  textInputAction: TextInputAction.done,
-                  onChanged: (_) {
-                    if (_confirmError != null) {
-                      setState(() => _confirmError = null);
-                    }
-                  },
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscureConfirm
-                          ? Icons.visibility_off_rounded
-                          : Icons.visibility_rounded,
-                      color: tokens.textSecondary,
-                      size: 20,
-                    ),
-                    onPressed: () =>
-                        setState(() => _obscureConfirm = !_obscureConfirm),
-                  ),
-                ),
-                const SizedBox(height: SirkuitSpacing.s24),
-                SirkuitButton(
-                  label: 'Simpan kata sandi baru',
-                  isLoading: _loading,
-                  onPressed: _submit,
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
