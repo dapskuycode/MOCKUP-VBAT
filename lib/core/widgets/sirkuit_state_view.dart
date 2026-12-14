@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
@@ -13,40 +14,59 @@ class SirkuitStatePresets {
   static Widget emptyWishlist({VoidCallback? onExplore}) => SirkuitStateView(
     icon: SirkuitIconName.heart,
     hue: SirkuitIconHue.orange,
+    largeIllustration: true,
     title: 'Wishlist masih kosong',
     description:
-        'Simpan alat dan sparepart favorit dari toko mitra sponsor di halaman Belanja.',
+        'Simpan produk dari toko mitra dengan ikon hati, nanti muncul di sini dikelompokkan per toko.',
     actionLabel: onExplore != null ? 'Jelajahi Belanja' : null,
     onAction: onExplore,
   );
 
-  static Widget emptySearch(String query, {VoidCallback? onReset}) =>
-      SirkuitStateView(
-        icon: SirkuitIconName.search,
-        hue: SirkuitIconHue.blue,
-        title: 'Tidak ada hasil untuk "$query"',
-        description:
-            'Coba kata kunci lain atau periksa kembali ejaan pencarianmu.',
-        actionLabel: onReset != null ? 'Reset pencarian' : null,
-        onAction: onReset,
-      );
+  static Widget emptySearch(
+    String query, {
+    VoidCallback? onReset,
+    VoidCallback? onPopularCategories,
+  }) => SirkuitStateView(
+    icon: SirkuitIconName.search,
+    hue: SirkuitIconHue.blue,
+    largeIllustration: true,
+    title: '“$query” tidak ditemukan',
+    description:
+        'Coba kata lain atau lebih umum, misalnya “LCD Poco”. Periksa juga ejaan.',
+    actionLabel: onReset != null ? 'Hapus pencarian' : null,
+    onAction: onReset,
+    secondaryActionLabel:
+        onPopularCategories != null ? 'Lihat kategori populer' : null,
+    onSecondaryAction: onPopularCategories,
+  );
 
   static Widget emptyNotification() => const SirkuitStateView(
     icon: SirkuitIconName.bell,
     hue: SirkuitIconHue.blue,
+    largeIllustration: true,
     title: 'Belum ada notifikasi',
     description:
-        'Pembaruan transaksi, pengingat belajar, dan informasi baru akan muncul di sini.',
+        'Info kelas, pembayaran, dan promo mitra akan muncul di sini.',
   );
 
-  static Widget offline({VoidCallback? onRetry}) => SirkuitStateView(
-    icon: SirkuitIconName.globe,
-    hue: SirkuitIconHue.amber,
-    title: 'Tidak ada koneksi internet',
-    description:
-        'Periksa Wi-Fi atau data selulermu. Materi yang sudah diunduh tetap tersedia.',
-    actionLabel: onRetry != null ? 'Coba lagi' : null,
-    onAction: onRetry,
+  /// State offline (`E4 Tidak ada koneksi`, Figma `41:3548`).
+  static Widget offline({
+    VoidCallback? onRetry,
+    VoidCallback? onOpenOffline,
+  }) => Builder(
+    builder: (context) => SirkuitStateView(
+      icon: SirkuitIconName.globe,
+      hue: SirkuitIconHue.sky,
+      largeIllustration: true,
+      title: 'Kamu sedang offline',
+      description:
+          'Periksa Wi-Fi atau data seluler. Video yang sudah diunduh tetap bisa ditonton di Perpustakaan offline.',
+      actionLabel: onRetry != null ? 'Coba lagi' : null,
+      onAction: onRetry,
+      secondaryActionLabel: 'Buka Perpustakaan offline',
+      onSecondaryAction: onOpenOffline ??
+          () => GoRouter.maybeOf(context)?.push('/offline-downloads'),
+    ),
   );
 
   static Widget serverError({String? message, VoidCallback? onRetry}) =>

@@ -824,6 +824,10 @@ class SirkuitStateView extends StatelessWidget {
   final String description;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final String? secondaryActionLabel;
+  final VoidCallback? onSecondaryAction;
+  final bool largeIllustration;
+  final EdgeInsetsGeometry? padding;
 
   const SirkuitStateView({
     super.key,
@@ -833,47 +837,84 @@ class SirkuitStateView extends StatelessWidget {
     required this.description,
     this.actionLabel,
     this.onAction,
+    this.secondaryActionLabel,
+    this.onSecondaryAction,
+    this.largeIllustration = false,
+    this.padding,
   });
 
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
-    return Center(
+    final Widget content = Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
+        constraints: BoxConstraints(maxWidth: largeIllustration ? 320 : 360),
         child: Padding(
-          padding: const EdgeInsets.all(SirkuitSpacing.s24),
+          padding: padding ??
+              (largeIllustration
+                  ? const EdgeInsets.fromLTRB(48, 88, 48, 48)
+                  : const EdgeInsets.all(SirkuitSpacing.s24)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SirkuitIconTile(
-                icon: icon,
-                hue: hue,
-                size: SirkuitIconTileSize.s48,
-              ),
-              const SizedBox(height: SirkuitSpacing.s16),
+              if (largeIllustration)
+                SirkuitEmptyIllustration(icon: icon, hue: hue)
+              else
+                SirkuitIconTile(
+                  icon: icon,
+                  hue: hue,
+                  size: SirkuitIconTileSize.s48,
+                ),
+              SizedBox(height: largeIllustration ? 28 : SirkuitSpacing.s16),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: SirkuitTypography.titleMd(tokens.textPrimary),
+                style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
+                  fontWeight: largeIllustration ? FontWeight.w700 : null,
+                ),
               ),
-              const SizedBox(height: SirkuitSpacing.s8),
+              SizedBox(
+                height: largeIllustration ? SirkuitSpacing.s12 : SirkuitSpacing.s8,
+              ),
               Text(
                 description,
                 textAlign: TextAlign.center,
-                style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                style: SirkuitTypography.bodyMd(tokens.textSecondary).copyWith(
+                  fontSize: largeIllustration ? 13 : null,
+                  height: largeIllustration ? 18 / 13 : null,
+                ),
               ),
               if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: SirkuitSpacing.s20),
+                SizedBox(height: largeIllustration ? 28 : SirkuitSpacing.s20),
                 SirkuitButton(
                   label: actionLabel!,
                   onPressed: onAction,
-                  expand: false,
+                  expand: largeIllustration,
+                ),
+              ],
+              if (secondaryActionLabel != null &&
+                  onSecondaryAction != null) ...[
+                const SizedBox(height: SirkuitSpacing.s12),
+                SirkuitButton(
+                  label: secondaryActionLabel!,
+                  variant: SirkuitButtonVariant.tertiary,
+                  onPressed: onSecondaryAction,
+                  expand: largeIllustration,
                 ),
               ],
             ],
           ),
         ),
+      ),
+    );
+
+    if (!largeIllustration) return content;
+
+    return SizedBox(
+      width: double.infinity,
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: content,
       ),
     );
   }
