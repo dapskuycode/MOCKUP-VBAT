@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/config/app_config.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
@@ -12,170 +13,117 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final isDark = ThemeManager.isDark(context);
 
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
-          onPressed: () => context.pop(),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
+          titleSpacing: 4,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+            onPressed: () => context.pop(),
+          ),
+          title: Text(
+            'Tentang',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
         ),
-        title: Text(
-          'Tentang VBAT Ponsel',
-          style: SirkuitTypography.titleMd(tokens.textPrimary),
-        ),
-      ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(SirkuitSpacing.s16),
-        child: SirkuitAdaptiveBody(
-          maxWidth: 640,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              const SizedBox(height: SirkuitSpacing.s16),
-              const SirkuitIconTile(
-                icon: SirkuitIconName.phone,
-                hue: SirkuitIconHue.blue,
-                size: SirkuitIconTileSize.s48,
-              ),
-              const SizedBox(height: SirkuitSpacing.s16),
-              Text(
-                AppConfig.appName,
-                style: SirkuitTypography.titleLg(tokens.textPrimary),
-              ),
-              const SizedBox(height: SirkuitSpacing.s4),
-              Text(
-                'Versi ${AppConfig.appVersion} (Build ${AppConfig.buildNumber})',
-                style: SirkuitTypography.bodySm(tokens.textSecondary),
-              ),
-              const SizedBox(height: SirkuitSpacing.s8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: SirkuitSpacing.s12,
-                  vertical: SirkuitSpacing.s4,
+        body: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.all(SirkuitSpacing.s16),
+          child: SirkuitAdaptiveBody(
+            maxWidth: 640,
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Image.asset(
+                  'assets/images/vbat_logo_shadow.png',
+                  width: 220,
+                  height: 80,
+                  fit: BoxFit.contain,
                 ),
-                decoration: BoxDecoration(
-                  color: tokens.bgBrandSubtle,
-                  borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Text(
+                  'Versi ${AppConfig.appVersion}',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.bodySm(tokens.textTertiary),
                 ),
-                child: Text(
-                  'Environment: ${AppConfig.buildEnvironment.toUpperCase()}',
-                  style: SirkuitTypography.labelSm(tokens.textBrand),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Text(
+                  'Platform belajar dan belanja untuk teknisi HP. Dikembangkan untuk VBAT dan dinaungi oleh PT Quantum Telematika Nusantara (Quantum Tele).',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.bodyMd(tokens.textSecondary),
                 ),
-              ),
-              const SizedBox(height: SirkuitSpacing.s24),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                decoration: BoxDecoration(
-                  color: tokens.bgSurface,
-                  borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                  border: Border.all(color: tokens.borderDefault),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const SirkuitIcon(SirkuitIconName.info, size: 20),
-                        const SizedBox(width: SirkuitSpacing.s8),
-                        Text(
-                          'Profil Perusahaan',
-                          style: SirkuitTypography.titleSm(tokens.textPrimary),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s12),
-                    Text(
-                      'PT Quantum Telematika Nusantara',
-                      style: SirkuitTypography.labelLg(tokens.textPrimary),
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s4),
-                    Text(
-                      'Pelopor platform edukasi teknisi ponsel dan telekomunikasi terintegrasi di Indonesia. VBat Ponsel menghadirkan kurikulum berbasis video, dokumen panduan teknis, dan sertifikasi keahlian terstandarisasi industri.',
-                      style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: SirkuitSpacing.s16),
-              Container(
-                decoration: BoxDecoration(
-                  color: tokens.bgSurface,
-                  borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                  border: Border.all(color: tokens.borderDefault),
-                ),
-                child: Column(
-                  children: [
-                    _buildLinkItem(
-                      tokens,
-                      title: 'Syarat dan Ketentuan',
-                      icon: Icons.description_outlined,
-                      onTap: () => _showTermsDialog(context, tokens),
-                    ),
-                    Divider(height: 1, color: tokens.borderDefault),
-                    _buildLinkItem(
-                      tokens,
-                      title: 'Kebijakan Privasi',
-                      icon: Icons.privacy_tip_outlined,
-                      onTap: () => _showPrivacyDialog(context, tokens),
-                    ),
-                    Divider(height: 1, color: tokens.borderDefault),
-                    _buildLinkItem(
-                      tokens,
-                      title: 'Lisensi Perangkat Lunak',
-                      icon: Icons.gavel_rounded,
-                      onTap: () => showLicensePage(
-                        context: context,
-                        applicationName: AppConfig.appName,
-                        applicationVersion: 'v${AppConfig.appVersion}',
-                        applicationLegalese:
-                            '© 2026 PT Quantum Telematika Nusantara',
+                const SizedBox(height: SirkuitSpacing.s16),
+                Container(
+                  decoration: BoxDecoration(
+                    color: tokens.bgSurface,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _AboutMenuItem(
+                        tokens: tokens,
+                        icon: SirkuitIconName.users,
+                        hue: SirkuitIconHue.blue,
+                        title: 'Profil perusahaan',
+                        onTap: () => _showCompanyProfileDialog(context, tokens),
                       ),
-                    ),
-                  ],
+                      _AboutMenuItem(
+                        tokens: tokens,
+                        icon: SirkuitIconName.receipt,
+                        hue: SirkuitIconHue.blue,
+                        title: 'Syarat & ketentuan layanan',
+                        onTap: () => _showTermsDialog(context, tokens),
+                      ),
+                      _AboutMenuItem(
+                        tokens: tokens,
+                        icon: SirkuitIconName.partner,
+                        hue: SirkuitIconHue.sky,
+                        title: 'Kebijakan privasi',
+                        onTap: () => _showPrivacyDialog(context, tokens),
+                      ),
+                      _AboutMenuItem(
+                        tokens: tokens,
+                        icon: SirkuitIconName.seal,
+                        hue: SirkuitIconHue.sky,
+                        title: 'Lisensi perangkat lunak',
+                        onTap: () => showLicensePage(
+                          context: context,
+                          applicationName: AppConfig.appName,
+                          applicationVersion: 'v${AppConfig.appVersion}',
+                          applicationLegalese:
+                              '© 2026 PT Quantum Telematika Nusantara',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: SirkuitSpacing.s24),
-              Text(
-                '© 2026 PT Quantum Telematika Nusantara.\nHak Cipta Dilindungi Undang-Undang.',
-                textAlign: TextAlign.center,
-                style: SirkuitTypography.bodySm(tokens.textTertiary),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildLinkItem(
-    SirkuitColors tokens, {
-    required String title,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(SirkuitSpacing.s16),
-        child: Row(
-          children: [
-            Icon(icon, color: tokens.textSecondary, size: 20),
-            const SizedBox(width: SirkuitSpacing.s12),
-            Expanded(
-              child: Text(
-                title,
-                style: SirkuitTypography.labelLg(tokens.textPrimary),
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: tokens.textTertiary),
-          ],
-        ),
-      ),
+  void _showCompanyProfileDialog(BuildContext context, SirkuitColors tokens) {
+    _showPolicySheet(
+      context,
+      tokens,
+      'PT Quantum Telematika Nusantara',
+      'Pelopor platform edukasi teknisi ponsel dan telekomunikasi terintegrasi di Indonesia. VBat Ponsel menghadirkan kurikulum berbasis video, dokumen panduan teknis, dan sertifikasi keahlian terstandarisasi industri.',
     );
   }
 
@@ -216,6 +164,7 @@ class AboutPage extends StatelessWidget {
   ) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: tokens.bgSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
@@ -242,8 +191,71 @@ class AboutPage extends StatelessWidget {
               const SizedBox(height: SirkuitSpacing.s16),
               Text(title, style: SirkuitTypography.titleMd(tokens.textPrimary)),
               const SizedBox(height: SirkuitSpacing.s12),
-              Text(body, style: SirkuitTypography.bodyMd(tokens.textSecondary)),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Text(
+                    body,
+                    style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                  ),
+                ),
+              ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AboutMenuItem extends StatelessWidget {
+  final SirkuitColors tokens;
+  final SirkuitIconName icon;
+  final SirkuitIconHue hue;
+  final String title;
+  final VoidCallback onTap;
+
+  const _AboutMenuItem({
+    required this.tokens,
+    required this.icon,
+    required this.hue,
+    required this.title,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SirkuitSpacing.s16,
+              vertical: SirkuitSpacing.s8,
+            ),
+            child: Row(
+              children: [
+                SirkuitIconTile(
+                  icon: icon,
+                  hue: hue,
+                  size: SirkuitIconTileSize.s40,
+                ),
+                const SizedBox(width: SirkuitSpacing.s12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: tokens.textTertiary,
+                ),
+              ],
+            ),
           ),
         ),
       ),
