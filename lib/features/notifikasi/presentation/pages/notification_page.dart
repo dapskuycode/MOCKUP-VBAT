@@ -112,8 +112,13 @@ class _NotificationPageState extends State<NotificationPage> {
         backgroundColor: tokens.bgCanvas,
         appBar: AppBar(
           backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
           elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
             onPressed: () {
@@ -130,23 +135,27 @@ class _NotificationPageState extends State<NotificationPage> {
             style: SirkuitTypography.titleSm(tokens.textPrimary),
           ),
           actions: [
-            if (unreadCount > 0)
-              TextButton(
-                onPressed: () async {
-                  await PushNotificationService.markAllAsRead();
-                  if (mounted) setState(() {});
-                },
-                style: TextButton.styleFrom(
-                  foregroundColor: tokens.textBrand,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: SirkuitSpacing.s16,
-                  ),
-                ),
-                child: Text(
-                  'Tandai dibaca',
-                  style: SirkuitTypography.labelMd(tokens.textBrand),
+            TextButton(
+              onPressed: unreadCount > 0
+                  ? () async {
+                      await PushNotificationService.markAllAsRead();
+                      if (mounted) setState(() {});
+                    }
+                  : null,
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.textBrand,
+                disabledForegroundColor: tokens.textDisabled,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SirkuitSpacing.s16,
                 ),
               ),
+              child: Text(
+                'Tandai dibaca',
+                style: SirkuitTypography.labelMd(
+                  unreadCount > 0 ? tokens.textBrand : tokens.textDisabled,
+                ),
+              ),
+            ),
           ],
         ),
         body: SirkuitAdaptiveBody(
