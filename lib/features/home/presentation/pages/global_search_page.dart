@@ -1,12 +1,15 @@
-import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
-import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
-import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
+import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 
 class GlobalSearchPage extends StatefulWidget {
   const GlobalSearchPage({super.key});
@@ -16,151 +19,128 @@ class GlobalSearchPage extends StatefulWidget {
 }
 
 class _GlobalSearchPageState extends State<GlobalSearchPage> {
-  bool get _isDark => ThemeManager.isDark(context);
-  SirkuitColors get _tokens => ThemeManager.tokens(context);
-  Color get _primaryBlue => _tokens.actionPrimary;
-  Color get _orangeSale => _tokens.textPrice;
-  Color get _bgLight => _tokens.bgCanvas;
-  Color get _surfaceWhite => _tokens.bgSurface;
-  Color get _textDark => _tokens.textPrimary;
-  Color get _textGray => _tokens.textSecondary;
-  Color get _borderColor => _tokens.borderDefault;
+  static const List<String> _tabs = [
+    'Semua',
+    'Kursus',
+    'Produk',
+    'Mitra',
+    'Informasi',
+  ];
+
+  static const List<String> _popularSearches = [
+    'IC Power',
+    'LCD iPhone',
+    'Baterai Samsung',
+    'Blower Hot Air',
+    'Borneo Skema',
+    'Flux Amtech',
+  ];
 
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
 
-  String _selectedTab = "Semua";
-  String _currentQuery = "";
+  String _selectedTab = 'Semua';
+  String _currentQuery = '';
 
   final List<String> _recentSearches = [
-    "Blower Quick 2008",
-    "Skema iPhone 14 Pro Max",
-    "IC Power Oppo",
-    "LCD iPhone 13",
+    'LCD iPhone 13',
+    'Blower hot air',
+    'Bootloop',
   ];
 
-  final List<String> _popularSearches = [
-    "LCD iPhone",
-    "Baterai Samsung",
-    "Solder T12",
-    "Box Software",
-    "IC Power",
-    "Borneo Skema",
-    "Blower Hot Air",
-    "Flux Amtech",
-  ];
-
-  // Dynamic sponsor banner from API
-  Map<String, dynamic>? _sponsorBanner;
+  // CW-09: daftar produk dan mitra hanya diisi dari API.
   List<Map<String, dynamic>> _dynamicProducts = [];
-
-  // CW-09: daftar produk contoh dihapus. Hasil pencarian hanya berasal dari
-  // data server, sehingga tidak ada produk atau mitra yang tidak ada.
-  final List<Map<String, dynamic>> _allProducts = [];
-
-  final List<Map<String, dynamic>> _allCourses = [
-    {
-      "type": "course",
-      "title": "Cara Membaca Skema & Tracking Short VCC_MAIN iPhone 14 Pro Max",
-      "instructor": "Instruktur Borneo",
-      "duration": "35:00",
-      "views": "15.2K",
-      "image": "assets/images/course_soldering.png",
-      "badge": "GRATIS",
-      "badgeColor": Color(0xFF10B981),
-      "topic": "Skema Hardware",
-    },
-    {
-      "type": "course",
-      "title": "Teknik Jumper Jalur Putus di Bawah IC CPU Snapdragon & IC Power Oppo",
-      "instructor": "Teknisi Senior",
-      "duration": "28:40",
-      "views": "8.1K",
-      "image": "assets/images/course_soldering.png",
-      "badge": "PREMIUM",
-      "badgeColor": Color(0xFF8B5CF6),
-      "topic": "Micro Soldering",
-    },
-    {
-      "type": "course",
-      "title": "Mastering iPhone 13 Pro Max Dual-Layer Board Reballing",
-      "instructor": "Mas VBat",
-      "duration": "45:12",
-      "views": "12.5K",
-      "image": "assets/images/course_soldering.png",
-      "badge": "PREMIUM",
-      "badgeColor": Color(0xFF8B5CF6),
-      "topic": "Hardware Board",
-    },
-    {
-      "type": "course",
-      "title": "Pengenalan Blower Quick 2008 & Setup Meja Kerja Teknisi",
-      "instructor": "Mas VBat",
-      "duration": "15:30",
-      "views": "6.4K",
-      "image": "assets/images/course_soldering.png",
-      "badge": "GRATIS",
-      "badgeColor": Color(0xFF10B981),
-      "topic": "Perkakas Servis",
-    },
-    {
-      "type": "course",
-      "title": "Solusi No Service / Sinyal Hilang pada Android 5G",
-      "instructor": "Ahli RF",
-      "duration": "40:15",
-      "views": "9.8K",
-      "image": "assets/images/course_soldering.png",
-      "badge": "GRATIS",
-      "badgeColor": Color(0xFF10B981),
-      "topic": "Jaringan & Sinyal",
-    },
-  ];
-
-  /// CW-09: daftar brand contoh dihapus. Data brand hanya datang dari API
-  /// (daftar mitra). Bila API tidak mengembalikan data, daftar ini kosong dan
-  /// bagian brand tidak ditampilkan.
   List<Map<String, dynamic>> _allBrands = [];
 
-  final List<Map<String, dynamic>> _allForums = [
+  final List<Map<String, dynamic>> _allCourses = const [
     {
-      "type": "forum",
-      "title": "Review LCD BraderParts vs Original Cabutan iPhone",
-      "author": "TeknisiJakarta",
-      "time": "2 jam lalu",
-      "content":
-          "Apakah ada rekan teknisi yang sudah menguji perbandingan kontras warna, refresh rate, dan ketahanan kaca LCD BraderParts dibandingkan ori copotan?",
-      "likes": 28,
-      "comments": 14,
-      "tag": "Diskusi Sparepart",
+      'type': 'course',
+      'title': '3.4 Injeksi tegangan IC power',
+      'instructor': 'Instruktur Borneo',
+      'duration': '14:20',
+      'image': 'assets/images/course_soldering.png',
+      'topic': 'Kelas Android',
     },
     {
-      "type": "forum",
-      "title": "Tips Kalibrasi Panas Blower Quick 2008 & 857D Agar Elemen Awet",
-      "author": "VbatMaster",
-      "time": "5 jam lalu",
-      "content":
-          "Rekomendasi setelan angin dan suhu saat mengangkat IC eMMC/UFS dual-board tanpa merusak jalur PCB bawah.",
-      "likes": 42,
-      "comments": 19,
-      "tag": "Tips Alat Servis",
+      'type': 'course',
+      'title': 'IC power iPhone: cara kerja & kerusakan',
+      'instructor': 'Mas VBat',
+      'duration': '22:05',
+      'image': 'assets/images/course_soldering.png',
+      'topic': 'Kelas iPhone',
     },
     {
-      "type": "forum",
-      "title": "Diskusi Jalur IC Power PM8150 Short VDD_CPU",
-      "author": "BorneoTeam",
-      "time": "1 hari lalu",
-      "content":
-          "Sharing kasus Poco F3 / Black Shark mati total karena kapasitor bypass dekat IC Power bocor ke ground.",
-      "likes": 56,
-      "comments": 27,
-      "tag": "Hardware Trouble",
+      'type': 'course',
+      'title': 'Cara Membaca Skema & Tracking Short VCC_MAIN iPhone 14 Pro Max',
+      'instructor': 'Instruktur Borneo',
+      'duration': '35:00',
+      'image': 'assets/images/course_soldering.png',
+      'topic': 'Skema Hardware',
+    },
+    {
+      'type': 'course',
+      'title': 'Teknik Jumper Jalur Putus di Bawah IC CPU & IC Power Oppo',
+      'instructor': 'Teknisi Senior',
+      'duration': '28:40',
+      'image': 'assets/images/course_soldering.png',
+      'topic': 'Micro Soldering',
+    },
+    {
+      'type': 'course',
+      'title': 'Pengenalan Blower Quick 2008 & Setup Meja Kerja Teknisi',
+      'instructor': 'Mas VBat',
+      'duration': '15:30',
+      'image': 'assets/images/course_soldering.png',
+      'topic': 'Perkakas Servis',
+    },
+    {
+      'type': 'course',
+      'title': 'Solusi No Service / Sinyal Hilang pada Android 5G',
+      'instructor': 'Ahli RF',
+      'duration': '40:15',
+      'image': 'assets/images/course_soldering.png',
+      'topic': 'Jaringan & Sinyal',
     },
   ];
+
+  final List<Map<String, dynamic>> _allForums = const [
+    {
+      'type': 'forum',
+      'title': 'Review LCD BraderParts vs Original Cabutan iPhone',
+      'author': 'TeknisiJakarta',
+      'date': '2 jam lalu',
+      'content':
+          'Apakah ada rekan teknisi yang sudah menguji perbandingan kontras warna, refresh rate, dan ketahanan kaca LCD BraderParts dibandingkan ori copotan?',
+      'category': 'Diskusi Sparepart',
+    },
+    {
+      'type': 'forum',
+      'title': 'Tips Kalibrasi Panas Blower Quick 2008 & 857D Agar Elemen Awet',
+      'author': 'VbatMaster',
+      'date': '5 jam lalu',
+      'content':
+          'Rekomendasi setelan angin dan suhu saat mengangkat IC eMMC/UFS dual-board tanpa merusak jalur PCB bawah.',
+      'category': 'Tips Alat Servis',
+    },
+    {
+      'type': 'forum',
+      'title': 'Diskusi Jalur IC Power PM8150 Short VDD_CPU',
+      'author': 'BorneoTeam',
+      'date': '1 hari lalu',
+      'content':
+          'Sharing kasus Poco F3 / Black Shark mati total karena kapasitor bypass dekat IC Power bocor ke ground.',
+      'category': 'Hardware Trouble',
+    },
+  ];
+
+  bool get _isDark => ThemeManager.isDark(context);
+  SirkuitColors get _tokens => ThemeManager.tokens(context);
 
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    _searchFocusNode.addListener(_onFocusChanged);
     _fetchDynamicData();
   }
 
@@ -168,9 +148,14 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     if (mounted) setState(() {});
   }
 
+  void _onFocusChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
+    _searchFocusNode.removeListener(_onFocusChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -186,43 +171,36 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         ),
       );
 
-      // 1. Fetch Sponsor Horizontal Banner
-      try {
-        final bannerRes = await dio.get('/banners/shop-horizontal');
-        if (bannerRes.data != null && bannerRes.data['data'] != null) {
-          final List list = bannerRes.data['data'];
-          if (list.isNotEmpty && mounted) {
-            setState(() {
-              _sponsorBanner = Map<String, dynamic>.from(list.first);
-            });
-          }
-        }
-      } catch (_) {}
-
-      // 2. Fetch Live Products from Database (/shop/products)
+      // 1. Fetch Live Products from Database (/shop/products)
       try {
         final dealsRes = await dio.get('/shop/products');
         if (dealsRes.data != null && dealsRes.data['data'] != null) {
           final List list = dealsRes.data['data'];
           if (list.isNotEmpty && mounted) {
             final mapped = list.map<Map<String, dynamic>>((item) {
-              // CW-09: tidak ada lagi nilai contoh. Harga, rating, jumlah
-              // terjual, gambar, dan tautan hanya diisi bila datanya benar-benar
-              // ada dari server.
+              final sponsor = item['sponsor'];
+              final String tier = sponsor is Map
+                  ? SponsorTierBadge.cleanTierName(
+                      (sponsor['tier_label'] ?? sponsor['tier'] ?? '')
+                          .toString(),
+                    )
+                  : '';
               return {
-                "type": "product",
-                "id": item['id'],
-                "name": item['name'] ?? '',
-                "category": (item['category'] ?? '').toString().toUpperCase(),
-                "price": item['discount_price'] ?? item['price'] ?? 0,
-                "originalPrice": item['price'] ?? 0,
-                "partner": (item['sponsor'] != null && item['sponsor']['name'] != null)
-                    ? item['sponsor']['name']
+                'type': 'product',
+                'id': item['id'],
+                'name': item['name'] ?? '',
+                'category': (item['category'] ?? '').toString().toUpperCase(),
+                'price': item['discount_price'] ?? item['price'] ?? 0,
+                'originalPrice': item['price'] ?? 0,
+                'partner': (sponsor != null && sponsor['name'] != null)
+                    ? sponsor['name']
                     : 'Mitra VBAT',
-                "rating": (item['rating'] ?? '').toString(),
-                "sold": (item['sold'] ?? '').toString(),
-                "image": (item['image'] ?? '').toString(),
-                "link": (item['shopee_url'] ?? item['tokopedia_url'] ?? '').toString(),
+                'tier': tier,
+                'rating': (item['rating'] ?? '').toString(),
+                'sold': (item['sold'] ?? '').toString(),
+                'image': (item['image'] ?? '').toString(),
+                'link':
+                    (item['shopee_url'] ?? item['tokopedia_url'] ?? '').toString(),
               };
             }).toList();
 
@@ -233,8 +211,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         }
       } catch (_) {}
 
-      // 3. Fetch Partner Brands from Database (/sponsors/partners)
-      // CW-09: daftar brand diisi dari server, bukan dari contoh di kode.
+      // 2. Fetch Partner Brands from Database (/sponsors/partners)
       try {
         final brandRes = await dio.get('/sponsors/partners');
         if (brandRes.data != null && brandRes.data['data'] != null) {
@@ -242,24 +219,20 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
           if (list.isNotEmpty && mounted) {
             final mapped = list.map<Map<String, dynamic>>((item) {
               final prods = (item['products'] as List?) ?? [];
-              // APP-02: label tier dibersihkan lewat komponen badge.
               final tierName = SponsorTierBadge.cleanTierName(
                 (item['tier_label'] ?? item['tier'] ?? '').toString(),
               );
               return {
-                "type": "brand",
-                "id": item['id'],
-                "name": item['name'] ?? '',
-                "subtitle": item['description'] ?? '',
-                "tier": tierName,
-                "verified": item['verified'] ?? false,
-                "rating": (item['rating'] ?? '').toString(),
-                "productsCount": prods.isEmpty
-                    ? ""
-                    : "${prods.length} Produk",
-                "logo": item['logo'] ?? '',
-                // WM-01: hanya tautan yang benar-benar ada isinya.
-                "link": item['website_url'] ?? '',
+                'type': 'brand',
+                'id': item['id'],
+                'name': item['name'] ?? '',
+                'subtitle': item['description'] ?? '',
+                'tier': tierName,
+                'rating': (item['rating'] ?? '').toString(),
+                'productsCount':
+                    prods.isEmpty ? '' : '${prods.length} Produk',
+                'logo': item['logo'] ?? '',
+                'link': item['website_url'] ?? '',
               };
             }).toList();
 
@@ -273,21 +246,34 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   }
 
   void _onSearch(String query) {
+    final trimmed = query.trim();
     setState(() {
-      _currentQuery = query.trim();
-      if (_currentQuery.isNotEmpty && !_recentSearches.contains(_currentQuery)) {
-        _recentSearches.insert(0, _currentQuery);
-        if (_recentSearches.length > 8) {
+      _currentQuery = trimmed;
+      if (trimmed.isNotEmpty) {
+        _recentSearches.removeWhere(
+          (item) => item.toLowerCase() == trimmed.toLowerCase(),
+        );
+        _recentSearches.insert(0, trimmed);
+        if (_recentSearches.length > 6) {
           _recentSearches.removeLast();
         }
       }
     });
   }
 
+  void _applyQuickQuery(String query) {
+    _searchController.text = query;
+    _searchController.selection = TextSelection.fromPosition(
+      TextPosition(offset: query.length),
+    );
+    _onSearch(query);
+  }
+
   void _clearSearch() {
     _searchController.clear();
     setState(() {
-      _currentQuery = "";
+      _currentQuery = '';
+      _selectedTab = 'Semua';
     });
   }
 
@@ -295,23 +281,14 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     } else {
-      context.go('/');
+      context.go('/main');
     }
   }
 
-  // --- Filtering Logic ---
-  List<Map<String, dynamic>> get _effectiveProducts {
-    if (_dynamicProducts.isEmpty) return _allProducts;
-    final dynamicNames = _dynamicProducts.map((p) => p['name'].toString().toLowerCase()).toSet();
-    final uniqueStatic = _allProducts.where((p) => !dynamicNames.contains(p['name'].toString().toLowerCase())).toList();
-    return [..._dynamicProducts, ...uniqueStatic];
-  }
-
   List<Map<String, dynamic>> get _filteredProducts {
-    final products = _effectiveProducts;
-    if (_currentQuery.isEmpty) return products;
+    if (_currentQuery.isEmpty) return _dynamicProducts;
     final q = _currentQuery.toLowerCase();
-    return products.where((p) {
+    return _dynamicProducts.where((p) {
       return p['name'].toString().toLowerCase().contains(q) ||
           p['category'].toString().toLowerCase().contains(q) ||
           p['partner'].toString().toLowerCase().contains(q);
@@ -343,383 +320,295 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     return _allForums.where((f) {
       return f['title'].toString().toLowerCase().contains(q) ||
           f['content'].toString().toLowerCase().contains(q) ||
-          f['tag'].toString().toLowerCase().contains(q);
+          f['category'].toString().toLowerCase().contains(q);
     }).toList();
   }
 
-  int get _totalResultsCount {
-    return _filteredProducts.length +
-        _filteredCourses.length +
-        _filteredBrands.length +
-        _filteredForums.length;
-  }
+  int get _totalResultsCount =>
+      _filteredProducts.length +
+      _filteredCourses.length +
+      _filteredBrands.length +
+      _filteredForums.length;
 
   String _formatRupiah(num val) {
-    return "Rp ${val.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}";
+    final str = val.toInt().toString();
+    final formatted = str.replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+    return 'Rp$formatted';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bgLight,
-      body: Column(
-        children: [
-          // --- 1. Top Bar & Tabs (Gradient & Elevated) ---
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: _isDark
-                    ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
-                    : [_primaryBlue, const Color(0xFF0F3670)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.12),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
-            child: Column(
-              children: [
-                // Search Input Row
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                        onPressed: _handleBack,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Container(
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: _isDark ? const Color(0xFF1E2430) : Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: _isDark ? Border.all(color: const Color(0xFF2D3748)) : null,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.08),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.search_rounded,
-                                color: _isDark ? Colors.blue.shade300 : _primaryBlue,
-                                size: 22,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: TextField(
-                                  controller: _searchController,
-                                  focusNode: _searchFocusNode,
-                                  autofocus: true,
-                                  textInputAction: TextInputAction.search,
-                                  onChanged: (val) {
-                                    setState(() {
-                                      _currentQuery = val.trim();
-                                    });
-                                  },
-                                  onSubmitted: _onSearch,
-                                  decoration: InputDecoration(
-                                    hintText: "Cari sparepart, kursus, alat servis...",
-                                    hintStyle: TextStyle(
-                                      color: _textGray,
-                                      fontSize: 13,
-                                    ),
-                                    border: InputBorder.none,
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                  ),
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: _textDark,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              if (_searchController.text.isNotEmpty)
-                                GestureDetector(
-                                  onTap: _clearSearch,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: BoxDecoration(
-                                      color: _isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade200,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.close_rounded,
-                                      color: _isDark ? Colors.white70 : Colors.grey.shade600,
-                                      size: 14,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      GestureDetector(
-                        onTap: () {
-                          if (_searchController.text.isNotEmpty) {
-                            _onSearch(_searchController.text);
-                          } else {
-                            _handleBack();
-                          }
-                        },
-                        child: Text(
-                          _searchController.text.isNotEmpty ? "Cari" : "Batal",
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+    final tokens = _tokens;
+    final bool isDark = _isDark;
+    final bool isFocusedOrActive =
+        _searchFocusNode.hasFocus || _currentQuery.isNotEmpty;
 
-                // Category Tabs with Count Badges
-                SizedBox(
-                  height: 44,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    physics: const BouncingScrollPhysics(),
-                    children: [
-                      _buildTabItem("Semua", _currentQuery.isEmpty ? null : _totalResultsCount),
-                      _buildTabItem("Produk", _currentQuery.isEmpty ? null : _filteredProducts.length),
-                      _buildTabItem("Kursus", _currentQuery.isEmpty ? null : _filteredCourses.length),
-                      _buildTabItem("Brand", _currentQuery.isEmpty ? null : _filteredBrands.length),
-                      _buildTabItem("Forum", _currentQuery.isEmpty ? null : _filteredForums.length),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // --- 2. Content Area ---
-          Expanded(
-            child: _currentQuery.isEmpty
-                ? _buildInitialSuggestionsView()
-                : _buildSearchResultsView(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- Header Tab Item ---
-  Widget _buildTabItem(String label, int? count) {
-    final bool isSelected = _selectedTab == label;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedTab = label),
-      child: Container(
-        margin: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: isSelected ? _orangeSale : Colors.transparent,
-              width: 3,
-            ),
-          ),
-        ),
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Row(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        body: Column(
           children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white70,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontSize: 13,
-              ),
-            ),
-            if (count != null && count > 0) ...[
-              const SizedBox(width: 5),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: isSelected ? _orangeSale : Colors.white24,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  count.toString(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
+            // --- 1. Header Putih/Surface + Search Input + "Batal" (Figma 17:1361) ---
+            Container(
+              color: tokens.bgSurface,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SirkuitSpacing.s16,
+                    SirkuitSpacing.s8,
+                    SirkuitSpacing.s16,
+                    10,
+                  ),
+                  child: SirkuitAdaptiveBody(
+                    maxWidth: 960,
+                    padding: EdgeInsets.zero,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: tokens.bgMuted,
+                              borderRadius: BorderRadius.circular(
+                                SirkuitSpacing.r12,
+                              ),
+                              border: Border.all(
+                                color: isFocusedOrActive
+                                    ? tokens.actionPrimary
+                                    : tokens.borderStrong,
+                                width: 1.5,
+                              ),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SirkuitSpacing.s12,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.search_rounded,
+                                  size: 20,
+                                  color: tokens.textTertiary,
+                                ),
+                                const SizedBox(width: SirkuitSpacing.s8),
+                                Expanded(
+                                  child: TextField(
+                                    controller: _searchController,
+                                    focusNode: _searchFocusNode,
+                                    autofocus: true,
+                                    textInputAction: TextInputAction.search,
+                                    onChanged: (val) => setState(
+                                      () => _currentQuery = val.trim(),
+                                    ),
+                                    onSubmitted: _onSearch,
+                                    style: SirkuitTypography.bodyMd(
+                                      tokens.textPrimary,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText:
+                                          'Cari kursus, produk, mitra...',
+                                      hintStyle: SirkuitTypography.bodyMd(
+                                        tokens.textTertiary,
+                                      ),
+                                      border: InputBorder.none,
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                  ),
+                                ),
+                                if (_searchController.text.isNotEmpty)
+                                  GestureDetector(
+                                    onTap: _clearSearch,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(left: 6),
+                                      child: Icon(
+                                        Icons.close_rounded,
+                                        size: 18,
+                                        color: tokens.textTertiary,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: SirkuitSpacing.s8),
+                        TextButton(
+                          onPressed: _handleBack,
+                          style: TextButton.styleFrom(
+                            foregroundColor: tokens.textBrand,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SirkuitSpacing.s8,
+                            ),
+                            minimumSize: const Size(0, 44),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            'Batal',
+                            style: SirkuitTypography.labelLg(tokens.textBrand),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ],
+            ),
+
+            // --- 2. Body ---
+            Expanded(
+              child: SirkuitAdaptiveBody(
+                maxWidth: 960,
+                padding: EdgeInsets.zero,
+                child: _currentQuery.isEmpty
+                    ? _buildInitialSuggestionsView(tokens)
+                    : (_totalResultsCount == 0
+                          ? _buildEmptyState(tokens)
+                          : _buildSearchResultsView(tokens)),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  // --- Initial View: Recent & Popular Searches ---
-  Widget _buildInitialSuggestionsView() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      physics: const BouncingScrollPhysics(),
+  Widget _buildFilterAndHistoryHeader(SirkuitColors tokens) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 1. Pencarian Terakhir
-        if (_recentSearches.isNotEmpty) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.history_rounded, color: _primaryBlue, size: 18),
-                  const SizedBox(width: 6),
-                  Text(
-                    "Pencarian Terakhir",
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: _textDark,
-                      fontSize: 15,
-                    ),
-                  ),
-                ],
-              ),
-              GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _recentSearches.clear();
-                  });
-                },
-                child: Text(
-                  "Hapus Semua",
-                  style: TextStyle(
-                    color: Colors.red.shade400,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
+        SizedBox(
+          height: 36,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: _tabs.length,
+            separatorBuilder: (_, _) =>
+                const SizedBox(width: SirkuitSpacing.s8),
+            itemBuilder: (context, index) {
+              final tab = _tabs[index];
+              return SirkuitChip(
+                label: tab,
+                selected: _selectedTab == tab,
+                onTap: () => setState(() => _selectedTab = tab),
+              );
+            },
           ),
-          const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: _surfaceWhite,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _borderColor),
-            ),
-            child: Column(
-              children: List.generate(_recentSearches.length, (index) {
+        ),
+        if (_recentSearches.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 32,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: _recentSearches.length,
+              separatorBuilder: (_, _) =>
+                  const SizedBox(width: SirkuitSpacing.s8),
+              itemBuilder: (context, index) {
                 final query = _recentSearches[index];
                 return InkWell(
-                  onTap: () {
-                    _searchController.text = query;
-                    _onSearch(query);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  onTap: () => _applyQuickQuery(query),
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      borderRadius: BorderRadius.circular(
+                        SirkuitSpacing.rFull,
+                      ),
+                      border: _isDark
+                          ? Border.all(color: tokens.borderDefault)
+                          : null,
+                    ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.schedule_rounded, color: _textGray, size: 18),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            query,
-                            style: TextStyle(
-                              color: _textDark,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+                        Icon(
+                          Icons.history_rounded,
+                          size: 14,
+                          color: tokens.textTertiary,
                         ),
-                        GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _recentSearches.removeAt(index);
-                            });
-                          },
-                          child: Icon(Icons.close_rounded, color: _textGray, size: 18),
+                        const SizedBox(width: SirkuitSpacing.s4),
+                        Text(
+                          query,
+                          style: SirkuitTypography.labelMd(
+                            tokens.textSecondary,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 );
-              }),
+              },
             ),
           ),
-          const SizedBox(height: 24),
         ],
+      ],
+    );
+  }
 
-        // 2. Pencarian Populer
+  Widget _buildInitialSuggestionsView(SirkuitColors tokens) {
+    return ListView(
+      padding: const EdgeInsets.all(SirkuitSpacing.s16),
+      physics: const BouncingScrollPhysics(),
+      children: [
+        _buildFilterAndHistoryHeader(tokens),
+        const SizedBox(height: SirkuitSpacing.s20),
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Icon(Icons.local_fire_department_rounded, color: Color(0xFFFD761A), size: 18),
-            const SizedBox(width: 6),
             Text(
-              "Pencarian Populer",
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: _textDark,
-                fontSize: 15,
-              ),
+              'Pencarian populer',
+              style: SirkuitTypography.titleSm(tokens.textPrimary),
             ),
+            if (_recentSearches.isNotEmpty)
+              GestureDetector(
+                onTap: () => setState(() => _recentSearches.clear()),
+                child: Text(
+                  'Hapus riwayat',
+                  style: SirkuitTypography.labelMd(tokens.textBrand),
+                ),
+              ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: SirkuitSpacing.s12),
         Wrap(
-          spacing: 8,
-          runSpacing: 10,
+          spacing: SirkuitSpacing.s8,
+          runSpacing: SirkuitSpacing.s8,
           children: _popularSearches.map((chip) {
             return InkWell(
-              onTap: () {
-                _searchController.text = chip;
-                _onSearch(chip);
-              },
-              borderRadius: BorderRadius.circular(20),
+              onTap: () => _applyQuickQuery(chip),
+              borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
-                  color: _surfaceWhite,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _borderColor),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.03),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  color: tokens.bgSurface,
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
+                  border: Border.all(color: tokens.borderDefault),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.trending_up_rounded, color: _isDark ? Colors.blue.shade300 : _primaryBlue, size: 15),
+                    Icon(
+                      Icons.trending_up_rounded,
+                      size: 15,
+                      color: tokens.textBrand,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       chip,
-                      style: TextStyle(
-                        color: _textDark,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: SirkuitTypography.labelMd(tokens.textPrimary),
                     ),
                   ],
                 ),
@@ -727,667 +616,403 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
             );
           }).toList(),
         ),
-
-        const SizedBox(height: 28),
-
-        // 3. Rekomendasi Teratas
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              "Rekomendasi Teratas",
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: _textDark,
-                fontSize: 15,
-              ),
-            ),
-            Text(
-              "Lihat Semua",
-              style: TextStyle(
-                color: _isDark ? Colors.blue.shade300 : _primaryBlue,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
+        if (_dynamicProducts.isNotEmpty) ...[
+          const SizedBox(height: SirkuitSpacing.s20),
+          _buildSectionHeader(
+            tokens,
+            'Produk (${_dynamicProducts.length})',
+            'Produk',
+          ),
+          const SizedBox(height: 12),
+          _buildHorizontalProductsRow(tokens, _dynamicProducts),
+        ],
+        const SizedBox(height: SirkuitSpacing.s20),
+        _buildSectionHeader(tokens, 'Kursus (${_allCourses.length})', 'Kursus'),
         const SizedBox(height: 12),
-        ..._allProducts.take(3).map((prod) => _buildProductCard(prod)),
+        ..._allCourses.take(3).map((c) => _buildCourseCard(tokens, c)),
       ],
     );
   }
 
-  // --- Active Search Results View ---
-  Widget _buildSearchResultsView() {
-    if (_totalResultsCount == 0) {
-      return _buildEmptyState();
+  Widget _buildSearchResultsView(SirkuitColors tokens) {
+    if (_selectedTab == 'Kursus') {
+      return ListView(
+        padding: const EdgeInsets.all(SirkuitSpacing.s16),
+        physics: const BouncingScrollPhysics(),
+        children: [
+          _buildFilterAndHistoryHeader(tokens),
+          const SizedBox(height: 14),
+          if (_filteredCourses.isEmpty)
+            _buildEmptyTabState(tokens, 'Kursus')
+          else
+            ..._filteredCourses.map((c) => _buildCourseCard(tokens, c)),
+        ],
+      );
     }
 
-    if (_selectedTab == "Produk") {
-      return _filteredProducts.isEmpty
-          ? _buildEmptyTabState("Produk")
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              physics: const BouncingScrollPhysics(),
-              children: _filteredProducts.map((p) => _buildProductCard(p)).toList(),
-            );
+    if (_selectedTab == 'Produk') {
+      return ListView(
+        padding: const EdgeInsets.all(SirkuitSpacing.s16),
+        physics: const BouncingScrollPhysics(),
+        children: [
+          _buildFilterAndHistoryHeader(tokens),
+          const SizedBox(height: 14),
+          if (_filteredProducts.isEmpty)
+            _buildEmptyTabState(tokens, 'Produk')
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.59,
+              ),
+              itemCount: _filteredProducts.length,
+              itemBuilder: (context, index) =>
+                  _buildProductCard(tokens, _filteredProducts[index]),
+            ),
+        ],
+      );
     }
 
-    if (_selectedTab == "Kursus") {
-      return _filteredCourses.isEmpty
-          ? _buildEmptyTabState("Kursus")
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              physics: const BouncingScrollPhysics(),
-              children: _filteredCourses.map((c) => _buildCourseCard(c)).toList(),
-            );
+    if (_selectedTab == 'Mitra') {
+      return ListView(
+        padding: const EdgeInsets.all(SirkuitSpacing.s16),
+        physics: const BouncingScrollPhysics(),
+        children: [
+          _buildFilterAndHistoryHeader(tokens),
+          const SizedBox(height: 14),
+          if (_filteredBrands.isEmpty)
+            _buildEmptyTabState(tokens, 'Mitra')
+          else
+            ..._filteredBrands.map((b) => _buildBrandCard(tokens, b)),
+        ],
+      );
     }
 
-    if (_selectedTab == "Brand") {
-      return _filteredBrands.isEmpty
-          ? _buildEmptyTabState("Brand")
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              physics: const BouncingScrollPhysics(),
-              children: _filteredBrands.map((b) => _buildBrandCard(b)).toList(),
-            );
+    if (_selectedTab == 'Informasi') {
+      return ListView(
+        padding: const EdgeInsets.all(SirkuitSpacing.s16),
+        physics: const BouncingScrollPhysics(),
+        children: [
+          _buildFilterAndHistoryHeader(tokens),
+          const SizedBox(height: 14),
+          if (_filteredForums.isEmpty)
+            _buildEmptyTabState(tokens, 'Informasi')
+          else
+            ..._filteredForums.map((f) => _buildForumCard(tokens, f)),
+        ],
+      );
     }
 
-    if (_selectedTab == "Forum") {
-      return _filteredForums.isEmpty
-          ? _buildEmptyTabState("Forum")
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              physics: const BouncingScrollPhysics(),
-              children: _filteredForums.map((f) => _buildForumCard(f)).toList(),
-            );
-    }
-
-    // --- Tab "Semua" (Mixed view) ---
+    // Tab "Semua" (Figma H1 17:1359)
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(SirkuitSpacing.s16),
       physics: const BouncingScrollPhysics(),
       children: [
-        // Total Results Indicator
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            "Ditemukan $_totalResultsCount hasil untuk \"$_currentQuery\"",
-            style: TextStyle(
-              color: _textGray,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-
-        // 1. Matched Products
-        if (_filteredProducts.isNotEmpty) ...[
-          _buildSectionHeader("Produk & Sparepart (${_filteredProducts.length})", "Produk"),
-          const SizedBox(height: 8),
-          ..._filteredProducts.take(3).map((p) => _buildProductCard(p)),
-          const SizedBox(height: 16),
-        ],
-
-        // 2. Sponsor Banner di sela-sela hasil pencarian
-        _buildSponsorBannerCard(),
-        const SizedBox(height: 16),
-
-        // 3. Matched Courses
+        _buildFilterAndHistoryHeader(tokens),
+        const SizedBox(height: 14),
         if (_filteredCourses.isNotEmpty) ...[
-          _buildSectionHeader("Video Kursus Pembelajaran (${_filteredCourses.length})", "Kursus"),
+          _buildSectionHeader(
+            tokens,
+            'Kursus (${_filteredCourses.length})',
+            'Kursus',
+          ),
+          const SizedBox(height: 12),
+          ..._filteredCourses.take(2).map((c) => _buildCourseCard(tokens, c)),
           const SizedBox(height: 8),
-          ..._filteredCourses.take(2).map((c) => _buildCourseCard(c)),
-          const SizedBox(height: 16),
         ],
-
-        // 4. Matched Brands
+        if (_filteredProducts.isNotEmpty) ...[
+          _buildSectionHeader(
+            tokens,
+            'Produk (${_filteredProducts.length})',
+            'Produk',
+          ),
+          const SizedBox(height: 12),
+          _buildHorizontalProductsRow(tokens, _filteredProducts),
+          const SizedBox(height: 14),
+        ],
         if (_filteredBrands.isNotEmpty) ...[
-          _buildSectionHeader("Official Store & Partner (${_filteredBrands.length})", "Brand"),
+          _buildSectionHeader(
+            tokens,
+            'Mitra (${_filteredBrands.length})',
+            'Mitra',
+          ),
+          const SizedBox(height: 12),
+          ..._filteredBrands.take(2).map((b) => _buildBrandCard(tokens, b)),
           const SizedBox(height: 8),
-          ..._filteredBrands.take(2).map((b) => _buildBrandCard(b)),
-          const SizedBox(height: 16),
         ],
-
-        // 5. Matched Forum
         if (_filteredForums.isNotEmpty) ...[
-          _buildSectionHeader("Diskusi Forum (${_filteredForums.length})", "Forum"),
-          const SizedBox(height: 8),
-          ..._filteredForums.take(2).map((f) => _buildForumCard(f)),
-          const SizedBox(height: 24),
+          _buildSectionHeader(
+            tokens,
+            'Informasi (${_filteredForums.length})',
+            'Informasi',
+          ),
+          const SizedBox(height: 12),
+          ..._filteredForums.take(2).map((f) => _buildForumCard(tokens, f)),
         ],
       ],
     );
   }
 
-  Widget _buildSectionHeader(String title, String targetTab) {
+  Widget _buildSectionHeader(
+    SirkuitColors tokens,
+    String title,
+    String targetTab,
+  ) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: _textDark,
-            fontSize: 14,
-          ),
-        ),
+        Text(title, style: SirkuitTypography.titleSm(tokens.textPrimary)),
         GestureDetector(
           onTap: () => setState(() => _selectedTab = targetTab),
           child: Text(
-            "Lihat Semua",
-            style: TextStyle(
-              color: _primaryBlue,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-            ),
+            'Lihat semua',
+            style: SirkuitTypography.labelMd(tokens.textBrand),
           ),
         ),
       ],
     );
   }
 
-  // --- Beautiful Product Card ---
-  Widget _buildProductCard(Map<String, dynamic> product) {
-    final String title = product['name'] as String;
-    final int price = product['price'] as int;
-    final int origPrice = product['originalPrice'] as int? ?? price;
-    final String category = product['category'] as String? ?? 'PRODUK';
-    final String partner = product['partner'] as String? ?? 'Official Partner';
-    final String image = product['image'] as String? ?? 'assets/images/product_lcd.png';
-    final String rating = product['rating'] as String? ?? '4.9';
-    final String sold = product['sold'] as String? ?? '100+';
-    final String link = product['link'] as String? ?? 'https://shopee.co.id';
-
-    final int discountPct = origPrice > price ? (((origPrice - price) / origPrice) * 100).round() : 0;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: _surfaceWhite,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          WishlistHelper.showMarketplaceSheet(
-            context,
-            "$partner: $title",
-            link,
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Product Image with category badge
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 90,
-                  height: 90,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      image.startsWith('http')
-                          ? Image.network(
-                              image,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => _buildPlaceholder(),
-                            )
-                          : Image.asset(
-                              image,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => _buildPlaceholder(),
-                            ),
-                      Positioned(
-                        top: 4,
-                        left: 4,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: _primaryBlue.withValues(alpha: 0.9),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            category,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-
-              // Product Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Partner Name
-                    Row(
-                      children: [
-                        const Icon(Icons.storefront_rounded, color: Colors.amber, size: 13),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            partner,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.amber,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-
-                    // Title
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: _textDark,
-                        fontSize: 13,
-                        height: 1.25,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-
-                    // Rating & Sold
-                    Row(
-                      children: [
-                        const Icon(Icons.star_rounded, color: Colors.amber, size: 14),
-                        const SizedBox(width: 3),
-                        Text(
-                          "$rating • $sold terjual",
-                          style: TextStyle(color: _textGray, fontSize: 11),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-
-                    // Price & Action Button
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              _formatRupiah(price),
-                              style: TextStyle(
-                                color: _orangeSale,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 14,
-                              ),
-                            ),
-                            if (discountPct > 0) ...[
-                              const SizedBox(width: 6),
-                              Text(
-                                _formatRupiah(origPrice),
-                                style: const TextStyle(
-                                  color: Colors.grey,
-                                  fontSize: 10,
-                                  decoration: TextDecoration.lineThrough,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-
-                        // Buy/Visit Button
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: _primaryBlue,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(Icons.shopping_bag_rounded, color: Colors.white, size: 11),
-                              SizedBox(width: 3),
-                              Text(
-                                "Beli",
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // --- Beautiful Course Video Card ---
-  Widget _buildCourseCard(Map<String, dynamic> course) {
+  Widget _buildCourseCard(SirkuitColors tokens, Map<String, dynamic> course) {
     final String title = course['title'] as String;
-    final String instructor = course['instructor'] as String;
-    final String duration = course['duration'] as String;
-    final String views = course['views'] as String;
-    final String badge = course['badge'] as String;
-    final Color badgeColor = course['badgeColor'] as Color? ?? const Color(0xFF10B981);
-    final String image = course['image'] as String? ?? 'assets/images/course_soldering.png';
+    final String topic = course['topic'] as String? ?? 'Materi Video';
+    final String duration = course['duration'] as String? ?? '';
+    final String image =
+        course['image'] as String? ?? 'assets/images/course_soldering.png';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: _surfaceWhite,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        border: _isDark ? Border.all(color: tokens.borderDefault) : null,
+        boxShadow: SirkuitShadows.card(_isDark),
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          // Play video / course
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text("Membuka materi: $title"),
-              backgroundColor: _primaryBlue,
-              duration: const Duration(seconds: 2),
-            ),
-          );
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Thumbnail with Play button & Badges
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-              child: SizedBox(
-                height: 140,
-                width: double.infinity,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.asset(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Membuka materi: $title'),
+                backgroundColor: tokens.actionPrimary,
+                duration: const Duration(seconds: 2),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                  child: SizedBox(
+                    width: 72,
+                    height: 48,
+                    child: Image.asset(
                       image,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _buildPlaceholder(),
-                    ),
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.2),
-                            Colors.black.withValues(alpha: 0.6),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Center(
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.5),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                        ),
-                        child: const Icon(
-                          Icons.play_arrow_rounded,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
-                    ),
-                    // Badge Gratis / Premium
-                    Positioned(
-                      top: 10,
-                      left: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: badgeColor,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          badge,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Duration
-                    Positioned(
-                      bottom: 8,
-                      right: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black87,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.timer_outlined, color: Colors.white70, size: 11),
-                            const SizedBox(width: 3),
-                            Text(
-                              duration,
-                              style: const TextStyle(color: Colors.white, fontSize: 10),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Course Info
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: _textDark,
-                      fontSize: 13.5,
-                      height: 1.3,
+                      errorBuilder: (_, _, _) => _buildPlaceholder(tokens),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                ),
+                const SizedBox(width: SirkuitSpacing.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Icon(Icons.person_rounded, color: _primaryBlue, size: 14),
-                          const SizedBox(width: 4),
-                          Text(
-                            instructor,
-                            style: TextStyle(color: _textGray, fontSize: 11, fontWeight: FontWeight.w500),
-                          ),
-                        ],
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: SirkuitTypography.titleSm(tokens.textPrimary),
                       ),
-                      Row(
-                        children: [
-                          const Icon(Icons.visibility_rounded, color: Colors.grey, size: 14),
-                          const SizedBox(width: 4),
-                          Text(
-                            "$views ditonton",
-                            style: const TextStyle(color: Colors.grey, fontSize: 11),
-                          ),
-                        ],
+                      const SizedBox(height: 2),
+                      Text(
+                        '$topic · video $duration',
+                        style: SirkuitTypography.bodySm(tokens.textSecondary),
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  // --- Beautiful Brand Partner Card ---
-  Widget _buildBrandCard(Map<String, dynamic> brand) {
+  Widget _buildHorizontalProductsRow(
+    SirkuitColors tokens,
+    List<Map<String, dynamic>> products,
+  ) {
+    return SizedBox(
+      height: 292,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: products.length,
+        separatorBuilder: (_, _) => const SizedBox(width: SirkuitSpacing.s12),
+        itemBuilder: (context, index) => SizedBox(
+          width: 172,
+          child: _buildProductCard(tokens, products[index]),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProductCard(SirkuitColors tokens, Map<String, dynamic> product) {
+    final String title = product['name'] as String;
+    final num priceNum = product['price'] as num? ?? 0;
+    final num origNum = product['originalPrice'] as num? ?? priceNum;
+    final String partner = product['partner'] as String? ?? 'Mitra VBAT';
+    final String tier = product['tier'] as String? ?? '';
+    final String image = product['image'] as String? ?? '';
+    final String rating = product['rating'] as String? ?? '';
+    final String sold = product['sold'] as String? ?? '';
+    final String link = product['link'] as String? ?? '';
+
+    final int discountPct = origNum > priceNum && origNum > 0
+        ? (((origNum - priceNum) / origNum) * 100).round()
+        : 0;
+    final String? ratingInfo = rating.isNotEmpty
+        ? (sold.isNotEmpty ? '$rating · $sold terjual' : rating)
+        : null;
+
+    return SirkuitProductCard(
+      title: title,
+      price: _formatRupiah(priceNum),
+      originalPrice: origNum > priceNum ? _formatRupiah(origNum) : null,
+      discountLabel: discountPct > 0 ? '-$discountPct%' : null,
+      ratingInfo: ratingInfo,
+      storeName: partner,
+      storeTier: tier.isNotEmpty ? tier : null,
+      storeTierIcon: tier.isNotEmpty ? SponsorTierStore.iconFor(tier) : null,
+      onTap: () {
+        WishlistHelper.showMarketplaceSheet(
+          context,
+          '$partner: $title',
+          link,
+        );
+      },
+      image: image.startsWith('http')
+          ? Image.network(
+              image,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _buildPlaceholder(tokens),
+            )
+          : Image.asset(
+              image.isNotEmpty ? image : 'assets/images/product_lcd.png',
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _buildPlaceholder(tokens),
+            ),
+    );
+  }
+
+  Widget _buildBrandCard(SirkuitColors tokens, Map<String, dynamic> brand) {
     final String name = brand['name'] as String;
     final String subtitle = brand['subtitle'] as String;
-    final String tier = brand['tier'] as String;
-    final String logo = brand['logo'] as String;
-    final String rating = brand['rating'] as String;
-    final String productsCount = brand['productsCount'] as String;
-    final String link = brand['link'] as String;
+    final String tier = brand['tier'] as String? ?? '';
+    final String logo = brand['logo'] as String? ?? '';
+    final String productsCount = brand['productsCount'] as String? ?? '';
+    final String link = brand['link'] as String? ?? '';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: _surfaceWhite,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        border: Border.all(color: tokens.borderDefault),
+        boxShadow: SirkuitShadows.card(_isDark),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          WishlistHelper.showMarketplaceSheet(context, name, link);
-        },
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        onTap: () => WishlistHelper.showMarketplaceSheet(context, name, link),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              // Logo
               Container(
-                width: 54,
-                height: 54,
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: _borderColor, width: 1.5),
+                  border: Border.all(color: tokens.borderDefault),
                 ),
-                child: ClipOval(
-                  child: Image.asset(
-                    logo,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
-                      color: _primaryBlue,
-                      child: const Center(
-                        child: Icon(Icons.storefront_rounded, color: Colors.white),
+                clipBehavior: Clip.antiAlias,
+                child: logo.startsWith('http')
+                    ? Image.network(
+                        logo,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.storefront_rounded,
+                          color: tokens.textBrand,
+                        ),
+                      )
+                    : Image.asset(
+                        logo.isNotEmpty
+                            ? logo
+                            : 'assets/images/logo_braderparts.png',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.storefront_rounded,
+                          color: tokens.textBrand,
+                        ),
                       ),
-                    ),
-                  ),
-                ),
               ),
-              const SizedBox(width: 14),
-
-              // Info
+              const SizedBox(width: SirkuitSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Expanded(
+                        Flexible(
                           child: Text(
                             name,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: _textDark,
-                              fontSize: 14,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SirkuitTypography.titleSm(
+                              tokens.textPrimary,
                             ),
                           ),
                         ),
-                        const Icon(Icons.verified_rounded, color: Colors.blue, size: 16),
+                        if (tier.isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          SponsorTierBadge(
+                            rawTier: tier,
+                            iconOnly: true,
+                            iconSource: SponsorTierStore.iconFor(tier),
+                          ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: _textGray, fontSize: 11),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            tier,
-                            style: TextStyle(
-                              color: _primaryBlue,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          "⭐ $rating • $productsCount",
-                          style: TextStyle(color: _textGray, fontSize: 10),
-                        ),
-                      ],
-                    ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SirkuitTypography.bodySm(tokens.textSecondary),
+                      ),
+                    ],
+                    if (productsCount.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        productsCount,
+                        style: SirkuitTypography.labelMd(tokens.textBrand),
+                      ),
+                    ],
                   ],
                 ),
               ),
-
-              const SizedBox(width: 8),
-              const Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey, size: 14),
+              Icon(Icons.chevron_right_rounded, color: tokens.textTertiary),
             ],
           ),
         ),
@@ -1395,108 +1020,65 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     );
   }
 
-  // --- Beautiful Forum Card ---
-  Widget _buildForumCard(Map<String, dynamic> forum) {
+  Widget _buildForumCard(SirkuitColors tokens, Map<String, dynamic> forum) {
     final String title = forum['title'] as String;
     final String author = forum['author'] as String;
-    final String time = forum['time'] as String;
+    final String date = forum['date'] as String;
     final String content = forum['content'] as String;
-    final String tag = forum['tag'] as String;
-    final int likes = forum['likes'] as int;
-    final int comments = forum['comments'] as int;
+    final String category = forum['category'] as String;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: _surfaceWhite,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        border: Border.all(color: tokens.borderDefault),
+        boxShadow: SirkuitShadows.card(_isDark),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text("Membuka diskusi forum: $title"),
-              backgroundColor: _primaryBlue,
-              duration: const Duration(seconds: 2),
-            ),
-          );
-        },
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        onTap: () => context.push('/forum-detail', extra: forum),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SirkuitSpacing.s8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: (_isDark ? Colors.blue.shade300 : _primaryBlue).withValues(alpha: 0.12),
+                      color: tokens.bgBrandSubtle,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      tag.toUpperCase(),
-                      style: TextStyle(
-                        color: _isDark ? Colors.blue.shade300 : _primaryBlue,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 9.5,
-                        letterSpacing: 0.5,
-                      ),
+                      category,
+                      style: SirkuitTypography.labelSm(tokens.textBrand),
                     ),
                   ),
-                  Text(
-                    time,
-                    style: TextStyle(color: _textGray, fontSize: 11),
+                  const SizedBox(width: SirkuitSpacing.s8),
+                  Expanded(
+                    child: Text(
+                      '$author · $date',
+                      style: SirkuitTypography.bodySm(tokens.textTertiary),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: SirkuitSpacing.s8),
               Text(
                 title,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: _textDark,
-                  fontSize: 14,
-                  height: 1.25,
-                ),
+                style: SirkuitTypography.titleSm(tokens.textPrimary),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: SirkuitSpacing.s4),
               Text(
                 content,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: _textGray, fontSize: 12, height: 1.3),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    "Oleh @$author",
-                    style: TextStyle(color: _primaryBlue, fontSize: 11, fontWeight: FontWeight.w600),
-                  ),
-                  Row(
-                    children: [
-                      Icon(Icons.thumb_up_alt_rounded, color: Colors.grey.shade400, size: 14),
-                      const SizedBox(width: 4),
-                      Text("$likes", style: TextStyle(color: _textGray, fontSize: 11)),
-                      const SizedBox(width: 14),
-                      Icon(Icons.chat_bubble_rounded, color: Colors.grey.shade400, size: 14),
-                      const SizedBox(width: 4),
-                      Text("$comments", style: TextStyle(color: _textGray, fontSize: 11)),
-                    ],
-                  ),
-                ],
+                style: SirkuitTypography.bodySm(tokens.textSecondary),
               ),
             ],
           ),
@@ -1505,244 +1087,83 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     );
   }
 
-  // --- Real Dynamic Sponsor Banner Card ---
-  Widget _buildSponsorBannerCard() {
-    final String title = _sponsorBanner?['title'] ?? "BraderParts Indonesia: Sparepart Bergaransi Resmi";
-    final String sponsorName = _sponsorBanner?['sponsor_name'] ?? "BraderParts Indonesia";
-    final String tier = _sponsorBanner?['tier'] ?? "PLATINUM";
-    final String image = _sponsorBanner?['media_path'] ?? "assets/images/banner_braderparts.png";
-    final String targetUrl = _sponsorBanner?['target_url'] ?? "https://shopee.co.id/brader_parts";
-
-    return Container(
-      height: 90,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
+  // --- Empty State (Figma E2 Pencarian tidak ditemukan 41:3422) ---
+  Widget _buildEmptyState(SirkuitColors tokens) {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(32, 64, 32, 32),
+      child: Column(
+        children: [
+          Container(
+            width: 132,
+            height: 132,
+            decoration: BoxDecoration(
+              color: tokens.bgBrandSubtle,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Container(
+              width: 104,
+              height: 104,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: tokens.textBrand.withValues(alpha: 0.25),
+                  width: 1.5,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: const SirkuitIcon(SirkuitIconName.search, size: 64),
+            ),
+          ),
+          const SizedBox(height: SirkuitSpacing.s16),
+          Text(
+            '“$_currentQuery” tidak ditemukan',
+            textAlign: TextAlign.center,
+            style: SirkuitTypography.titleMd(tokens.textPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Coba kata lain atau lebih umum, misalnya “IC Power” atau “Blower”. Periksa juga ejaan.',
+            textAlign: TextAlign.center,
+            style: SirkuitTypography.bodyMd(tokens.textSecondary),
+          ),
+          const SizedBox(height: SirkuitSpacing.s16),
+          SirkuitButton(
+            label: 'Hapus pencarian',
+            onPressed: _clearSearch,
+          ),
+          const SizedBox(height: 4),
+          SirkuitButton(
+            label: 'Lihat kategori populer',
+            variant: SirkuitButtonVariant.tertiary,
+            onPressed: _clearSearch,
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: () {
-            WishlistHelper.showMarketplaceSheet(
-              context,
-              "$sponsorName: $title",
-              targetUrl,
-            );
-          },
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              image.startsWith('http')
-                  ? Image.network(
-                      image,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _buildSponsorFallback(title),
-                    )
-                  : Image.asset(
-                      image,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _buildSponsorFallback(title),
-                    ),
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.black.withValues(alpha: 0.75),
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.4),
-                    ],
-                    stops: const [0.0, 0.45, 1.0],
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 8,
-                left: 10,
-                child: SponsorTierBadge(
-                  rawTier: tier,
-                  isSolid: true,
-                  fontSize: 8.5,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  iconSource: SponsorTierStore.iconFor(tier),
-                ),
-              ),
-              Positioned(
-                top: 8,
-                right: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.black54,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Text(
-                    "SPONSORED",
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 8,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 8,
-                left: 10,
-                right: 80,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      sponsorName,
-                      style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w600),
-                    ),
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                bottom: 8,
-                right: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    "Kunjungi",
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: _primaryBlue,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
-  Widget _buildSponsorFallback(String title) {
+  Widget _buildEmptyTabState(SirkuitColors tokens, String tabName) {
+    return SirkuitStateView(
+      icon: SirkuitIconName.search,
+      hue: SirkuitIconHue.blue,
+      title: 'Tidak ada $tabName untuk “$_currentQuery”',
+      description: 'Coba pilih tab “Semua” untuk melihat hasil kategori lainnya.',
+      actionLabel: 'Lihat semua kategori',
+      onAction: () => setState(() => _selectedTab = 'Semua'),
+    );
+  }
+
+  Widget _buildPlaceholder(SirkuitColors tokens) {
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [_primaryBlue, Colors.blue.shade900]),
-      ),
+      color: tokens.bgMuted,
       child: Center(
-        child: Text(
-          title,
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+        child: Icon(
+          Icons.image_rounded,
+          color: tokens.textTertiary,
+          size: 28,
         ),
-      ),
-    );
-  }
-
-  // --- Empty State ---
-  Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.blue.shade50,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.search_off_rounded, color: _primaryBlue, size: 48),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              "Hasil Tidak Ditemukan",
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 17,
-                color: _textDark,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              "Tidak ada hasil yang cocok dengan \"$_currentQuery\". Coba periksa ejaan atau gunakan kata kunci lain seperti \"LCD\", \"Baterai\", atau \"Solder\".",
-              textAlign: TextAlign.center,
-              style: TextStyle(color: _textGray, fontSize: 13, height: 1.4),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              onPressed: _clearSearch,
-              icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text("Reset Pencarian"),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primaryBlue,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyTabState(String tabName) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.inventory_2_outlined, color: _textGray, size: 40),
-            const SizedBox(height: 12),
-            Text(
-              "Tidak ada $tabName untuk \"$_currentQuery\"",
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-                color: _textDark,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              "Coba pilih tab \"Semua\" untuk melihat kategori lainnya.",
-              style: TextStyle(color: _textGray, fontSize: 12),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPlaceholder() {
-    return Container(
-      color: _isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade100,
-      child: Center(
-        child: Icon(Icons.image_rounded, color: _textGray, size: 32),
       ),
     );
   }
