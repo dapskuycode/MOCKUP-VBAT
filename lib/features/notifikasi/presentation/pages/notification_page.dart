@@ -102,6 +102,7 @@ class _NotificationPageState extends State<NotificationPage> {
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
     final bool isDark = ThemeManager.isDark(context);
+    final allNotifications = PushNotificationService.notifications;
     final filteredItems = _getFilteredNotifications();
     final unreadCount = PushNotificationService.unreadCount;
 
@@ -176,33 +177,35 @@ class _NotificationPageState extends State<NotificationPage> {
                     ),
                     padding: const EdgeInsets.all(SirkuitSpacing.s16),
                     children: [
-                      SizedBox(
-                        height: 36,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: 5,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(width: SirkuitSpacing.s8),
-                          itemBuilder: (context, index) {
-                            const labels = [
-                              'Semua',
-                              'Transaksi',
-                              'Pengingat Belajar',
-                              'Informasi',
-                              'Promo',
-                            ];
-                            final label = labels[index];
-                            return SirkuitChip(
-                              label: label,
-                              selected: _selectedFilter == label,
-                              onTap: () =>
-                                  setState(() => _selectedFilter = label),
-                            );
-                          },
+                      if (allNotifications.isNotEmpty) ...[
+                        SizedBox(
+                          height: 36,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: 5,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: SirkuitSpacing.s8),
+                            itemBuilder: (context, index) {
+                              const labels = [
+                                'Semua',
+                                'Transaksi',
+                                'Pengingat Belajar',
+                                'Informasi',
+                                'Promo',
+                              ];
+                              final label = labels[index];
+                              return SirkuitChip(
+                                label: label,
+                                selected: _selectedFilter == label,
+                                onTap: () =>
+                                    setState(() => _selectedFilter = label),
+                              );
+                            },
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
+                        const SizedBox(height: 10),
+                      ],
                       if (!_pushEnabled && filteredItems.isNotEmpty) ...[
                         _buildPushOffBanner(tokens),
                         const SizedBox(height: 10),
@@ -267,47 +270,38 @@ class _NotificationPageState extends State<NotificationPage> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         SirkuitSpacing.s32,
-        64,
+        72,
         SirkuitSpacing.s32,
         SirkuitSpacing.s32,
       ),
-      child: Column(
-        children: [
-          Container(
-            width: 132,
-            height: 132,
-            decoration: BoxDecoration(
-              color: tokens.bgBrandSubtle,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Container(
-              width: 104,
-              height: 104,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: tokens.textBrand.withValues(alpha: 0.25),
-                  width: 1.5,
-                ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Column(
+            children: [
+              const SirkuitEmptyIllustration(
+                icon: SirkuitIconName.bell,
+                hue: SirkuitIconHue.blue,
               ),
-              alignment: Alignment.center,
-              child: const SirkuitIcon(SirkuitIconName.bell, size: 64),
-            ),
+              const SizedBox(height: 28),
+              Text(
+                'Belum ada notifikasi',
+                textAlign: TextAlign.center,
+                style: SirkuitTypography.titleMd(
+                  tokens.textPrimary,
+                ).copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: SirkuitSpacing.s12),
+              Text(
+                description,
+                textAlign: TextAlign.center,
+                style: SirkuitTypography.bodyMd(
+                  tokens.textSecondary,
+                ).copyWith(fontSize: 13, height: 18 / 13),
+              ),
+            ],
           ),
-          const SizedBox(height: SirkuitSpacing.s16),
-          Text(
-            'Belum ada notifikasi',
-            textAlign: TextAlign.center,
-            style: SirkuitTypography.titleMd(tokens.textPrimary),
-          ),
-          const SizedBox(height: SirkuitSpacing.s8),
-          Text(
-            description,
-            textAlign: TextAlign.center,
-            style: SirkuitTypography.bodyMd(tokens.textSecondary),
-          ),
-        ],
+        ),
       ),
     );
   }
