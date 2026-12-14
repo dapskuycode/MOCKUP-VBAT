@@ -28,10 +28,13 @@ class LearningResultsPage extends StatefulWidget {
 
 class _LearningResultsPageState extends State<LearningResultsPage> {
   late final ResultsRepository _repository;
+  final TextEditingController _hwSearchController = TextEditingController();
   ResultsPageData? _data;
   String? _error;
   bool _loading = true, _mutating = false;
   int _page = 1, _generation = 0;
+  String _hwSearchQuery = '';
+  String _hwFilter = 'Semua';
   @override
   void initState() {
     super.initState();
@@ -109,6 +112,7 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
   void dispose() {
     _generation++;
     SessionManager.isLoggedIn.removeListener(_account);
+    _hwSearchController.dispose();
     super.dispose();
   }
 
@@ -213,31 +217,34 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
                         title: 'Belum ada data',
                         description: 'Belum ada data untuk akun ini.',
                       ),
-                    for (final item in _data!.items)
-                      if (widget.section == 'credentials')
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: SirkuitSpacing.s20,
-                          ),
-                          child: _credential(item, tokens, isDark),
-                        )
-                      else
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 14),
-                          padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                          decoration: BoxDecoration(
-                            color: tokens.bgSurface,
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.r16,
+                    if (widget.section == 'hardware' && _data!.items.isNotEmpty)
+                      ..._buildHardwareSection(tokens, isDark, _data!.items)
+                    else
+                      for (final item in _data!.items)
+                        if (widget.section == 'credentials')
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: SirkuitSpacing.s20,
                             ),
-                            border: isDark
-                                ? Border.all(color: tokens.borderDefault)
-                                : null,
+                            child: _credential(item, tokens, isDark),
+                          )
+                        else
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 14),
+                            padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                            decoration: BoxDecoration(
+                              color: tokens.bgSurface,
+                              borderRadius: BorderRadius.circular(
+                                SirkuitSpacing.r16,
+                              ),
+                              border: isDark
+                                  ? Border.all(color: tokens.borderDefault)
+                                  : null,
+                            ),
+                            child: widget.section == 'history'
+                                ? _history(item, tokens)
+                                : _course(item, tokens),
                           ),
-                          child: widget.section == 'history'
-                              ? _history(item, tokens)
-                              : _course(item, tokens),
-                        ),
                     if (widget.section == 'credentials' &&
                         _data!.items.isNotEmpty)
                       Padding(
@@ -305,7 +312,236 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
     );
   }
 
-  Widget _course(Map<String, dynamic> item, SirkuitColors tokens) {
+  List<Widget> _buildHardwareSection(
+    SirkuitColors tokens,
+    bool isDark,
+    List<Map<String, dynamic>> items,
+  ) {
+    final String query = _hwSearchQuery.trim().toLowerCase();
+    final unlockedTitles = <String>[];
+    final lockedTitles = <String>[];
+    for (final item in items) {
+      final courseTitle = (item['course'] as Map)['title'] as String;
+      final hw = item['hardware'] as Map;
+      if (hw['has_access'] == true) {
+        unlockedTitles.add(courseTitle);
+      } else {
+        lockedTitles.add(courseTitle);
+      }
+    }
+
+    final String bannerText;
+    if (unlockedTitles.isNotEmpty && lockedTitles.isNotEmpty) {
+      bannerText =
+          'Terbuka untuk ${unlockedTitles.join(', ')}. ${lockedTitles.join(', ')} masih terkunci.';
+    } else if (unlockedTitles.isNotEmpty) {
+      bannerText =
+          'Terbuka karena syarat kelas ${unlockedTitles.join(', ')} selesai 100%.';
+    } else {
+      bannerText =
+          'Hardware Solution terbuka setelah kelas selesai 100% dan langganan aktif.';
+    }
+
+    final filteredItems = items
+        .where((item) {
+          final hasHs = (item['hardware'] as Map)['has_access'] == true;
+          if (_hwFilter == 'Terbuka' && !hasHs) return false;
+          if (_hwFilter == 'Terkunci' && hasHs) return false;
+          if (query.isEmpty) return true;
+          final courseTitle = ((item['course'] as Map)['title'] as String)
+              .toLowerCase();
+          final hsCourses = ((item['hardware'] as Map)['courses'] as List)
+              .cast<Map>();
+          return courseTitle.contains(query) ||
+              hsCourses.any(
+                (hc) =>
+                    (hc['title']?.toString().toLowerCase() ?? '').contains(
+                      query,
+                    ) ||
+                    (hc['description']?.toString().toLowerCase() ?? '')
+                        .contains(query),
+              );
+        })
+        .toList(growable: false);
+
+    final hsEntries = <({Map hsCourse, String parentTitle})>[];
+    if (_hwFilter != 'Terkunci') {
+      for (final item in filteredItems) {
+        final parentTitle = (item['course'] as Map)['title'] as String;
+        final hw = item['hardware'] as Map;
+        if (hw['has_access'] != true) continue;
+        for (final hc in (hw['courses'] as List).cast<Map>()) {
+          final hcTitle = hc['title']?.toString().toLowerCase() ?? '';
+          final hcDesc = hc['description']?.toString().toLowerCase() ?? '';
+          if (query.isEmpty ||
+              hcTitle.contains(query) ||
+              hcDesc.contains(query) ||
+              parentTitle.toLowerCase().contains(query)) {
+            hsEntries.add((hsCourse: hc, parentTitle: parentTitle));
+          }
+        }
+      }
+    }
+
+    return [
+      Container(
+        padding: const EdgeInsets.all(SirkuitSpacing.s12),
+        decoration: BoxDecoration(
+          color: tokens.bgBrandSubtle,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        ),
+        child: Row(
+          children: [
+            const SirkuitIcon(SirkuitIconName.chip, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                bannerText,
+                style: SirkuitTypography.bodySm(tokens.textPrimary),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: SirkuitSpacing.s12),
+      Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        decoration: BoxDecoration(
+          color: tokens.bgSurface,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          border: isDark ? Border.all(color: tokens.borderDefault) : null,
+        ),
+        child: TextField(
+          controller: _hwSearchController,
+          onChanged: (v) => setState(() => _hwSearchQuery = v),
+          style: SirkuitTypography.bodyMd(tokens.textPrimary),
+          decoration: InputDecoration(
+            hintText: 'Cari kasus: mati total, bootloop, no signal…',
+            hintStyle: SirkuitTypography.bodyMd(tokens.textTertiary),
+            prefixIcon: Icon(
+              Icons.search_rounded,
+              size: 20,
+              color: tokens.textTertiary,
+            ),
+            suffixIcon: _hwSearchQuery.isNotEmpty
+                ? IconButton(
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: tokens.textTertiary,
+                    ),
+                    onPressed: () {
+                      _hwSearchController.clear();
+                      setState(() => _hwSearchQuery = '');
+                    },
+                  )
+                : null,
+            border: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: SirkuitSpacing.s12),
+      Wrap(
+        spacing: SirkuitSpacing.s8,
+        runSpacing: SirkuitSpacing.s8,
+        children: [
+          for (final label in const ['Semua', 'Terbuka', 'Terkunci'])
+            SirkuitChip(
+              label: label,
+              selected: _hwFilter == label,
+              onTap: () => setState(() => _hwFilter = label),
+            ),
+        ],
+      ),
+      const SizedBox(height: SirkuitSpacing.s12),
+      for (final entry in hsEntries) ...[
+        Material(
+          color: tokens.bgSurface,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => context.push('/courses/${entry.hsCourse['id']}'),
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+            child: Container(
+              padding: const EdgeInsets.all(SirkuitSpacing.s12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                border: isDark ? Border.all(color: tokens.borderDefault) : null,
+              ),
+              child: Row(
+                children: [
+                  const SirkuitIconTile(
+                    icon: SirkuitIconName.tools,
+                    hue: SirkuitIconHue.orange,
+                    size: SirkuitIconTileSize.s48,
+                  ),
+                  const SizedBox(width: SirkuitSpacing.s12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          entry.hsCourse['title'] as String,
+                          style: SirkuitTypography.titleSm(tokens.textPrimary),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          (entry.hsCourse['description']
+                                      ?.toString()
+                                      .trim()
+                                      .isNotEmpty ??
+                                  false)
+                              ? entry.hsCourse['description'].toString()
+                              : 'Hardware Solution · ${entry.parentTitle}',
+                          style: SirkuitTypography.bodySm(tokens.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: SirkuitSpacing.s8),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: tokens.textTertiary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: SirkuitSpacing.s12),
+      ],
+      if (filteredItems.isEmpty && hsEntries.isEmpty)
+        const SirkuitStateView(
+          icon: SirkuitIconName.search,
+          hue: SirkuitIconHue.blue,
+          title: 'Tidak ditemukan',
+          description: 'Coba ubah kata kunci pencarian atau filter status.',
+        )
+      else
+        for (final item in filteredItems)
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(SirkuitSpacing.s16),
+            decoration: BoxDecoration(
+              color: tokens.bgSurface,
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+              border: isDark ? Border.all(color: tokens.borderDefault) : null,
+            ),
+            child: _course(item, tokens, includeHardwareItems: false),
+          ),
+    ];
+  }
+
+  Widget _course(
+    Map<String, dynamic> item,
+    SirkuitColors tokens, {
+    bool includeHardwareItems = true,
+  }) {
     final c = item['course'] as Map;
     final progress = item['progress'] as Map;
     final access = item['access'] as Map;
@@ -413,7 +649,7 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
               ),
           ],
         ),
-        if (widget.section == 'hardware' && hasHs) ...[
+        if (includeHardwareItems && widget.section == 'hardware' && hasHs) ...[
           const SizedBox(height: SirkuitSpacing.s12),
           if ((hardware['courses'] as List).isEmpty)
             Text(
