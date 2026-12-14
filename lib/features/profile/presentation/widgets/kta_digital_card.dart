@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
 class KtaDigitalCard extends StatelessWidget {
   final VoidCallback? onUpgradePressed;
@@ -33,124 +34,80 @@ class KtaDigitalCard extends StatelessWidget {
 
     showDialog(
       context: context,
+      barrierColor: const Color(0x8C0F172A),
       builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
         ),
         backgroundColor: tokens.bgSurface,
-        child: Padding(
-          padding: const EdgeInsets.all(SirkuitSpacing.s24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: tokens.bgBrandSubtle,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.verified_rounded,
-                          color: tokens.textBrand,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Verifikasi KTA Publik',
-                            style: SirkuitTypography.titleSm(
-                              tokens.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            'Scan untuk validasi keaslian',
-                            style: SirkuitTypography.bodySm(
-                              tokens.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.close_rounded, color: tokens.textTertiary),
-                    onPressed: () => Navigator.of(ctx).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: SirkuitSpacing.s20),
-              Container(
-                padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                  border: Border.all(color: tokens.borderDefault, width: 1.5),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 345),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(SirkuitSpacing.s24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  'Verifikasi KTA publik',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.titleMd(tokens.textPrimary),
                 ),
-                child: QrImageView(
-                  data: verificationUrl,
-                  version: QrVersions.auto,
-                  size: 200.0,
-                  backgroundColor: Colors.white,
-                  eyeStyle: const QrEyeStyle(
-                    eyeShape: QrEyeShape.square,
-                    color: Color(0xFF0A1F40),
+                const SizedBox(height: SirkuitSpacing.s12),
+                Text(
+                  'Pindai untuk memastikan keaslian anggota',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.bodySm(tokens.textSecondary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                Container(
+                  width: 200,
+                  height: 200,
+                  padding: const EdgeInsets.all(SirkuitSpacing.s12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                    border: Border.all(color: tokens.borderDefault),
                   ),
-                  dataModuleStyle: const QrDataModuleStyle(
-                    dataModuleShape: QrDataModuleShape.square,
-                    color: Color(0xFF1B4F9B),
-                  ),
-                ),
-              ),
-              const SizedBox(height: SirkuitSpacing.s16),
-              Text(
-                memberId,
-                style: SirkuitTypography.titleMd(
-                  tokens.textPrimary,
-                ).copyWith(letterSpacing: 1.5),
-              ),
-              const SizedBox(height: SirkuitSpacing.s4),
-              Text(
-                memberName,
-                style: SirkuitTypography.labelLg(tokens.textSecondary),
-              ),
-              const SizedBox(height: SirkuitSpacing.s8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: tokens.statusSuccess.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.check_circle_rounded,
-                      color: tokens.textSuccess,
-                      size: 14,
+                  alignment: Alignment.center,
+                  child: QrImageView(
+                    data: verificationUrl,
+                    version: QrVersions.auto,
+                    size: 176.0,
+                    padding: EdgeInsets.zero,
+                    backgroundColor: Colors.white,
+                    eyeStyle: const QrEyeStyle(
+                      eyeShape: QrEyeShape.square,
+                      color: Color(0xFF0A1F40),
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'STATUS: AKTIF SEUMUR HIDUP',
-                      style: SirkuitTypography.labelSm(tokens.textSuccess),
+                    dataModuleStyle: const QrDataModuleStyle(
+                      dataModuleShape: QrDataModuleShape.square,
+                      color: Color(0xFF1B4F9B),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: SirkuitSpacing.s20),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
+                const SizedBox(height: SirkuitSpacing.s12),
+                Text(
+                  memberId,
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.titleSm(tokens.textPrimary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                Text(
+                  memberName,
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                const SirkuitStatusPill(
+                  status: SirkuitStatusKind.success,
+                  customLabel: 'Aktif seumur hidup',
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                SirkuitButton(
+                  label: 'Salin link verifikasi',
+                  variant: SirkuitButtonVariant.secondary,
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: verificationUrl));
                     Navigator.of(ctx).pop();
@@ -164,19 +121,15 @@ class KtaDigitalCard extends StatelessWidget {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: const Text('Salin Link Verifikasi'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: tokens.textBrand,
-                    side: BorderSide(color: tokens.actionPrimary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: SirkuitSpacing.s12),
+                SirkuitButton(
+                  label: 'Tutup',
+                  variant: SirkuitButtonVariant.tertiary,
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+              ],
+            ),
           ),
         ),
       ),
