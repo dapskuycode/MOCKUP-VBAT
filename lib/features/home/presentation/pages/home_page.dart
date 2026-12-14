@@ -1740,10 +1740,20 @@ class _HomePageState extends State<HomePage> {
   // P3 Dialog streak belajar (Figma 89:5317)
   void _showStreakDialog() {
     final tokens = _tokens;
+    final bool isDark = _isDark;
     const days = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
-    const completed = [true, true, true, true, true, false, false];
+    final int streakDays = SessionManager.streakDaysNotifier.value;
+    final int filledCount = streakDays.clamp(0, days.length);
+    final String titleText = streakDays > 0
+        ? 'Streak $streakDays hari! 🔥'
+        : 'Mulai streak belajar! 🔥';
+    final String bodyText = streakDays > 0
+        ? 'Kamu belajar $streakDays hari berturut-turut. Tonton 1 materi hari ini agar streak tidak putus.'
+        : 'Tonton 1 materi hari ini untuk mulai membangun streak belajarmu.';
+
     showDialog(
       context: context,
+      barrierColor: const Color(0x9E0F141C),
       builder: (ctx) => Dialog(
         backgroundColor: tokens.bgSurface,
         shape: RoundedRectangleBorder(
@@ -1751,8 +1761,8 @@ class _HomePageState extends State<HomePage> {
         ),
         insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 340),
-          child: Padding(
+          constraints: const BoxConstraints(maxWidth: 329),
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1764,10 +1774,9 @@ class _HomePageState extends State<HomePage> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Streak Belajar!',
+                  titleText,
                   textAlign: TextAlign.center,
                   style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
-                    fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1775,7 +1784,7 @@ class _HomePageState extends State<HomePage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: List.generate(days.length, (idx) {
-                    final done = completed[idx];
+                    final bool done = idx < filledCount;
                     return Padding(
                       padding: EdgeInsets.only(right: idx < 6 ? 6 : 0),
                       child: Column(
@@ -1784,16 +1793,12 @@ class _HomePageState extends State<HomePage> {
                             width: 30,
                             height: 30,
                             decoration: BoxDecoration(
-                              color: done ? tokens.badgePromo : tokens.bgMuted,
+                              color: done
+                                  ? const Color(0xFFFD761A)
+                                  : (isDark
+                                        ? tokens.borderDefault
+                                        : const Color(0xFFE2E8F0)),
                               shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              done
-                                  ? Icons.check_rounded
-                                  : Icons.circle_outlined,
-                              size: 16,
-                              color: done ? Colors.white : tokens.textDisabled,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -1810,12 +1815,12 @@ class _HomePageState extends State<HomePage> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Kamu belajar beruntun! Tonton 1 materi hari ini agar streak tidak putus.',
+                  bodyText,
                   textAlign: TextAlign.center,
                   style: SirkuitTypography.bodySm(tokens.textSecondary)
                       .copyWith(fontSize: 13),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 SirkuitButton(
                   label: 'Lanjut belajar',
                   onPressed: () {
@@ -1823,7 +1828,7 @@ class _HomePageState extends State<HomePage> {
                     SessionManager.currentTabIndex.value = 2;
                   },
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 12),
                 SirkuitButton(
                   label: 'Nanti saja',
                   variant: SirkuitButtonVariant.tertiary,
