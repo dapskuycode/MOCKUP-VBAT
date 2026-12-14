@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -22,7 +24,8 @@ class SirkuitIconTile extends StatelessWidget {
     this.size = SirkuitIconTileSize.s48,
   });
 
-  Color _tileBackground(bool isDark) {
+  /// Warna latar ubin ikon resmi Figma (`25:316` Light & Dark).
+  static Color tileBackground(SirkuitIconHue hue, bool isDark) {
     return switch (hue) {
       SirkuitIconHue.blue =>
         isDark ? const Color(0x2E4A84D4) : const Color(0xFFEEF4FC),
@@ -60,7 +63,7 @@ class SirkuitIconTile extends StatelessWidget {
       width: boxSize,
       height: boxSize,
       decoration: BoxDecoration(
-        color: _tileBackground(isDark),
+        color: tileBackground(hue, isDark),
         borderRadius: BorderRadius.circular(radius),
       ),
       alignment: Alignment.center,
@@ -1069,5 +1072,80 @@ class SirkuitFeedFooter extends StatelessWidget {
           ),
         ),
     };
+  }
+}
+
+/// Ilustrasi lingkaran `132×132` + cincin putus-putus `104×104` standar empty state Sirkuit (`E1–E8`).
+class SirkuitEmptyIllustration extends StatelessWidget {
+  final SirkuitIconName icon;
+  final SirkuitIconHue hue;
+
+  const SirkuitEmptyIllustration({
+    super.key,
+    required this.icon,
+    this.hue = SirkuitIconHue.blue,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
+
+    return Container(
+      width: 132,
+      height: 132,
+      decoration: BoxDecoration(
+        color: SirkuitIconTile.tileBackground(hue, isDark),
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: SizedBox(
+        width: 104,
+        height: 104,
+        child: CustomPaint(
+          painter: _DashedRingPainter(
+            color: tokens.textPrimary.withValues(alpha: 0.35),
+          ),
+          child: Center(
+            child: SirkuitIcon(icon, size: 64),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedRingPainter extends CustomPainter {
+  final Color color;
+
+  const _DashedRingPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    final double radius = math.min(size.width, size.height) / 2;
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    const int dashCount = 36;
+    const double sweep = (2 * math.pi) / dashCount;
+    const double dashAngle = sweep * 0.48;
+
+    for (int i = 0; i < dashCount; i++) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        i * sweep,
+        dashAngle,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRingPainter oldDelegate) {
+    return color != oldDelegate.color;
   }
 }

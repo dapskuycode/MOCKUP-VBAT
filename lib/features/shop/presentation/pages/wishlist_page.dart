@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -362,10 +360,6 @@ class _WishlistPageState extends State<WishlistPage> {
 
   /// State kosong `E1 Wishlist kosong` (`41:3353`).
   Widget _buildEmptyState(SirkuitColors tokens, bool isDark) {
-    final Color circleBg = isDark
-        ? const Color(0x29FD761A)
-        : const Color(0xFFFFF3EA);
-
     return SizedBox(
       width: double.infinity,
       child: SingleChildScrollView(
@@ -377,26 +371,9 @@ class _WishlistPageState extends State<WishlistPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 132,
-                  height: 132,
-                  decoration: BoxDecoration(
-                    color: circleBg,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: SizedBox(
-                    width: 104,
-                    height: 104,
-                    child: CustomPaint(
-                      painter: _DashedCirclePainter(
-                        color: tokens.textPrimary.withValues(alpha: 0.35),
-                      ),
-                      child: const Center(
-                        child: SirkuitIcon(SirkuitIconName.heart, size: 64),
-                      ),
-                    ),
-                  ),
+                const SirkuitEmptyIllustration(
+                  icon: SirkuitIconName.heart,
+                  hue: SirkuitIconHue.orange,
                 ),
                 const SizedBox(height: 28),
                 Text(
@@ -425,40 +402,5 @@ class _WishlistPageState extends State<WishlistPage> {
         ),
       ),
     );
-  }
-}
-
-class _DashedCirclePainter extends CustomPainter {
-  final Color color;
-
-  const _DashedCirclePainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-
-    final double radius = math.min(size.width, size.height) / 2;
-    final Offset center = Offset(size.width / 2, size.height / 2);
-    const int dashCount = 36;
-    const double sweep = (2 * math.pi) / dashCount;
-    const double dashAngle = sweep * 0.48;
-
-    for (int i = 0; i < dashCount; i++) {
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        i * sweep,
-        dashAngle,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedCirclePainter oldDelegate) {
-    return color != oldDelegate.color;
   }
 }
