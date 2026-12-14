@@ -5,6 +5,7 @@ import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/payment_status_page.dart';
 
 class CheckoutPage extends StatefulWidget {
   final String packageTitle;
@@ -59,8 +60,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
     return 'Akses penuh semua kelas & Hardware Solution. KTA aktif otomatis.';
   }
 
+  String get _selectedMethodLabel {
+    return switch (_selectedMethodIndex) {
+      0 => 'Virtual Account',
+      1 => 'QRIS / e-wallet',
+      _ => 'Kartu kredit/debit',
+    };
+  }
+
   Future<void> _submitPayment() async {
-    final tokens = ThemeManager.tokens(context);
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -73,19 +81,22 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (!mounted) return;
     Navigator.pop(context);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          activated
-              ? 'Akses paket telah diperbarui dari server.'
-              : 'Pembelian belum tersedia. Aktivasi menunggu verifikasi transaksi server.',
-        ),
-        backgroundColor: activated ? tokens.statusSuccess : tokens.textBrand,
-        behavior: SnackBarBehavior.floating,
-      ),
+    final orderRef =
+        'TRX-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    final paid = await context.push<bool>(
+      '/payment-status',
+      extra: {
+        'status': activated
+            ? PaymentResultStatus.success
+            : PaymentResultStatus.pending,
+        'packageTitle': widget.packageTitle,
+        'referenceNumber': orderRef,
+        'paymentMethod': _selectedMethodLabel,
+        'totalPrice': widget.packagePrice,
+      },
     );
 
-    if (activated) context.pop(true);
+    if (paid == true && mounted) context.pop(true);
   }
 
   @override

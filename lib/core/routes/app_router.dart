@@ -14,6 +14,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/course_detail_pa
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_syllabus_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/pricelist_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/checkout_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/payment_status_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/hardware_solution_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_dashboard_page.dart';
@@ -129,6 +130,24 @@ class AppRouter {
             packageTitle: extra?['title'] as String? ?? 'Paket Bundling',
             packagePrice: extra?['price'] as String? ?? 'Rp2.500.000',
             packageSummary: extra?['summary'] as String?,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/payment-status',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return PaymentStatusPage(
+            initialStatus:
+                extra?['status'] as PaymentResultStatus? ??
+                PaymentResultStatus.success,
+            packageTitle:
+                extra?['packageTitle'] as String? ?? 'Paket Bundling',
+            referenceNumber:
+                extra?['referenceNumber'] as String? ?? 'TRX-001234',
+            paymentMethod:
+                extra?['paymentMethod'] as String? ?? 'BCA Virtual Account',
+            totalPrice: extra?['totalPrice'] as String? ?? 'Rp2.500.000',
           );
         },
       ),
