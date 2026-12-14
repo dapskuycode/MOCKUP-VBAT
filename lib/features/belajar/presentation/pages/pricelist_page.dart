@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -250,83 +251,107 @@ class _PricelistPageState extends State<PricelistPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final isDark = ThemeManager.isDark(context);
     final selected = _packages[_selectedIndex];
 
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
-          onPressed: () => context.pop(false),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
+          titleSpacing: 4,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+            onPressed: () => context.pop(false),
+          ),
+          title: Text(
+            'Pilih Paket Belajar',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
         ),
-        title: Text(
-          'Pilih Paket Belajar',
-          style: SirkuitTypography.titleMd(tokens.textPrimary),
-        ),
-      ),
-      body: SafeArea(
-        child: SirkuitAdaptiveBody(
-          maxWidth: 640,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(SirkuitSpacing.s12),
-                      decoration: BoxDecoration(
-                        color: tokens.bgBrandSubtle,
-                        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                      ),
-                      child: Row(
-                        children: [
-                          const SirkuitIcon(
-                            SirkuitIconName.crown,
-                            size: 20,
-                          ),
-                          const SizedBox(width: SirkuitSpacing.s12),
-                          Expanded(
-                            child: Text(
-                              'Alumni: akses gratis sampai Januari 2027. Paket di bawah untuk pembelian baru.',
-                              style: SirkuitTypography.bodySm(tokens.textBrand),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s16),
-                    for (var i = 0; i < _packages.length; i++) ...[
-                      _buildPackageCard(tokens, i),
-                      if (i < _packages.length - 1)
-                        const SizedBox(height: SirkuitSpacing.s12),
-                    ],
-                  ],
-                ),
-              ),
-              Container(
+        body: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(
                   SirkuitSpacing.s16,
-                  SirkuitSpacing.s12,
                   SirkuitSpacing.s16,
                   SirkuitSpacing.s16,
+                  SirkuitSpacing.s24,
                 ),
-                decoration: BoxDecoration(
-                  color: tokens.bgSurface,
-                  border: Border(top: BorderSide(color: tokens.borderDefault)),
-                ),
-                child: SirkuitButton(
-                  label: 'Lanjut ke pembayaran · ${selected.promoPrice}',
-                  onPressed: () =>
-                      _simulatePayment(selected.title, selected.promoPrice),
+                children: [
+                  SirkuitAdaptiveBody(
+                    maxWidth: 640,
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(SirkuitSpacing.s12),
+                          decoration: BoxDecoration(
+                            color: tokens.bgBrandSubtle,
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r12,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const SirkuitIcon(
+                                SirkuitIconName.crown,
+                                size: 20,
+                              ),
+                              const SizedBox(width: SirkuitSpacing.s8),
+                              Expanded(
+                                child: Text(
+                                  'Alumni: akses gratis sampai Januari 2027. Paket di bawah untuk pembelian baru.',
+                                  style: SirkuitTypography.bodySm(
+                                    tokens.textBrand,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: SirkuitSpacing.s12),
+                        for (var i = 0; i < _packages.length; i++) ...[
+                          _buildPackageCard(tokens, i),
+                          if (i < _packages.length - 1)
+                            const SizedBox(height: SirkuitSpacing.s12),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: tokens.bgSurface,
+                border: Border(top: BorderSide(color: tokens.borderDefault)),
+              ),
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.all(SirkuitSpacing.s16),
+                child: SirkuitAdaptiveBody(
+                  maxWidth: 640,
+                  padding: EdgeInsets.zero,
+                  child: SirkuitButton(
+                    label: 'Lanjut ke pembayaran · ${selected.promoPrice}',
+                    onPressed: () =>
+                        _simulatePayment(selected.title, selected.promoPrice),
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -336,97 +361,86 @@ class _PricelistPageState extends State<PricelistPage> {
     final pkg = _packages[index];
     final bool selected = _selectedIndex == index;
 
-    return InkWell(
-      onTap: () => setState(() => _selectedIndex = index),
+    return Material(
+      color: selected ? tokens.bgBrandSubtle : tokens.bgSurface,
       borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(SirkuitSpacing.s16),
-        decoration: BoxDecoration(
-          color: selected ? tokens.bgBrandSubtle : tokens.bgSurface,
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-          border: Border.all(
-            color: selected ? tokens.actionPrimary : tokens.borderDefault,
-            width: selected ? 2 : 1,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => setState(() => _selectedIndex = index),
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.all(SirkuitSpacing.s16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+            border: Border.all(
+              color: selected ? tokens.actionPrimary : tokens.borderDefault,
+              width: selected ? 2 : 1,
+            ),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: selected
-                          ? tokens.actionPrimary
-                          : tokens.borderStrong,
-                      width: 2,
-                    ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    selected
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 22,
+                    color: selected ? tokens.textBrand : tokens.textTertiary,
                   ),
-                  alignment: Alignment.center,
-                  child: selected
-                      ? Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: tokens.actionPrimary,
-                          ),
-                        )
-                      : null,
-                ),
-                const SizedBox(width: SirkuitSpacing.s12),
-                Expanded(
-                  child: Text(
-                    pkg.title,
-                    style: SirkuitTypography.titleSm(tokens.textPrimary),
-                  ),
-                ),
-                if (pkg.badge != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SirkuitSpacing.s8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tokens.badgePromo,
-                      borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
-                    ),
+                  const SizedBox(width: SirkuitSpacing.s8),
+                  Expanded(
                     child: Text(
-                      pkg.badge!,
-                      style: SirkuitTypography.labelSm(tokens.badgeOnPromo),
+                      pkg.title,
+                      style: SirkuitTypography.titleSm(tokens.textPrimary),
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: SirkuitSpacing.s8),
-            Text(
-              pkg.subtitle,
-              style: SirkuitTypography.bodySm(tokens.textSecondary),
-            ),
-            const SizedBox(height: SirkuitSpacing.s12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  pkg.promoPrice,
-                  style: SirkuitTypography.priceLg(tokens.textPrimary),
-                ),
-                const SizedBox(width: SirkuitSpacing.s8),
-                Text(
-                  pkg.normalPrice,
-                  style: SirkuitTypography.bodySm(tokens.textTertiary).copyWith(
-                    decoration: TextDecoration.lineThrough,
+                  if (pkg.badge != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.badgePromo,
+                        borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
+                      ),
+                      child: Text(
+                        pkg.badge!,
+                        style: SirkuitTypography.labelSm(tokens.badgeOnPromo),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: SirkuitSpacing.s8),
+              Text(
+                pkg.subtitle,
+                style: SirkuitTypography.bodySm(tokens.textSecondary),
+              ),
+              const SizedBox(height: SirkuitSpacing.s8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    pkg.promoPrice,
+                    style: SirkuitTypography.priceLg(tokens.textPrimary),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: SirkuitSpacing.s8),
+                  Text(
+                    pkg.normalPrice,
+                    style: SirkuitTypography.bodySm(tokens.textTertiary)
+                        .copyWith(
+                          decoration: TextDecoration.lineThrough,
+                          decorationColor: tokens.textTertiary,
+                        ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
