@@ -1,11 +1,16 @@
 import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
-import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
+import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 
 class DiscountEventPage extends StatefulWidget {
   final Map<String, dynamic>? initialEventData;
@@ -16,40 +21,42 @@ class DiscountEventPage extends StatefulWidget {
 }
 
 class _DiscountEventPageState extends State<DiscountEventPage> {
+  static const List<String> _categories = [
+    'Semua',
+    'LCD & Layar',
+    'Baterai',
+    'Tools',
+    'Konektor',
+    'Aksesoris',
+  ];
+
   bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
-  Color get _primaryBlue => _tokens.actionPrimary;
-  Color get _orangeSale => _tokens.textPrice;
-  Color get _bgLight => _tokens.bgCanvas;
-  Color get _cardColor => _tokens.bgSurface;
-  Color get _textDark => _tokens.textPrimary;
-  Color get _textGray => _tokens.textSecondary;
-  Color get _borderColor => _tokens.borderDefault;
 
   bool _isLoading = true;
   Map<String, dynamic>? _event;
   List<Map<String, dynamic>> _products = [];
-  String _selectedCategory = "Semua";
+  String _selectedCategory = 'Semua';
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
-  late Timer _countdownTimer;
-  Duration _remainingTime = const Duration(hours: 48, minutes: 0, seconds: 0);
-
-  final List<String> _categories = [
-    "Semua",
-    "LCD & Layar",
-    "Baterai",
-    "Konektor",
-    "Tools",
-    "Aksesoris",
-  ];
+  Timer? _countdownTimer;
+  Duration _remainingTime = const Duration(
+    hours: 2,
+    minutes: 14,
+    seconds: 33,
+  );
 
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    if (widget.initialEventData != null) {
+      _event = Map<String, dynamic>.from(widget.initialEventData!);
+      _syncRemainingFromEvent(_event);
+    }
     _fetchEventData();
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() {
         if (_remainingTime.inSeconds > 0) {
@@ -62,8 +69,9 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
   @override
   void dispose() {
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
-    _countdownTimer.cancel();
+    _countdownTimer?.cancel();
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -71,12 +79,16 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
     if (mounted) setState(() {});
   }
 
-  String _formatDuration(Duration d) {
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    final hours = twoDigits(d.inHours);
-    final minutes = twoDigits(d.inMinutes.remainder(60));
-    final seconds = twoDigits(d.inSeconds.remainder(60));
-    return "$hours:$minutes:$seconds";
+  void _syncRemainingFromEvent(Map<String, dynamic>? event) {
+    if (event == null) return;
+    final rawEnd = (event['ends_at'] ?? event['end_at'])?.toString();
+    if (rawEnd == null || rawEnd.isEmpty) return;
+    final parsed = DateTime.tryParse(rawEnd);
+    if (parsed == null) return;
+    final diff = parsed.difference(DateTime.now());
+    if (diff.inSeconds > 0) {
+      _remainingTime = diff;
+    }
   }
 
   String _formatRupiah(num value) {
@@ -88,7 +100,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
       }
       buffer.write(str[i]);
     }
-    return "Rp${buffer.toString()}";
+    return 'Rp${buffer.toString()}';
   }
 
   Future<void> _fetchEventData() async {
@@ -101,18 +113,22 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
         ),
       );
       final res = await dio.get('/shop/events/active');
-      if (res.data != null && res.data['has_active_event'] == true && res.data['data'] != null) {
-        final data = res.data['data'];
+      if (res.data != null &&
+          res.data['has_active_event'] == true &&
+          res.data['data'] != null) {
+        final data = Map<String, dynamic>.from(res.data['data'] as Map);
         final List rawProds = data['products'] ?? [];
         if (mounted) {
           setState(() {
             _event = data;
-            _products = rawProds.map((e) => Map<String, dynamic>.from(e)).toList();
+            _syncRemainingFromEvent(data);
+            _products = rawProds
+                .map((e) => Map<String, dynamic>.from(e as Map))
+                .toList();
             _isLoading = false;
           });
         }
       } else {
-        // Fallback demo items
         _fallbackEvent();
       }
     } catch (_) {
@@ -123,56 +139,65 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
   void _fallbackEvent() {
     if (!mounted) return;
     setState(() {
-      _event = {
-        "name": "FLASH SALE SPESIAL VBAT",
-        "type": "percentage",
-        "value": 15,
-        "banner_text": "DISKON SPESIAL 15% PRODUK PILIHAN!",
+      _event ??= {
+        'name': 'Flash Event Diskon',
+        'badge_label': 'BEST DEAL',
+        'type': 'percentage',
+        'value': 18,
+        'banner_text': 'Diskon spesial untuk produk pilihan',
       };
       _products = [
         {
-          "id": 1,
-          "name": "LCD iPhone 11 Pro Max Original Quality",
-          "price": 1250000,
-          "discount_price": 1062500,
-          "discount_percentage": 15,
-          "image": "assets/images/product_lcd.png",
-          "category": "LCD",
-          "sponsor": {"name": "BraderParts", "tier": "PLATINUM"},
-          "shopee_url": "https://shopee.co.id/brader_parts",
+          'id': 3,
+          'name': 'Solder Listrik T12 Digital Auto Sleep',
+          'price': 420000,
+          'discount_price': 390000,
+          'discount_percentage': 18,
+          'rating': '4.8',
+          'sold': '120',
+          'image': 'assets/images/product_1.png',
+          'category': 'Tools',
+          'sponsor': {'name': 'BraderParts', 'tier': 'DIAMOND'},
+          'shopee_url': 'https://shopee.co.id/brader_parts',
         },
         {
-          "id": 2,
-          "name": "Baterai Infinix Hot 9/10/11 Play BL-58BX",
-          "price": 145000,
-          "discount_price": 123250,
-          "discount_percentage": 15,
-          "image": "assets/images/product_battery.png",
-          "category": "Baterai",
-          "sponsor": {"name": "BraderParts", "tier": "PLATINUM"},
-          "shopee_url": "https://shopee.co.id/brader_parts",
+          'id': 2,
+          'name': 'Baterai Infinix Hot 9/10/11 Play BL-58BX',
+          'price': 420000,
+          'discount_price': 145000,
+          'discount_percentage': 18,
+          'rating': '4.8',
+          'sold': '120',
+          'image': 'assets/images/product_battery.png',
+          'category': 'Baterai',
+          'sponsor': {'name': 'BraderParts', 'tier': 'DIAMOND'},
+          'shopee_url': 'https://shopee.co.id/brader_parts',
         },
         {
-          "id": 3,
-          "name": "Solder Listrik T12 Digital Auto Sleep",
-          "price": 389000,
-          "discount_price": 330650,
-          "discount_percentage": 15,
-          "image": "assets/images/product_1.png",
-          "category": "Tools",
-          "sponsor": {"name": "TITAN Tools", "tier": "GOLD"},
-          "shopee_url": "https://shopee.co.id/titan_tools",
+          'id': 1,
+          'name': 'LCD iPhone 11 Pro Max Original Quality',
+          'price': 1250000,
+          'discount_price': 1062500,
+          'discount_percentage': 15,
+          'rating': '4.9',
+          'sold': '85',
+          'image': 'assets/images/product_lcd.png',
+          'category': 'LCD & Layar',
+          'sponsor': {'name': 'BraderParts', 'tier': 'DIAMOND'},
+          'shopee_url': 'https://shopee.co.id/brader_parts',
         },
         {
-          "id": 4,
-          "name": "Blower Quick 857D Hot Air Gun Digital",
-          "price": 850000,
-          "discount_price": 722500,
-          "discount_percentage": 15,
-          "image": "assets/images/product_1.png",
-          "category": "Tools",
-          "sponsor": {"name": "TITAN Tools", "tier": "GOLD"},
-          "shopee_url": "https://shopee.co.id/titan_tools",
+          'id': 4,
+          'name': 'Blower Quick 857D Hot Air Gun Digital',
+          'price': 850000,
+          'discount_price': 722500,
+          'discount_percentage': 15,
+          'rating': '4.9',
+          'sold': '190',
+          'image': 'assets/images/product_1.png',
+          'category': 'Tools',
+          'sponsor': {'name': 'TITAN Tools', 'tier': 'PLATINUM'},
+          'shopee_url': 'https://shopee.co.id/titan_tools',
         },
       ];
       _isLoading = false;
@@ -186,7 +211,8 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
       final cat = (p['category'] ?? '').toString().toLowerCase();
 
       final matchesQuery = query.isEmpty || name.contains(query);
-      final matchesCategory = _selectedCategory == "Semua" ||
+      final matchesCategory =
+          _selectedCategory == 'Semua' ||
           cat.contains(_selectedCategory.toLowerCase()) ||
           name.contains(_selectedCategory.toLowerCase());
 
@@ -194,364 +220,418 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
     }).toList();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final eventName = _event?['name'] ?? "Flash Event Diskon";
-    final bannerText = _event?['banner_text'] ?? "DISKON SPESIAL UNTUK PRODUK PILIHAN";
-    final discountVal = _event?['value'] ?? 15;
-    final discountType = _event?['type'] ?? 'percentage';
-    final discountLabel = discountType == 'percentage' ? "HEMAT $discountVal%" : "POTONGAN ${_formatRupiah(discountVal)}";
-
-    final displayProducts = _filteredProducts;
-
-    return Scaffold(
-      backgroundColor: _bgLight,
-      appBar: AppBar(
-        backgroundColor: _orangeSale,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          eventName,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.5,
-          ),
-        ),
-        centerTitle: true,
+  void _shareEvent(String title, String subtitle) {
+    Clipboard.setData(ClipboardData(text: '$title — $subtitle'));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Info event diskon disalin'),
+        duration: Duration(seconds: 2),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _fetchEventData,
-              color: _orangeSale,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                slivers: [
-                  // 1. Hero Event Banner Header
-                  SliverToBoxAdapter(
-                    child: Container(
-                      width: double.infinity,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0xFFFD761A), Color(0xFFE05300)],
-                        ),
-                      ),
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.1),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.local_fire_department_rounded, color: Color(0xFFFD761A), size: 16),
-                                const SizedBox(width: 4),
-                                Text(
-                                  discountLabel,
-                                  style: const TextStyle(
-                                    color: Color(0xFFFD761A),
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            bannerText,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // Countdown timer pill
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(color: Colors.white30),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.access_time_filled_rounded, color: Colors.white, size: 14),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  "Berakhir dalam: ",
-                                  style: TextStyle(color: Colors.white70, fontSize: 11),
-                                ),
-                                Text(
-                                  _formatDuration(_remainingTime),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 13,
-                                    fontFamily: 'monospace',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // 2. Search & Category Filters
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      child: Column(
-                        children: [
-                          // Search Input
-                          Container(
-                            decoration: BoxDecoration(
-                              color: _cardColor,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: _borderColor),
-                            ),
-                            child: TextField(
-                              controller: _searchController,
-                              style: TextStyle(color: _textDark, fontSize: 13),
-                              onChanged: (_) => setState(() {}),
-                              decoration: InputDecoration(
-                                hintText: "Cari produk diskon...",
-                                hintStyle: TextStyle(color: _textGray.withValues(alpha: 0.7), fontSize: 13),
-                                prefixIcon: Icon(Icons.search_rounded, color: _textGray, size: 20),
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // Category Filter Chips
-                          SizedBox(
-                            height: 34,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: _categories.length,
-                              separatorBuilder: (_, _) => const SizedBox(width: 8),
-                              itemBuilder: (context, idx) {
-                                final cat = _categories[idx];
-                                final isSelected = _selectedCategory == cat;
-                                return GestureDetector(
-                                  onTap: () => setState(() => _selectedCategory = cat),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: isSelected ? _orangeSale : _cardColor,
-                                      borderRadius: BorderRadius.circular(18),
-                                      border: Border.all(
-                                        color: isSelected ? _orangeSale : _borderColor,
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        cat,
-                                        style: TextStyle(
-                                          color: isSelected ? Colors.white : _textDark,
-                                          fontSize: 11,
-                                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // 3. Grid of Discounted Products
-                  if (displayProducts.isEmpty)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.inventory_2_outlined, size: 64, color: _textGray.withValues(alpha: 0.5)),
-                            const SizedBox(height: 12),
-                            Text(
-                              "Tidak ada produk diskon untuk kategori ini",
-                              style: TextStyle(color: _textGray, fontSize: 13),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  else
-                    SliverPadding(
-                      padding: const EdgeInsets.all(16),
-                      sliver: SliverGrid(
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: SirkuitBreakpoints.productColumns(
-                            MediaQuery.sizeOf(context).width,
-                          ),
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.65,
-                        ),
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final prod = displayProducts[index];
-                            return _buildDiscountCard(context, prod);
-                          },
-                          childCount: displayProducts.length,
-                        ),
-                      ),
-                    ),
-
-                  const SliverToBoxAdapter(child: SizedBox(height: 60)),
-                ],
-              ),
-            ),
     );
   }
 
-  Widget _buildDiscountCard(BuildContext context, Map<String, dynamic> prod) {
-    final name = prod['name'] ?? 'Produk Diskon';
-    final origPrice = (prod['price'] as num?) ?? 0;
-    final discPrice = (prod['discount_price'] as num?) ?? origPrice;
-    final discPercent = (prod['discount_percentage'] as num?)?.toInt() ?? 15;
-    final imgPath = (prod['image'] ?? prod['image_path'] ?? '').toString();
-    final sponsor = prod['sponsor'] is Map ? prod['sponsor']['name'] : 'Mitra Resmi';
+  @override
+  Widget build(BuildContext context) {
+    final tokens = _tokens;
+    final bool isDark = _isDark;
+    final String eventName = (_event?['name'] ?? 'Flash Event Diskon')
+        .toString()
+        .trim();
+    final String bannerText =
+        (_event?['banner_text'] ?? 'Diskon spesial untuk produk pilihan')
+            .toString()
+            .trim();
+    final String badgeLabel = (_event?['badge_label'] ?? 'BEST DEAL')
+        .toString()
+        .trim()
+        .toUpperCase();
+    final displayProducts = _filteredProducts;
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final int cols = SirkuitBreakpoints.productColumns(screenWidth);
+    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
-    Widget imgWidget;
-    if (imgPath.startsWith('http')) {
-      imgWidget = Image.network(
-        imgPath,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(color: _isDark ? Colors.grey.shade900 : Colors.grey.shade100, child: Icon(Icons.broken_image, color: _textGray)),
-      );
-    } else {
-      imgWidget = Image.asset(
-        imgPath.isNotEmpty ? imgPath : 'assets/images/product_1.png',
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(color: _isDark ? Colors.grey.shade900 : Colors.grey.shade100, child: Icon(Icons.broken_image, color: _textGray)),
-      );
-    }
+    final String twoHours = _remainingTime.inHours
+        .clamp(0, 99)
+        .toString()
+        .padLeft(2, '0');
+    final String twoMinutes = (_remainingTime.inMinutes % 60)
+        .toString()
+        .padLeft(2, '0');
+    final String twoSeconds = (_remainingTime.inSeconds % 60)
+        .toString()
+        .padLeft(2, '0');
 
-    return Container(
-      decoration: BoxDecoration(
-        color: _cardColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: _isDark ? 0.25 : 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
+          titleSpacing: 4,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+            onPressed: () => context.pop(),
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () {
-            WishlistHelper.openProductMarketplace(
-              context,
-              productName: name.toString(),
-              shopeeUrl: prod['shopee_url']?.toString(),
-              tokopediaUrl: prod['tokopedia_url']?.toString(),
-            );
-          },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Image container with discount badge
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ClipRRect(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-                      child: imgWidget,
-                    ),
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(colors: [Color(0xFFE53935), Color(0xFFC62828)]),
-                          borderRadius: BorderRadius.circular(6),
-                          boxShadow: [
-                            BoxShadow(color: Colors.red.withValues(alpha: 0.3), blurRadius: 4, offset: const Offset(0, 2)),
+          title: Text(
+            eventName.isEmpty ? 'Flash Event Diskon' : eventName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+          actions: [
+            IconButton(
+              icon: Icon(Icons.share_rounded, color: tokens.textPrimary),
+              tooltip: 'Bagikan event',
+              onPressed: () => _shareEvent(eventName, bannerText),
+            ),
+          ],
+        ),
+        body: RefreshIndicator(
+          onRefresh: _fetchEventData,
+          color: tokens.actionPrimary,
+          child: CustomScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            slivers: [
+              // --- 1. Event Header (`11:1065`) ---
+              SliverToBoxAdapter(
+                child: Container(
+                  width: double.infinity,
+                  color: tokens.bgPromoSubtle,
+                  padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: tokens.badgePromo,
+                                borderRadius: BorderRadius.circular(
+                                  SirkuitSpacing.r4,
+                                ),
+                              ),
+                              child: Text(
+                                badgeLabel.isEmpty ? 'BEST DEAL' : badgeLabel,
+                                style: SirkuitTypography.labelSm(
+                                  tokens.badgeOnPromo,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              bannerText.isEmpty
+                                  ? 'Diskon spesial untuk produk pilihan'
+                                  : bannerText,
+                              style: SirkuitTypography.titleMd(
+                                tokens.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                Text(
+                                  'Berakhir dalam',
+                                  style: SirkuitTypography.bodySm(
+                                    tokens.textSecondary,
+                                  ),
+                                ),
+                                _buildCountdownPill(tokens, twoHours),
+                                _buildCountdownPill(tokens, twoMinutes),
+                                _buildCountdownPill(tokens, twoSeconds),
+                              ],
+                            ),
                           ],
-                        ),
-                        child: Text(
-                          "-$discPercent%",
-                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      sponsor.toString(),
-                      style: TextStyle(color: _isDark ? Colors.blue.shade300 : _primaryBlue, fontSize: 10, fontWeight: FontWeight.bold),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      name.toString(),
-                      style: TextStyle(color: _textDark, fontSize: 12, fontWeight: FontWeight.w600, height: 1.2),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _formatRupiah(discPrice),
-                      style: TextStyle(color: _isDark ? const Color(0xFFFF6B6B) : const Color(0xFFE53935), fontSize: 13, fontWeight: FontWeight.w900),
-                    ),
-                    Text(
-                      _formatRupiah(origPrice),
-                      style: TextStyle(color: _textGray, fontSize: 10, decoration: TextDecoration.lineThrough),
-                    ),
-                  ],
+
+              // --- 2. Search & Category Filter Chips (`11:1078`, `11:1081`) ---
+              SliverToBoxAdapter(
+                child: SirkuitAdaptiveBody(
+                  maxWidth: 1200,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                        child: Container(
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: tokens.bgSurface,
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r12,
+                            ),
+                            boxShadow: SirkuitShadows.card(isDark),
+                          ),
+                          child: TextField(
+                            controller: _searchController,
+                            style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                            onChanged: (_) => setState(() {}),
+                            decoration: InputDecoration(
+                              hintText: 'Cari produk diskon…',
+                              hintStyle: SirkuitTypography.bodyMd(
+                                tokens.textTertiary,
+                              ),
+                              prefixIcon: Icon(
+                                Icons.search_rounded,
+                                color: tokens.textTertiary,
+                                size: 20,
+                              ),
+                              suffixIcon: _searchController.text.isNotEmpty
+                                  ? IconButton(
+                                      icon: Icon(
+                                        Icons.close_rounded,
+                                        color: tokens.textTertiary,
+                                        size: 18,
+                                      ),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() {});
+                                      },
+                                    )
+                                  : null,
+                              border: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 11,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: 36,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: _categories.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(width: SirkuitSpacing.s8),
+                          itemBuilder: (context, idx) {
+                            final cat = _categories[idx];
+                            return SirkuitChip(
+                              label: cat,
+                              selected: _selectedCategory == cat,
+                              onTap: () =>
+                                  setState(() => _selectedCategory = cat),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                    ],
+                  ),
                 ),
               ),
+
+              // --- 3. Product Grid (`11:1090`) ---
+              if (_isLoading)
+                SliverToBoxAdapter(
+                  child: SirkuitAdaptiveBody(
+                    maxWidth: 1200,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: cols,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        childAspectRatio: largeText ? 0.48 : 0.566,
+                      ),
+                      itemCount: 4,
+                      itemBuilder: (_, _) => const ProductCardSkeleton(),
+                    ),
+                  ),
+                )
+              else if (displayProducts.isEmpty)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: EdgeInsets.all(SirkuitSpacing.s24),
+                    child: SirkuitStateView(
+                      icon: SirkuitIconName.search,
+                      hue: SirkuitIconHue.blue,
+                      title: 'Belum ada produk',
+                      description:
+                          'Tidak ada produk diskon yang cocok dengan pencarian atau kategori ini.',
+                    ),
+                  ),
+                )
+              else
+                SliverToBoxAdapter(
+                  child: SirkuitAdaptiveBody(
+                    maxWidth: 1200,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: cols,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        childAspectRatio: largeText ? 0.48 : 0.566,
+                      ),
+                      itemCount: displayProducts.length,
+                      itemBuilder: (context, index) =>
+                          _buildDiscountCard(context, displayProducts[index]),
+                    ),
+                  ),
+                ),
+
+              // --- 4. Feed Footer (`50:313`) ---
+              SliverToBoxAdapter(
+                child: _isLoading
+                    ? const SirkuitFeedFooter(
+                        state: SirkuitFeedFooterState.loading,
+                      )
+                    : SirkuitFeedFooter(
+                        state: SirkuitFeedFooterState.end,
+                        onScrollTop: () {
+                          if (_scrollController.hasClients) {
+                            _scrollController.animateTo(
+                              0,
+                              duration: const Duration(milliseconds: 400),
+                              curve: Curves.easeOutCubic,
+                            );
+                          }
+                        },
+                      ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildCountdownPill(SirkuitColors tokens, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: tokens.textPrimary,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(value, style: SirkuitTypography.labelMd(tokens.bgSurface)),
+    );
+  }
+
+  Widget _buildDiscountCard(BuildContext context, Map<String, dynamic> prod) {
+    final tokens = _tokens;
+    final String name = (prod['name'] ?? 'Produk Diskon').toString();
+    final num origPrice = (prod['price'] as num?) ?? 0;
+    final num discPrice = (prod['discount_price'] as num?) ?? origPrice;
+    final int discPercent = (prod['discount_percentage'] as num?)?.toInt() ?? 0;
+    final bool hasDiscount = discPercent > 0 && discPrice < origPrice;
+    final String imgPath = (prod['image'] ?? prod['image_path'] ?? '')
+        .toString();
+    final String sponsor = (prod['sponsor'] is Map
+            ? prod['sponsor']['name'] ?? 'Mitra Resmi'
+            : 'Mitra Resmi')
+        .toString();
+    final String tier = (prod['sponsor'] is Map
+            ? prod['sponsor']['tier'] ?? 'PARTNER'
+            : 'PARTNER')
+        .toString()
+        .toUpperCase();
+    final String? discountLabel =
+        hasDiscount ? '-$discPercent%' : (prod['badge']?.toString());
+    final String rating = (prod['rating'] ?? '').toString();
+    final String sold = (prod['sold'] ?? '').toString();
+    final String? ratingInfo = rating.isNotEmpty && sold.isNotEmpty
+        ? '$rating · $sold terjual'
+        : rating.isNotEmpty
+        ? rating
+        : sold.isNotEmpty
+        ? '$sold terjual'
+        : null;
+    final String formattedDisc = _formatRupiah(discPrice);
+
+    final Widget imageWidget = Container(
+      color: tokens.bgMuted,
+      child: imgPath.startsWith('http')
+          ? Image.network(
+              imgPath,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.broken_image_outlined,
+                  color: tokens.textTertiary,
+                ),
+              ),
+            )
+          : Image.asset(
+              imgPath.isNotEmpty ? imgPath : 'assets/images/product_1.png',
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.broken_image_outlined,
+                  color: tokens.textTertiary,
+                ),
+              ),
+            ),
+    );
+
+    return SirkuitProductCard(
+      title: name,
+      price: formattedDisc,
+      originalPrice: hasDiscount ? _formatRupiah(origPrice) : null,
+      discountLabel: discountLabel,
+      ratingInfo: ratingInfo,
+      storeName: sponsor,
+      storeTier: tier,
+      storeTierIcon: SponsorTierStore.iconFor(tier),
+      image: imageWidget,
+      onTap: () {
+        context.push(
+          '/product-detail',
+          extra: {
+            'id': prod['id'],
+            'name': name,
+            'price': formattedDisc,
+            'original_price': hasDiscount ? _formatRupiah(origPrice) : null,
+            'discount_label': discountLabel,
+            'rating': rating,
+            'sold': sold,
+            'partner': sponsor,
+            'tier': tier,
+            'image': imgPath.isNotEmpty ? imgPath : 'assets/images/product_1.png',
+            'shopee_url': prod['shopee_url']?.toString(),
+            'tokopedia_url': prod['tokopedia_url']?.toString(),
+            'link':
+                (prod['shopee_url'] ??
+                        prod['tokopedia_url'] ??
+                        'https://shopee.co.id')
+                    .toString(),
+          },
+        );
+      },
     );
   }
 }
