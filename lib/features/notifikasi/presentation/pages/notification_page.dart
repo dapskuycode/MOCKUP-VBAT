@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -17,13 +19,43 @@ class NotificationPage extends StatefulWidget {
 class _NotificationPageState extends State<NotificationPage> {
   String _selectedFilter = 'Semua';
   bool _isLoading = false;
+  bool _pushEnabled = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    _loadPushPreference();
     _refreshNotifications();
+  }
+
+  Future<void> _loadPushPreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (mounted) {
+        setState(() {
+          _pushEnabled = prefs.getBool('push_notifications_enabled') ?? false;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _enablePushNotifications() async {
+    String deviceId = 'vbat-mobile-device';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('push_notifications_enabled', true);
+      deviceId = prefs.getString('vbat_device_id') ?? deviceId;
+    } catch (_) {}
+    await PushNotificationService.registerPushToken(deviceId: deviceId);
+    if (!mounted) return;
+    setState(() => _pushEnabled = true);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Notifikasi push diaktifkan untuk pengingat belajar.'),
+      ),
+    );
   }
 
   void _onThemeChanged() {
@@ -69,108 +101,211 @@ class _NotificationPageState extends State<NotificationPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     final filteredItems = _getFilteredNotifications();
     final unreadCount = PushNotificationService.unreadCount;
 
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Notifikasi',
-          style: SirkuitTypography.titleMd(tokens.textPrimary),
-        ),
-        actions: [
-          if (unreadCount > 0)
-            TextButton(
-              onPressed: () async {
-                await PushNotificationService.markAllAsRead();
-                if (mounted) setState(() {});
-              },
-              child: Text(
-                'Tandai dibaca',
-                style: SirkuitTypography.labelMd(tokens.textBrand),
-              ),
-            ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Container(
-            height: 54,
-            color: tokens.bgCanvas,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: SirkuitSpacing.s16,
-                vertical: SirkuitSpacing.s8,
-              ),
-              physics: const BouncingScrollPhysics(),
-              children: [
-                for (final label in const [
-                  'Semua',
-                  'Transaksi',
-                  'Pengingat Belajar',
-                  'Informasi',
-                  'Promo',
-                ]) ...[
-                  SirkuitChip(
-                    label: label,
-                    selected: _selectedFilter == label,
-                    onTap: () => setState(() => _selectedFilter = label),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+            onPressed: () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.pop(context);
+              } else {
+                context.go('/main');
+              }
+            },
+          ),
+          titleSpacing: 4,
+          title: Text(
+            'Notifikasi',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+          actions: [
+            if (unreadCount > 0)
+              TextButton(
+                onPressed: () async {
+                  await PushNotificationService.markAllAsRead();
+                  if (mounted) setState(() {});
+                },
+                style: TextButton.styleFrom(
+                  foregroundColor: tokens.textBrand,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SirkuitSpacing.s16,
                   ),
-                  const SizedBox(width: SirkuitSpacing.s8),
-                ],
-              ],
+                ),
+                child: Text(
+                  'Tandai dibaca',
+                  style: SirkuitTypography.labelMd(tokens.textBrand),
+                ),
+              ),
+          ],
+        ),
+        body: SirkuitAdaptiveBody(
+          maxWidth: 720,
+          padding: EdgeInsets.zero,
+          child: RefreshIndicator(
+            onRefresh: _refreshNotifications,
+            color: tokens.actionPrimary,
+            child: _isLoading && filteredItems.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : _errorMessage != null && filteredItems.isEmpty
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SirkuitStateView(
+                        icon: SirkuitIconName.info,
+                        hue: SirkuitIconHue.amber,
+                        title: 'Gagal memuat notifikasi',
+                        description: _errorMessage!,
+                        actionLabel: 'Coba Lagi',
+                        onAction: _refreshNotifications,
+                      ),
+                    ],
+                  )
+                : ListView(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                    children: [
+                      SizedBox(
+                        height: 36,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: 5,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(width: SirkuitSpacing.s8),
+                          itemBuilder: (context, index) {
+                            const labels = [
+                              'Semua',
+                              'Transaksi',
+                              'Pengingat Belajar',
+                              'Informasi',
+                              'Promo',
+                            ];
+                            final label = labels[index];
+                            return SirkuitChip(
+                              label: label,
+                              selected: _selectedFilter == label,
+                              onTap: () =>
+                                  setState(() => _selectedFilter = label),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      if (!_pushEnabled && filteredItems.isNotEmpty) ...[
+                        _buildPushOffBanner(tokens),
+                        const SizedBox(height: 10),
+                      ],
+                      if (filteredItems.isEmpty)
+                        _buildEmptyState(tokens)
+                      else
+                        ...filteredItems.map(
+                          (notif) => _buildNotificationCard(
+                            tokens,
+                            notif,
+                            isDark: isDark,
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPushOffBanner(SirkuitColors tokens) {
+    return Container(
+      padding: const EdgeInsets.all(SirkuitSpacing.s12),
+      decoration: BoxDecoration(
+        color: tokens.bgPromoSubtle,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.notifications_off_rounded,
+            size: 20,
+            color: tokens.textWarning,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Aktifkan notifikasi push agar streak tidak terputus',
+              style: SirkuitTypography.bodySm(tokens.textPrimary),
             ),
           ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _refreshNotifications,
-              color: tokens.actionPrimary,
-              child: _isLoading && filteredItems.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
-                  : _errorMessage != null && filteredItems.isEmpty
-                  ? SirkuitStateView(
-                      icon: SirkuitIconName.info,
-                      hue: SirkuitIconHue.amber,
-                      title: 'Gagal memuat notifikasi',
-                      description: _errorMessage!,
-                      actionLabel: 'Coba Lagi',
-                      onAction: _refreshNotifications,
-                    )
-                  : filteredItems.isEmpty
-                  ? SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: SirkuitStateView(
-                        icon: SirkuitIconName.bell,
-                        hue: SirkuitIconHue.blue,
-                        title: 'Belum Ada Notifikasi',
-                        description:
-                            "Tidak ada pembaruan untuk kategori '$_selectedFilter' saat ini.",
-                      ),
-                    )
-                  : ListView.builder(
-                      physics: const AlwaysScrollableScrollPhysics(
-                        parent: BouncingScrollPhysics(),
-                      ),
-                      padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                      itemCount: filteredItems.length,
-                      itemBuilder: (context, index) {
-                        final notif = filteredItems[index];
-                        return SirkuitAdaptiveBody(
-                          maxWidth: 720,
-                          padding: EdgeInsets.zero,
-                          child: _buildNotificationCard(tokens, notif),
-                        );
-                      },
-                    ),
+          const SizedBox(width: SirkuitSpacing.s8),
+          GestureDetector(
+            onTap: _enablePushNotifications,
+            child: Text(
+              'Aktifkan',
+              style: SirkuitTypography.labelMd(tokens.textBrand),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(SirkuitColors tokens) {
+    final String description = _selectedFilter == 'Semua'
+        ? 'Info kelas, pembayaran, dan promo mitra akan muncul di sini.'
+        : "Tidak ada pembaruan untuk kategori '$_selectedFilter' saat ini.";
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SirkuitSpacing.s32,
+        64,
+        SirkuitSpacing.s32,
+        SirkuitSpacing.s32,
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 132,
+            height: 132,
+            decoration: BoxDecoration(
+              color: tokens.bgBrandSubtle,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Container(
+              width: 104,
+              height: 104,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: tokens.textBrand.withValues(alpha: 0.25),
+                  width: 1.5,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: const SirkuitIcon(SirkuitIconName.bell, size: 64),
+            ),
+          ),
+          const SizedBox(height: SirkuitSpacing.s16),
+          Text(
+            'Belum ada notifikasi',
+            textAlign: TextAlign.center,
+            style: SirkuitTypography.titleMd(tokens.textPrimary),
+          ),
+          const SizedBox(height: SirkuitSpacing.s8),
+          Text(
+            description,
+            textAlign: TextAlign.center,
+            style: SirkuitTypography.bodyMd(tokens.textSecondary),
           ),
         ],
       ),
@@ -179,8 +314,9 @@ class _NotificationPageState extends State<NotificationPage> {
 
   Widget _buildNotificationCard(
     SirkuitColors tokens,
-    PushNotificationItem notif,
-  ) {
+    PushNotificationItem notif, {
+    required bool isDark,
+  }) {
     final bool isHardwareUnlock = notif.id == 'hw-solution-unlocked';
     final bool isUnread = !notif.isRead;
     final SirkuitIconName icon = isHardwareUnlock
@@ -196,74 +332,73 @@ class _NotificationPageState extends State<NotificationPage> {
         ? SirkuitIconHue.sky
         : switch (notif.category) {
             'pengingat_belajar' => SirkuitIconHue.orange,
-            'transaksi' => SirkuitIconHue.green,
+            'promo' => SirkuitIconHue.orange,
             _ => SirkuitIconHue.blue,
           };
     final String timeStr =
         '${notif.receivedAt.hour.toString().padLeft(2, '0')}:${notif.receivedAt.minute.toString().padLeft(2, '0')}';
 
-    return InkWell(
-      onTap: () => _handleNotificationTap(notif),
-      borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: SirkuitSpacing.s12),
-        padding: const EdgeInsets.all(SirkuitSpacing.s16),
-        decoration: BoxDecoration(
-          color: isUnread ? tokens.bgBrandSubtle : tokens.bgSurface,
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-          border: Border.all(
-            color: isUnread ? tokens.actionPrimary : tokens.borderDefault,
-          ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SirkuitIconTile(
-              icon: icon,
-              hue: hue,
-              size: SirkuitIconTileSize.s40,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: isUnread ? tokens.bgBrandSubtle : tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        child: InkWell(
+          onTap: () => _handleNotificationTap(notif),
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          child: Container(
+            padding: const EdgeInsets.all(SirkuitSpacing.s12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+              border: isDark && !isUnread
+                  ? Border.all(color: tokens.borderDefault)
+                  : null,
             ),
-            const SizedBox(width: SirkuitSpacing.s12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SirkuitIconTile(
+                  icon: icon,
+                  hue: hue,
+                  size: SirkuitIconTileSize.s40,
+                ),
+                const SizedBox(width: SirkuitSpacing.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          notif.title,
-                          style: SirkuitTypography.titleSm(tokens.textPrimary),
-                        ),
+                      Text(
+                        notif.title,
+                        style: SirkuitTypography.titleSm(tokens.textPrimary),
                       ),
-                      if (isUnread)
-                        Container(
-                          width: 8,
-                          height: 8,
-                          margin: const EdgeInsets.only(left: SirkuitSpacing.s8),
-                          decoration: BoxDecoration(
-                            color: tokens.actionPrimary,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
+                      const SizedBox(height: 2),
+                      Text(
+                        notif.body,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: SirkuitTypography.bodySm(tokens.textSecondary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        timeStr,
+                        style: SirkuitTypography.bodySm(tokens.textTertiary),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: SirkuitSpacing.s4),
-                  Text(
-                    notif.body,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                ),
+                if (isUnread)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(left: SirkuitSpacing.s8),
+                    decoration: BoxDecoration(
+                      color: tokens.actionPrimary,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                  const SizedBox(height: SirkuitSpacing.s8),
-                  Text(
-                    timeStr,
-                    style: SirkuitTypography.bodySm(tokens.textTertiary),
-                  ),
-                ],
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
