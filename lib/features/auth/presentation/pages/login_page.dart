@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -76,205 +77,284 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = ThemeManager.tokens(context);
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeManager.themeModeNotifier,
+      builder: (context, themeMode, child) {
+        final tokens = ThemeManager.tokens(context);
+        final bool isDark = Theme.of(context).brightness == Brightness.dark;
+        final bool canPop = Navigator.of(context).canPop();
 
-    return Scaffold(
-      backgroundColor: tokens.bgSurface,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        elevation: 0,
-        leading: Navigator.of(context).canPop()
-            ? IconButton(
-                icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
-                onPressed: () => context.pop(),
-              )
-            : null,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            SirkuitSpacing.s16,
-            0,
-            SirkuitSpacing.s16,
-            SirkuitSpacing.s24,
-          ),
-          child: SirkuitAdaptiveBody(
-            maxWidth: 460,
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: SirkuitSpacing.s8),
-                Center(
-                  child: Image.asset(
-                    'assets/images/vbat_logo_shadow.png',
-                    height: 56,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: tokens.bgBrandSubtle,
-                        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: isDark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: tokens.bgSurface,
+            appBar: canPop
+                ? AppBar(
+                    backgroundColor: tokens.bgSurface,
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 0,
+                    leading: IconButton(
+                      icon: Icon(
+                        Icons.arrow_back_rounded,
+                        color: tokens.textPrimary,
                       ),
-                      child: Icon(
-                        Icons.handyman_rounded,
-                        color: tokens.textBrand,
-                        size: 28,
-                      ),
+                      onPressed: () => context.pop(),
                     ),
+                  )
+                : null,
+            body: SafeArea(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  SirkuitSpacing.s16,
+                  canPop ? 0 : SirkuitSpacing.s16,
+                  SirkuitSpacing.s16,
+                  SirkuitSpacing.s24,
+                ),
+                child: SirkuitAdaptiveBody(
+                  maxWidth: 460,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(
+                          top: canPop ? SirkuitSpacing.s4 : SirkuitSpacing.s16,
+                        ),
+                        child: Column(
+                          children: [
+                            Image.asset(
+                              'assets/images/vbat_logo_shadow.png',
+                              width: 154,
+                              height: 56,
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Container(
+                                    width: 56,
+                                    height: 56,
+                                    decoration: BoxDecoration(
+                                      color: tokens.bgBrandSubtle,
+                                      borderRadius: BorderRadius.circular(
+                                        SirkuitSpacing.r16,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      Icons.handyman_rounded,
+                                      color: tokens.textBrand,
+                                      size: 28,
+                                    ),
+                                  ),
+                            ),
+                            const SizedBox(height: SirkuitSpacing.s8),
+                            Text(
+                              'Masuk ke VBAT Ponsel',
+                              textAlign: TextAlign.center,
+                              style: SirkuitTypography.titleLg(
+                                tokens.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      SirkuitTextField(
+                        controller: _emailController,
+                        label: 'Email',
+                        hintText: 'andi@example.com',
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                      ),
+                      const SizedBox(height: 14),
+                      SirkuitTextField(
+                        controller: _passwordController,
+                        label: 'Kata sandi',
+                        hintText: '••••••••',
+                        obscureText: _isObscure,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) {
+                          if (_isButtonEnabled && !_isLoading) {
+                            _handleLogin();
+                          }
+                        },
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _isObscure
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: tokens.textSecondary,
+                            size: 20,
+                          ),
+                          onPressed: () =>
+                              setState(() => _isObscure = !_isObscure),
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () => context.push('/forgot-password'),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 4,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            'Lupa kata sandi?',
+                            style: SirkuitTypography.labelMd(tokens.textBrand),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      SirkuitButton(
+                        label: 'Masuk',
+                        isLoading: _isLoading,
+                        onPressed: (_isButtonEnabled && !_isLoading)
+                            ? _handleLogin
+                            : null,
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Divider(
+                              color: tokens.borderDefault,
+                              height: 1,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SirkuitSpacing.s12,
+                            ),
+                            child: Text(
+                              'atau',
+                              style: SirkuitTypography.bodySm(
+                                tokens.textTertiary,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Divider(
+                              color: tokens.borderDefault,
+                              height: 1,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      _buildSSOButton(
+                        tokens,
+                        label: 'Lanjutkan dengan Google',
+                        leading: _buildSSOAssetIcon(
+                          'assets/images/google_logo.png',
+                          fallbackIcon: Icons.g_mobiledata_rounded,
+                          fallbackColor: const Color(0xFFEA4335),
+                        ),
+                        onPressed: () => _handleSSOLogin('Google'),
+                      ),
+                      const SizedBox(height: 14),
+                      _buildSSOButton(
+                        tokens,
+                        label: 'Lanjutkan dengan Apple',
+                        leading: _buildSSOAssetIcon(
+                          'assets/images/apple_logo.png',
+                          fallbackIcon: Icons.apple_rounded,
+                          fallbackColor: tokens.textPrimary,
+                          tintColor: isDark ? tokens.textPrimary : null,
+                        ),
+                        onPressed: () => _handleSSOLogin('Apple'),
+                      ),
+                      const SizedBox(height: 14),
+                      _buildSSOButton(
+                        tokens,
+                        label: 'Lanjutkan dengan Facebook',
+                        leading: _buildSSOAssetIcon(
+                          'assets/images/facebook_logo.png',
+                          fallbackIcon: Icons.facebook_rounded,
+                          fallbackColor: const Color(0xFF1877F2),
+                        ),
+                        onPressed: () => _handleSSOLogin('Facebook'),
+                      ),
+                      const SizedBox(height: 14),
+                      _buildSSOButton(
+                        tokens,
+                        label: 'Lanjutkan dengan WhatsApp',
+                        leading: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF25D366),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.call_rounded,
+                            size: 12,
+                            color: Colors.white,
+                          ),
+                        ),
+                        onPressed: () => _handleSSOLogin('WhatsApp'),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Belum punya akun? ',
+                            style: SirkuitTypography.bodyMd(
+                              tokens.textSecondary,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () => context.push('/register'),
+                            child: Text(
+                              'Daftar',
+                              style: SirkuitTypography.labelLg(
+                                tokens.textBrand,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      SirkuitButton(
+                        label: 'Masuk sebagai tamu',
+                        variant: SirkuitButtonVariant.tertiary,
+                        onPressed: () {
+                          SessionManager.logout();
+                          context.go('/main');
+                        },
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                Text(
-                  'Masuk ke VBAT Ponsel',
-                  textAlign: TextAlign.center,
-                  style: SirkuitTypography.titleLg(tokens.textPrimary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s20),
-                SirkuitTextField(
-                  controller: _emailController,
-                  label: 'Email',
-                  hintText: 'andi@example.com',
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                SirkuitTextField(
-                  controller: _passwordController,
-                  label: 'Kata sandi',
-                  hintText: '••••••••',
-                  obscureText: _isObscure,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) {
-                    if (_isButtonEnabled && !_isLoading) {
-                      _handleLogin();
-                    }
-                  },
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _isObscure
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: tokens.textSecondary,
-                      size: 20,
-                    ),
-                    onPressed: () => setState(() => _isObscure = !_isObscure),
-                  ),
-                ),
-                const SizedBox(height: SirkuitSpacing.s8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => context.push('/forgot-password'),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 4,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      'Lupa kata sandi?',
-                      style: SirkuitTypography.labelMd(tokens.textBrand),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                SirkuitButton(
-                  label: 'Masuk',
-                  isLoading: _isLoading,
-                  onPressed: (_isButtonEnabled && !_isLoading)
-                      ? _handleLogin
-                      : null,
-                ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Divider(color: tokens.borderDefault, height: 1),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: SirkuitSpacing.s12,
-                      ),
-                      child: Text(
-                        'atau',
-                        style: SirkuitTypography.bodySm(tokens.textTertiary),
-                      ),
-                    ),
-                    Expanded(
-                      child: Divider(color: tokens.borderDefault, height: 1),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                _buildSSOButton(
-                  tokens,
-                  label: 'Lanjutkan dengan Google',
-                  fallbackIcon: Icons.g_mobiledata_rounded,
-                  fallbackColor: const Color(0xFFEA4335),
-                  imagePath: 'assets/images/google_logo.png',
-                  onPressed: () => _handleSSOLogin('Google'),
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                _buildSSOButton(
-                  tokens,
-                  label: 'Lanjutkan dengan Apple',
-                  fallbackIcon: Icons.apple_rounded,
-                  fallbackColor: tokens.textPrimary,
-                  imagePath: 'assets/images/apple_logo.png',
-                  onPressed: () => _handleSSOLogin('Apple'),
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                _buildSSOButton(
-                  tokens,
-                  label: 'Lanjutkan dengan Facebook',
-                  fallbackIcon: Icons.facebook_rounded,
-                  fallbackColor: const Color(0xFF1877F2),
-                  imagePath: 'assets/images/facebook_logo.png',
-                  onPressed: () => _handleSSOLogin('Facebook'),
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                _buildSSOButton(
-                  tokens,
-                  label: 'Lanjutkan dengan WhatsApp',
-                  fallbackIcon: Icons.chat_rounded,
-                  fallbackColor: const Color(0xFF25D366),
-                  imagePath: 'assets/images/whatsapp_logo.png',
-                  onPressed: () => _handleSSOLogin('WhatsApp'),
-                ),
-                const SizedBox(height: SirkuitSpacing.s20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Belum punya akun? ',
-                      style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                    ),
-                    GestureDetector(
-                      onTap: () => context.push('/register'),
-                      child: Text(
-                        'Daftar',
-                        style: SirkuitTypography.labelLg(tokens.textBrand),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: SirkuitSpacing.s8),
-                SirkuitButton(
-                  label: 'Masuk sebagai tamu',
-                  variant: SirkuitButtonVariant.tertiary,
-                  onPressed: () {
-                    SessionManager.logout();
-                    context.go('/main');
-                  },
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSSOAssetIcon(
+    String imagePath, {
+    required IconData fallbackIcon,
+    required Color fallbackColor,
+    Color? tintColor,
+  }) {
+    return Image.asset(
+      imagePath,
+      width: 20,
+      height: 20,
+      fit: BoxFit.contain,
+      color: tintColor,
+      errorBuilder: (context, error, stackTrace) => Icon(
+        fallbackIcon,
+        color: fallbackColor,
+        size: 20,
       ),
     );
   }
@@ -282,9 +362,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget _buildSSOButton(
     SirkuitColors tokens, {
     required String label,
-    required IconData fallbackIcon,
-    required Color fallbackColor,
-    String? imagePath,
+    required Widget leading,
     required VoidCallback onPressed,
   }) {
     return SizedBox(
@@ -302,18 +380,8 @@ class _LoginPageState extends State<LoginPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (imagePath != null)
-              Image.asset(
-                imagePath,
-                width: 20,
-                height: 20,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) =>
-                    Icon(fallbackIcon, color: fallbackColor, size: 20),
-              )
-            else
-              Icon(fallbackIcon, color: fallbackColor, size: 20),
-            const SizedBox(width: SirkuitSpacing.s12),
+            leading,
+            const SizedBox(width: 10),
             Text(
               label,
               style: SirkuitTypography.labelLg(tokens.textPrimary),
