@@ -366,58 +366,61 @@ class _WishlistPageState extends State<WishlistPage> {
         ? const Color(0x29FD761A)
         : const Color(0xFFFFF3EA);
 
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(32, 72, 32, 32),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 132,
-                height: 132,
-                decoration: BoxDecoration(
-                  color: circleBg,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: SizedBox(
-                  width: 104,
-                  height: 104,
-                  child: CustomPaint(
-                    painter: _DashedCirclePainter(
-                      color: tokens.textTertiary.withValues(alpha: 0.35),
-                    ),
-                    child: const Center(
-                      child: SirkuitIcon(SirkuitIconName.heart, size: 64),
+    return SizedBox(
+      width: double.infinity,
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(48, 88, 48, 48),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 132,
+                  height: 132,
+                  decoration: BoxDecoration(
+                    color: circleBg,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: SizedBox(
+                    width: 104,
+                    height: 104,
+                    child: CustomPaint(
+                      painter: _DashedCirclePainter(
+                        color: tokens.textPrimary.withValues(alpha: 0.35),
+                      ),
+                      child: const Center(
+                        child: SirkuitIcon(SirkuitIconName.heart, size: 64),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: SirkuitSpacing.s16),
-              Text(
-                'Wishlist masih kosong',
-                textAlign: TextAlign.center,
-                style: SirkuitTypography.titleMd(
-                  tokens.textPrimary,
-                ).copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: SirkuitSpacing.s12),
-              Text(
-                'Simpan produk dari toko mitra dengan ikon hati, nanti muncul di sini dikelompokkan per toko.',
-                textAlign: TextAlign.center,
-                style: SirkuitTypography.bodyMd(
-                  tokens.textSecondary,
-                ).copyWith(fontSize: 13, height: 18 / 13),
-              ),
-              const SizedBox(height: SirkuitSpacing.s16),
-              SirkuitButton(
-                label: 'Jelajahi Belanja',
-                onPressed: _exploreShop,
-              ),
-            ],
+                const SizedBox(height: 28),
+                Text(
+                  'Wishlist masih kosong',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.titleMd(
+                    tokens.textPrimary,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                Text(
+                  'Simpan produk dari toko mitra dengan ikon hati, nanti muncul di sini dikelompokkan per toko.',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.bodyMd(
+                    tokens.textSecondary,
+                  ).copyWith(fontSize: 13, height: 18 / 13),
+                ),
+                const SizedBox(height: 28),
+                SirkuitButton(
+                  label: 'Jelajahi Belanja',
+                  onPressed: _exploreShop,
+                ),
+              ],
+            ),
           ),
         ),
       ),
