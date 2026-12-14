@@ -13,6 +13,7 @@ import 'package:vbat_ponsel/features/home/presentation/pages/global_search_page.
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_detail_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_syllabus_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/pricelist_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/checkout_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/hardware_solution_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_dashboard_page.dart';
@@ -117,6 +118,17 @@ class AppRouter {
           final extra = state.extra as Map<String, dynamic>?;
           return PricelistPage(
             highlightPackage: extra?['highlightPackage'] ?? extra?['highlight'],
+          );
+        },
+      ),
+      GoRoute(
+        path: '/checkout',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return CheckoutPage(
+            packageTitle: extra?['title'] as String? ?? 'Paket Bundling',
+            packagePrice: extra?['price'] as String? ?? 'Rp2.500.000',
+            packageSummary: extra?['summary'] as String?,
           );
         },
       ),
