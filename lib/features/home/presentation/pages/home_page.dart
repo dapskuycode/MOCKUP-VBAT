@@ -1847,6 +1847,7 @@ class _HomePageState extends State<HomePage> {
     final tokens = _tokens;
     showDialog(
       context: context,
+      barrierColor: const Color(0x9E0F141C),
       builder: (ctx) => Dialog(
         backgroundColor: tokens.bgSurface,
         shape: RoundedRectangleBorder(
@@ -1854,8 +1855,8 @@ class _HomePageState extends State<HomePage> {
         ),
         insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 340),
-          child: Padding(
+          constraints: const BoxConstraints(maxWidth: 329),
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1870,7 +1871,6 @@ class _HomePageState extends State<HomePage> {
                   'Keuntungan Anggota VBAT',
                   textAlign: TextAlign.center,
                   style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
-                    fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1889,7 +1889,7 @@ class _HomePageState extends State<HomePage> {
                   SirkuitIconName.chat,
                   'Akses Ruang Konsultasi teknisi',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 SirkuitButton(
                   label: 'Lihat KTA saya',
                   onPressed: () {
@@ -1897,7 +1897,7 @@ class _HomePageState extends State<HomePage> {
                     context.push('/subscription');
                   },
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 12),
                 SirkuitButton(
                   label: 'Tutup',
                   variant: SirkuitButtonVariant.tertiary,
