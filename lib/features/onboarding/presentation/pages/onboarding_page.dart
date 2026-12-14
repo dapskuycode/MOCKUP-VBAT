@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
@@ -54,82 +55,99 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = ThemeManager.tokens(context);
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeManager.themeModeNotifier,
+      builder: (context, themeMode, child) {
+        final tokens = ThemeManager.tokens(context);
+        final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: tokens.bgSurface,
-      body: SafeArea(
-        child: SirkuitAdaptiveBody(
-          maxWidth: 760,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              // Header "Lewati"
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  SirkuitSpacing.s16,
-                  SirkuitSpacing.s8,
-                  SirkuitSpacing.s16,
-                  0,
-                ),
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: _currentPage == 2
-                      ? const SizedBox(height: 44)
-                      : TextButton(
-                          onPressed: _skip,
-                          style: TextButton.styleFrom(
-                            foregroundColor: tokens.textBrand,
-                          ),
-                          child: Text(
-                            'Lewati',
-                            style: SirkuitTypography.labelLg(tokens.textBrand),
-                          ),
-                        ),
-                ),
-              ),
-
-              // PageView Area
-              Expanded(
-                child: PageView(
-                  controller: _pageController,
-                  onPageChanged: _onPageChanged,
-                  physics: const BouncingScrollPhysics(),
-                  children: const [SlideSatu(), SlideDua(), SlideTiga()],
-                ),
-              ),
-
-              // Indikator & Kontrol Bawah
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  SirkuitSpacing.s24,
-                  SirkuitSpacing.s8,
-                  SirkuitSpacing.s24,
-                  SirkuitSpacing.s24,
-                ),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: isDark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: tokens.bgSurface,
+            body: SafeArea(
+              child: SirkuitAdaptiveBody(
+                maxWidth: 760,
+                padding: EdgeInsets.zero,
                 child: Column(
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(
-                        3,
-                        (index) => _buildDot(index, tokens),
+                    // Header "Lewati"
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        SirkuitSpacing.s16,
+                        SirkuitSpacing.s4,
+                        SirkuitSpacing.s16,
+                        0,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: _currentPage == 2
+                            ? const SizedBox(height: 40)
+                            : TextButton(
+                                onPressed: _skip,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: tokens.textBrand,
+                                  minimumSize: const Size(0, 40),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: SirkuitSpacing.s8,
+                                  ),
+                                ),
+                                child: Text(
+                                  'Lewati',
+                                  style: SirkuitTypography.labelLg(
+                                    tokens.textBrand,
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
-                    const SizedBox(height: SirkuitSpacing.s24),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
-                      child: _currentPage == 2
-                          ? _buildFinalControls()
-                          : _buildNextControls(),
+
+                    // PageView Area
+                    Expanded(
+                      child: PageView(
+                        controller: _pageController,
+                        onPageChanged: _onPageChanged,
+                        physics: const BouncingScrollPhysics(),
+                        children: const [SlideSatu(), SlideDua(), SlideTiga()],
+                      ),
+                    ),
+
+                    // Indikator Dots (h: 8, w: 52 — Figma 16:1214)
+                    Padding(
+                      padding: const EdgeInsets.only(top: SirkuitSpacing.s8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(
+                          3,
+                          (index) => _buildDot(index, tokens),
+                        ),
+                      ),
+                    ),
+
+                    // Footer CTA (pt: 16, px: 16, pb: 40 — Figma 16:1218)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        SirkuitSpacing.s16,
+                        SirkuitSpacing.s16,
+                        SirkuitSpacing.s16,
+                        SirkuitSpacing.s24,
+                      ),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        child: _currentPage == 2
+                            ? _buildFinalControls()
+                            : _buildNextControls(),
+                      ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -137,9 +155,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final bool isActive = _currentPage == index;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      height: 6,
-      width: isActive ? 22 : 6,
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      height: 8,
+      width: isActive ? 24 : 8,
       decoration: BoxDecoration(
         color: isActive ? tokens.actionPrimary : tokens.borderStrong,
         borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
