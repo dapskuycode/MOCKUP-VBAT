@@ -73,7 +73,16 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (infoData['imageUrl'] != null)
+                if (infoData['imageAsset'] != null)
+                  Image.asset(
+                    infoData['imageAsset'].toString(),
+                    width: double.infinity,
+                    height: 220,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const SizedBox.shrink(),
+                  )
+                else if (infoData['imageUrl'] != null)
                   Image.network(
                     infoData['imageUrl'].toString(),
                     width: double.infinity,

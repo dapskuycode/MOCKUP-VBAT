@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
@@ -112,155 +113,197 @@ class _ForumPageState extends State<ForumPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = _tokens;
+    final bool isDark = _isDark;
     final bool canPop = Navigator.of(context).canPop();
-    final categories = const [
+    const categories = [
       'Semua',
       'Ruang Konsultasi',
-      'Lowongan Pekerjaan',
+      'Lowongan',
       'Magang',
-      'Upgrade Kelas Offline',
+      'Kelas Offline',
+      'Alumni',
+      'LPK Quantum',
+      'Berita',
     ];
 
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      body: SafeArea(
-        child: SirkuitAdaptiveBody(
-          maxWidth: 960,
-          padding: EdgeInsets.zero,
-          child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            // --- 1. Header Putih/Surface + Filter Chips (Figma I1 Pusat Informasi) ---
-            SliverToBoxAdapter(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: tokens.bgSurface,
-                  border: Border(
-                    bottom: BorderSide(color: tokens.borderDefault),
-                  ),
-                ),
-                padding: const EdgeInsets.only(
-                  top: SirkuitSpacing.s12,
-                  bottom: SirkuitSpacing.s12,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: SirkuitSpacing.s16,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        body: SafeArea(
+          child: SirkuitAdaptiveBody(
+            maxWidth: 960,
+            padding: EdgeInsets.zero,
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                // --- 1. Header Surface + Filter Chips (Figma I1 Pusat Informasi 17:1240) ---
+                SliverToBoxAdapter(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      border: Border(
+                        bottom: BorderSide(color: tokens.borderDefault),
                       ),
-                      child: Row(
-                        children: [
-                          if (canPop) ...[
-                            IconButton(
-                              onPressed: () => context.pop(),
-                              constraints: const BoxConstraints(
-                                minWidth: SirkuitSpacing.minTouchTarget,
-                                minHeight: SirkuitSpacing.minTouchTarget,
-                              ),
-                              icon: Icon(
-                                Icons.arrow_back_rounded,
-                                color: tokens.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(width: SirkuitSpacing.s4),
-                          ],
-                          Expanded(
-                            child: Text(
-                              'Pusat Informasi',
-                              style: SirkuitTypography.titleLg(
-                                tokens.textPrimary,
-                              ),
-                            ),
+                    ),
+                    padding: const EdgeInsets.only(
+                      top: SirkuitSpacing.s12,
+                      bottom: SirkuitSpacing.s12,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SirkuitSpacing.s16,
                           ),
-                          ValueListenableBuilder<bool>(
-                            valueListenable: SessionManager.isPremium,
-                            builder: (context, isPremium, _) {
-                              return Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    isPremium ? 'Premium' : 'Free',
-                                    style: SirkuitTypography.labelMd(
-                                      isPremium
-                                          ? tokens.badgePromo
-                                          : tokens.textTertiary,
-                                    ),
+                          child: Row(
+                            children: [
+                              if (canPop) ...[
+                                IconButton(
+                                  onPressed: () => context.pop(),
+                                  constraints: const BoxConstraints(
+                                    minWidth: SirkuitSpacing.minTouchTarget,
+                                    minHeight: SirkuitSpacing.minTouchTarget,
                                   ),
-                                  const SizedBox(width: SirkuitSpacing.s4),
-                                  Switch.adaptive(
-                                    value: isPremium,
-                                    activeThumbColor: tokens.badgePromo,
-                                    onChanged: (val) {
-                                      SessionManager.isPremium.value = val;
-                                    },
+                                  icon: Icon(
+                                    Icons.arrow_back_rounded,
+                                    color: tokens.textPrimary,
                                   ),
-                                ],
+                                ),
+                                const SizedBox(width: SirkuitSpacing.s4),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  'Pusat Informasi',
+                                  style: SirkuitTypography.titleLg(
+                                    tokens.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: SirkuitSpacing.s12),
+                        SizedBox(
+                          height: 36,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SirkuitSpacing.s16,
+                            ),
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: categories.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: SirkuitSpacing.s8),
+                            itemBuilder: (context, index) {
+                              final cat = categories[index];
+                              return SirkuitChip(
+                                label: cat,
+                                selected: _selectedCategory == cat,
+                                onTap: () =>
+                                    setState(() => _selectedCategory = cat),
                               );
                             },
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s12),
-                    SizedBox(
-                      height: 36,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SirkuitSpacing.s16,
                         ),
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: categories.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(width: SirkuitSpacing.s8),
-                        itemBuilder: (context, index) {
-                          final cat = categories[index];
-                          return SirkuitChip(
-                            label: cat,
-                            selected: _selectedCategory == cat,
-                            onTap: () =>
-                                setState(() => _selectedCategory = cat),
-                          );
-                        },
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
 
-            // --- 2. Kartu Aksi Utama (VIP Konsultasi & Grup Bedah Kasus) ---
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                SirkuitSpacing.s16,
-                SirkuitSpacing.s16,
-                SirkuitSpacing.s16,
-                0,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  children: [
-                    ValueListenableBuilder<Set<String>>(
-                      valueListenable: SessionManager.activeEntitlements,
-                      builder: (context, entitlements, _) {
-                        final bool isMember =
-                            SessionManager.hasPermanentMembership ||
-                            SessionManager.isPremium.value;
-                        return Material(
-                          color: tokens.bgBrand,
+                // --- 2. Kartu Aksi Utama (VIP Konsultasi, Grup Bedah Kasus, Direktori Konter Alumni) ---
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SirkuitSpacing.s16,
+                    SirkuitSpacing.s16,
+                    SirkuitSpacing.s16,
+                    0,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        ValueListenableBuilder<Set<String>>(
+                          valueListenable: SessionManager.activeEntitlements,
+                          builder: (context, entitlements, _) {
+                            final bool isMember =
+                                SessionManager.hasPermanentMembership ||
+                                SessionManager.isPremium.value;
+                            return Material(
+                              color: tokens.bgBrand,
+                              borderRadius: BorderRadius.circular(
+                                SirkuitSpacing.r16,
+                              ),
+                              child: InkWell(
+                                onTap: () =>
+                                    _handleVipConsultation(context, isMember),
+                                borderRadius: BorderRadius.circular(
+                                  SirkuitSpacing.r16,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Row(
+                                    children: [
+                                      const SirkuitIcon(
+                                        SirkuitIconName.headset,
+                                        size: 28,
+                                      ),
+                                      const SizedBox(width: SirkuitSpacing.s12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Konsultasi WhatsApp VIP',
+                                              style: SirkuitTypography.titleSm(
+                                                tokens.textOnBrand,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              isMember
+                                                  ? 'Langsung ke Pak Tomi · aktif untuk member'
+                                                  : 'Langsung ke Pak Tomi · khusus premium',
+                                              style: SirkuitTypography.bodySm(
+                                                tokens.textOnBrand,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 22,
+                                        color: tokens.textOnBrand,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        Material(
+                          color: tokens.bgSurface,
                           borderRadius: BorderRadius.circular(
                             SirkuitSpacing.r16,
                           ),
                           child: InkWell(
-                            onTap: () =>
-                                _handleVipConsultation(context, isMember),
+                            onTap: () => _openCaseDiscussionGroup(context),
                             borderRadius: BorderRadius.circular(
                               SirkuitSpacing.r16,
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(
+                                  SirkuitSpacing.r16,
+                                ),
+                                border: Border.all(color: tokens.borderDefault),
+                                boxShadow: SirkuitShadows.card(isDark),
+                              ),
                               child: Row(
                                 children: [
                                   const SirkuitIcon(
@@ -274,20 +317,16 @@ class _ForumPageState extends State<ForumPage> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'Konsultasi WhatsApp VIP',
+                                          'Gabung grup Bedah Kasus',
                                           style: SirkuitTypography.titleSm(
-                                            tokens.textOnBrand,
+                                            tokens.textPrimary,
                                           ),
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          isMember
-                                              ? 'Langsung ke tim ahli · aktif untuk member'
-                                              : 'Khusus member kelas & premium',
+                                          'Diskusi kasus servis bersama alumni · WhatsApp',
                                           style: SirkuitTypography.bodySm(
-                                            tokens.textOnBrand.withValues(
-                                              alpha: 0.85,
-                                            ),
+                                            tokens.textSecondary,
                                           ),
                                         ),
                                       ],
@@ -295,90 +334,108 @@ class _ForumPageState extends State<ForumPage> {
                                   ),
                                   Icon(
                                     Icons.chevron_right_rounded,
-                                    color: tokens.textOnBrand,
+                                    size: 22,
+                                    color: tokens.textBrand,
                                   ),
                                 ],
                               ),
                             ),
                           ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s12),
-                    Material(
-                      color: tokens.bgSurface,
-                      borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                      child: InkWell(
-                        onTap: () => _openCaseDiscussionGroup(context),
-                        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                        child: Container(
-                          padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                          decoration: BoxDecoration(
+                        ),
+                        const SizedBox(height: 14),
+                        Material(
+                          color: tokens.bgSurface,
+                          borderRadius: BorderRadius.circular(
+                            SirkuitSpacing.r16,
+                          ),
+                          child: InkWell(
+                            onTap: () => context.push('/alumni-directory'),
                             borderRadius: BorderRadius.circular(
                               SirkuitSpacing.r16,
                             ),
-                            border: Border.all(color: tokens.borderDefault),
-                            boxShadow: SirkuitShadows.card(_isDark),
-                          ),
-                          child: Row(
-                            children: [
-                              const SirkuitIconTile(
-                                icon: SirkuitIconName.chat,
-                                hue: SirkuitIconHue.blue,
-                                size: SirkuitIconTileSize.s40,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: SirkuitSpacing.s16,
+                                vertical: 14,
                               ),
-                              const SizedBox(width: SirkuitSpacing.s12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Gabung grup Bedah Kasus',
-                                      style: SirkuitTypography.titleSm(
-                                        tokens.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Diskusi kasus servis bersama alumni · WhatsApp',
-                                      style: SirkuitTypography.bodySm(
-                                        tokens.textSecondary,
-                                      ),
-                                    ),
-                                  ],
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(
+                                  SirkuitSpacing.r16,
                                 ),
+                                border: Border.all(color: tokens.borderDefault),
+                                boxShadow: SirkuitShadows.card(isDark),
                               ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: tokens.textBrand,
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: tokens.bgBrandSubtle,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                      Icons.storefront_rounded,
+                                      size: 22,
+                                      color: tokens.textBrand,
+                                    ),
+                                  ),
+                                  const SizedBox(width: SirkuitSpacing.s12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Direktori konter alumni',
+                                          style: SirkuitTypography.labelLg(
+                                            tokens.textPrimary,
+                                          ).copyWith(fontWeight: FontWeight.w700),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '1.240 konter · cari teknisi VBAT terdekat',
+                                          style: SirkuitTypography.bodySm(
+                                            tokens.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 22,
+                                    color: tokens.textTertiary,
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 14),
+                      ],
                     ),
-                    const SizedBox(height: SirkuitSpacing.s16),
-                  ],
+                  ),
                 ),
-              ),
-            ),
 
-            // --- 3. Daftar Kartu Informasi ---
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                SirkuitSpacing.s16,
-                0,
-                SirkuitSpacing.s16,
-                SirkuitSpacing.s32,
-              ),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate(
-                  _getFilteredPosts().map(_buildInfoCard).toList(),
+                // --- 3. Daftar Kartu Informasi ---
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SirkuitSpacing.s16,
+                    0,
+                    SirkuitSpacing.s16,
+                    SirkuitSpacing.s32,
+                  ),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate(
+                      _getFilteredPosts().map(_buildInfoCard).toList(),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
         ),
       ),
     );
@@ -386,8 +443,12 @@ class _ForumPageState extends State<ForumPage> {
 
   Widget _buildInfoCard(Map<String, dynamic> data) {
     final tokens = _tokens;
+    final String? imageAsset = data['imageAsset'] as String?;
+    final String? imageUrl = data['imageUrl'] as String?;
+    final String ctaLabel = (data['ctaLabel'] as String?) ?? 'Buka detail →';
+
     return Container(
-      margin: const EdgeInsets.only(bottom: SirkuitSpacing.s16),
+      margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
@@ -400,10 +461,27 @@ class _ForumPageState extends State<ForumPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (data['imageUrl'] != null)
+            if (imageAsset != null)
+              Image.asset(
+                imageAsset,
+                height: 140,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  height: 120,
+                  width: double.infinity,
+                  color: tokens.bgBrandSubtle,
+                  alignment: Alignment.center,
+                  child: const SirkuitIcon(
+                    SirkuitIconName.megaphone,
+                    size: 44,
+                  ),
+                ),
+              )
+            else if (imageUrl != null)
               Image.network(
-                data['imageUrl'],
-                height: 150,
+                imageUrl,
+                height: 140,
                 width: double.infinity,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Container(
@@ -418,7 +496,7 @@ class _ForumPageState extends State<ForumPage> {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -434,30 +512,23 @@ class _ForumPageState extends State<ForumPage> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          data['category'],
+                          data['category'] as String,
                           style: SirkuitTypography.labelSm(tokens.textBrand),
                         ),
                       ),
                       const SizedBox(width: SirkuitSpacing.s8),
                       Text(
-                        data['date'],
+                        data['date'] as String,
                         style: SirkuitTypography.bodySm(tokens.textTertiary),
                       ),
                     ],
                   ),
-                  const SizedBox(height: SirkuitSpacing.s8),
+                  const SizedBox(height: 6),
                   Text(
-                    data['title'],
+                    data['title'] as String,
                     style: SirkuitTypography.titleSm(tokens.textPrimary),
                   ),
-                  const SizedBox(height: SirkuitSpacing.s4),
-                  Text(
-                    data['content'],
-                    style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: SirkuitSpacing.s12),
+                  const SizedBox(height: 6),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -466,7 +537,7 @@ class _ForumPageState extends State<ForumPage> {
                         style: SirkuitTypography.labelMd(tokens.textSecondary),
                       ),
                       Text(
-                        'Buka detail →',
+                        ctaLabel,
                         style: SirkuitTypography.labelMd(tokens.textBrand),
                       ),
                     ],
@@ -483,39 +554,67 @@ class _ForumPageState extends State<ForumPage> {
   List<Map<String, dynamic>> _getFilteredPosts() {
     final List<Map<String, dynamic>> allPosts = [
       {
-        'category': 'Ruang Konsultasi',
-        'title': 'Jadwal Konsultasi Live Bersama Master Teknisi Bulan Ini',
-        'content':
-            'Jangan lewatkan sesi live Q&A via Zoom eksklusif untuk member Premium. Siapkan kasus terberat kalian dan mari kita bahas tuntas bersama instruktur senior dari Quantum Semarang.',
-        'date': 'Hari ini, 10:00',
-        'imageUrl':
-            'https://img.freepik.com/free-photo/repairman-fixing-broken-smartphone_171337-18451.jpg',
-      },
-      {
-        'category': 'Lowongan Pekerjaan',
-        'title':
-            'Dibutuhkan Segera: Teknisi Senior di Quantum Telecom Pontianak',
-        'content':
-            'Kami membuka lowongan bagi lulusan VbatPonsel yang telah menguasai reparasi iPhone dan Android tingkat dewa (Level 3). Penempatan di cabang baru Pontianak dengan benefit menarik.',
-        'date': 'Kemarin',
-        'imageUrl': null,
-      },
-      {
-        'category': 'Upgrade Kelas Offline',
-        'title': 'Roadshow Training Teknisi Ponsel - Pontianak',
-        'content':
-            'Dibimbing langsung dari nol menjadi teknisi profesional. Segera daftarkan diri Anda pada roadshow offline terdekat di Pontianak. Kuota sangat terbatas!',
-        'date': '2 hari yang lalu',
-        'imageUrl':
-            'https://img.freepik.com/free-vector/gradient-mobile-repair-logo-template_23-2149806497.jpg',
-      },
-      {
         'category': 'Magang',
         'title': 'Program Magang Intensif 3 Bulan (Batch 4)',
         'content':
             'Bagi alumni yang membutuhkan jam terbang dan pengalaman menghadapi pelanggan secara nyata, pendaftaran program magang Batch 4 kini resmi dibuka. Tersedia mes/tempat tinggal.',
-        'date': '1 minggu yang lalu',
-        'imageUrl': null,
+        'date': 'Kemarin',
+        'ctaLabel': 'Daftar magang →',
+        'imageAsset': 'assets/images/info_magang_banner.png',
+      },
+      {
+        'category': 'Kelas Offline',
+        'title': 'Roadshow Training Teknisi Ponsel · Pontianak',
+        'content':
+            'Dibimbing langsung dari nol menjadi teknisi profesional. Segera daftarkan diri Anda pada roadshow offline terdekat di Pontianak. Kuota sangat terbatas!',
+        'date': '3 hari lalu',
+        'ctaLabel': 'Gabung →',
+        'imageAsset': 'assets/images/info_roadshow_banner.png',
+      },
+      {
+        'category': 'Lowongan',
+        'title': 'Dicari teknisi iPhone · Konter Mitra Semarang',
+        'content':
+            'Kami membuka lowongan bagi lulusan VBAT Ponsel yang telah menguasai reparasi iPhone dan Android tingkat lanjut. Penempatan di cabang mitra Semarang dengan benefit menarik.',
+        'date': '1 minggu lalu',
+        'ctaLabel': 'Lihat lowongan →',
+        'imageAsset': 'assets/images/info_lowongan_banner.png',
+      },
+      {
+        'category': 'Ruang Konsultasi',
+        'title': 'Jadwal Konsultasi Live Bersama Master Teknisi Bulan Ini',
+        'content':
+            'Jangan lewatkan sesi live Q&A via Zoom eksklusif untuk member Premium. Siapkan kasus terberat kalian dan mari kita bahas tuntas bersama instruktur senior dari LPK Quantum Semarang.',
+        'date': 'Hari ini, 10:00',
+        'ctaLabel': 'Lihat jadwal →',
+        'imageAsset': 'assets/images/info_magang_banner.png',
+      },
+      {
+        'category': 'Alumni',
+        'title': 'Kopdar & Gathering Alumni Teknisi VBAT Jawa Tengah',
+        'content':
+            'Ajang silaturahmi, berbagi studi kasus lapangan, dan kolaborasi antar pemilik konter alumni VBAT di Semarang dan sekitarnya.',
+        'date': '5 hari lalu',
+        'ctaLabel': 'Info alumni →',
+        'imageAsset': 'assets/images/info_roadshow_banner.png',
+      },
+      {
+        'category': 'LPK Quantum',
+        'title': 'Pendaftaran Pelatihan Tatap Muka Batch Baru LPK Quantum',
+        'content':
+            'Program praktik langsung di bengkel pelatihan resmi LPK Quantum Semarang lengkap dengan alat ukur, mikroskop, dan pendampingan instruktur.',
+        'date': '6 hari lalu',
+        'ctaLabel': 'Detail kelas →',
+        'imageAsset': 'assets/images/info_lowongan_banner.png',
+      },
+      {
+        'category': 'Berita',
+        'title': 'Pembaruan Modul Kurikulum Hardware & Skematik iPhone',
+        'content':
+            'Kini tersedia pembaruan materi pembacaan skematik board terbaru serta teknik diagnosa jalur pengisian daya untuk seluruh peserta aktif.',
+        'date': '2 minggu lalu',
+        'ctaLabel': 'Baca berita →',
+        'imageAsset': 'assets/images/info_magang_banner.png',
       },
     ];
 
