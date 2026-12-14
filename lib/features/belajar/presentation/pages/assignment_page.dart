@@ -1,15 +1,15 @@
-import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
+import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../data/repositories/assignment_repository.dart';
 import '../bloc/assignment_controller.dart';
 
-typedef AttachmentPickerCallback = Future<
-  ({String fileName, Uint8List bytes, String? mimeType})?
-> Function();
+typedef AttachmentPickerCallback =
+    Future<({String fileName, Uint8List bytes, String? mimeType})?> Function();
 
 class AssignmentPage extends StatefulWidget {
   final int? assignmentId;
@@ -163,25 +163,40 @@ class _AssignmentPageState extends State<AssignmentPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
-    final bgColor = tokens.bgCanvas;
+    final isDark = ThemeManager.isDark(context);
 
     if (widget.assignmentId == null || widget.assignmentId! < 1) {
-      return Scaffold(
-        backgroundColor: bgColor,
-        appBar: AppBar(
-          backgroundColor: tokens.bgSurface,
-          elevation: 0,
-          title: Text(
-            'Tugas Praktik',
-            style: SirkuitTypography.titleMd(tokens.textPrimary),
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          backgroundColor: tokens.bgCanvas,
+          appBar: AppBar(
+            backgroundColor: tokens.bgSurface,
+            foregroundColor: tokens.textPrimary,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            toolbarHeight: 56,
+            titleSpacing: 4,
+            leading: IconButton(
+              icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+            title: Text(
+              'Tugas praktik',
+              style: SirkuitTypography.titleSm(tokens.textPrimary),
+            ),
           ),
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(SirkuitSpacing.s24),
-            child: Text(
-              'ID tugas tidak valid. Buka tugas dari Silabus Kelas.',
-              style: SirkuitTypography.bodyMd(tokens.textSecondary),
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(SirkuitSpacing.s24),
+                child: Text(
+                  'ID tugas tidak valid. Buka tugas dari Silabus Kelas.',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                ),
+              ),
             ),
           ),
         ),
@@ -190,100 +205,227 @@ class _AssignmentPageState extends State<AssignmentPage> {
 
     final ctrl = _controller!;
     final detail = ctrl.detail;
+    final bool isResubmit = detail?.studentState == 'returned';
 
-    return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        elevation: 0,
-        title: Text(
-          detail?.title ?? 'Tugas Praktik',
-          style: SirkuitTypography.titleMd(tokens.textPrimary),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Muat ulang tugas',
-            onPressed: ctrl.busy ? null : ctrl.load,
-            icon: Icon(Icons.refresh, color: tokens.textPrimary),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
+          titleSpacing: 4,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: detail == null
-            ? _buildInitialState(ctrl)
-            : SirkuitAdaptiveBody(
-                maxWidth: 740,
-                padding: EdgeInsets.zero,
-                child: RefreshIndicator(
-                  onRefresh: ctrl.load,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                    children: [
-                      if (ctrl.failure != null)
-                        _BannerBox(
-                          message: ctrl.failure!.message,
-                          isError: true,
-                          onRetry: ctrl.failure!.retryable ? ctrl.load : null,
+          title: Text(
+            'Tugas praktik',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'Muat ulang tugas',
+              onPressed: ctrl.busy ? null : ctrl.load,
+              icon: Icon(Icons.refresh_rounded, color: tokens.textPrimary),
+            ),
+          ],
+        ),
+        body: detail == null
+            ? SafeArea(child: _buildInitialState(ctrl, tokens))
+            : Column(
+                children: [
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: ctrl.load,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(
+                          SirkuitSpacing.s16,
+                          SirkuitSpacing.s16,
+                          SirkuitSpacing.s16,
+                          SirkuitSpacing.s24,
                         ),
-                      if (ctrl.statusMessage != null)
-                        _BannerBox(
-                          message: ctrl.statusMessage!,
-                          isError: false,
-                        ),
-                      _HeaderCard(detail: detail),
-                      const SizedBox(height: SirkuitSpacing.s12),
-                      _InstructionsCard(detail: detail),
-                      if (detail.latestSubmission != null) ...[
-                        const SizedBox(height: SirkuitSpacing.s12),
-                        _SubmissionReceiptCard(
-                          detail: detail,
-                          submission: detail.latestSubmission!,
-                        ),
-                      ],
-                      if (detail.canSubmit) ...[
-                        const SizedBox(height: SirkuitSpacing.s12),
-                        _ComposerCard(
-                          controller: ctrl,
-                          detail: detail,
-                          textController: _textController,
-                          onAddAttachment: _handleAddAttachment,
-                          onSubmit: _confirmAndSubmit,
-                        ),
-                      ],
-                      if (detail.submissionHistory.length > 1) ...[
-                        const SizedBox(height: SirkuitSpacing.s12),
-                        _HistoryCard(history: detail.submissionHistory),
-                      ],
-                    ],
+                        children: [
+                          SirkuitAdaptiveBody(
+                            maxWidth: 740,
+                            padding: EdgeInsets.zero,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (ctrl.failure != null)
+                                  _BannerBox(
+                                    tokens: tokens,
+                                    isDark: isDark,
+                                    message: ctrl.failure!.message,
+                                    isError: true,
+                                    onRetry: ctrl.failure!.retryable
+                                        ? ctrl.load
+                                        : null,
+                                  ),
+                                if (ctrl.statusMessage != null)
+                                  _BannerBox(
+                                    tokens: tokens,
+                                    isDark: isDark,
+                                    message: ctrl.statusMessage!,
+                                    isError: false,
+                                  ),
+                                _HeaderSection(detail: detail, tokens: tokens),
+                                const SizedBox(height: 14),
+                                _InstructionsCard(
+                                  detail: detail,
+                                  tokens: tokens,
+                                  isDark: isDark,
+                                ),
+                                if (_instructorFeedback(detail) != null) ...[
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    padding: const EdgeInsets.all(
+                                      SirkuitSpacing.s12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: tokens.bgBrandSubtle,
+                                      borderRadius: BorderRadius.circular(
+                                        SirkuitSpacing.r12,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const SirkuitIcon(
+                                          SirkuitIconName.chat,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            'Instruktur: ${_instructorFeedback(detail)!}',
+                                            style: SirkuitTypography.bodySm(
+                                              tokens.textPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                                if (detail.latestSubmission != null) ...[
+                                  const SizedBox(height: 14),
+                                  _SubmissionReceiptCard(
+                                    detail: detail,
+                                    submission: detail.latestSubmission!,
+                                    tokens: tokens,
+                                    isDark: isDark,
+                                  ),
+                                ],
+                                if (detail.canSubmit) ...[
+                                  const SizedBox(height: 14),
+                                  _ComposerSection(
+                                    controller: ctrl,
+                                    detail: detail,
+                                    textController: _textController,
+                                    onAddAttachment: _handleAddAttachment,
+                                    tokens: tokens,
+                                    isDark: isDark,
+                                  ),
+                                ],
+                                if (detail.submissionHistory.length > 1) ...[
+                                  const SizedBox(height: 14),
+                                  _HistoryCard(
+                                    history: detail.submissionHistory,
+                                    tokens: tokens,
+                                    isDark: isDark,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  if (detail.canSubmit)
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: tokens.bgSurface,
+                        border: Border(
+                          top: BorderSide(color: tokens.borderDefault),
+                        ),
+                      ),
+                      child: SafeArea(
+                        top: false,
+                        minimum: const EdgeInsets.all(SirkuitSpacing.s16),
+                        child: SirkuitAdaptiveBody(
+                          maxWidth: 740,
+                          padding: EdgeInsets.zero,
+                          child: SirkuitButton(
+                            key: const Key('assignment-submit-button'),
+                            label: isResubmit
+                                ? 'Kirim revisi tugas'
+                                : 'Kirim tugas',
+                            onPressed:
+                                ctrl.canEdit && !ctrl.hasUnreadyAttachments
+                                ? _confirmAndSubmit
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
       ),
     );
   }
 
-  Widget _buildInitialState(AssignmentController ctrl) {
+  String? _instructorFeedback(AssignmentDetailData detail) {
+    final draftFeedback = detail.draft.lastReturnFeedback?.trim();
+    if (draftFeedback != null && draftFeedback.isNotEmpty) {
+      return draftFeedback;
+    }
+    if (detail.studentState == 'returned') {
+      final latestFeedback = detail.latestSubmission?.feedback?.trim();
+      if (latestFeedback != null && latestFeedback.isNotEmpty) {
+        return latestFeedback;
+      }
+    }
+    return null;
+  }
+
+  Widget _buildInitialState(AssignmentController ctrl, SirkuitColors tokens) {
     if (ctrl.busy) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: CircularProgressIndicator(color: tokens.actionPrimary),
+      );
     }
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              ctrl.failure?.message ?? 'Tugas belum dapat dimuat.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: ctrl.load,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Coba lagi'),
-            ),
-          ],
+        padding: const EdgeInsets.all(SirkuitSpacing.s24),
+        child: SirkuitAdaptiveBody(
+          maxWidth: 480,
+          padding: EdgeInsets.zero,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                ctrl.failure?.message ?? 'Tugas belum dapat dimuat.',
+                textAlign: TextAlign.center,
+                style: SirkuitTypography.bodyMd(tokens.textSecondary),
+              ),
+              const SizedBox(height: SirkuitSpacing.s16),
+              SirkuitButton(
+                label: 'Coba lagi',
+                leading: const Icon(Icons.refresh_rounded, size: 18),
+                expand: false,
+                onPressed: ctrl.load,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -291,11 +433,15 @@ class _AssignmentPageState extends State<AssignmentPage> {
 }
 
 class _BannerBox extends StatelessWidget {
+  final SirkuitColors tokens;
+  final bool isDark;
   final String message;
   final bool isError;
   final VoidCallback? onRetry;
 
   const _BannerBox({
+    required this.tokens,
+    required this.isDark,
     required this.message,
     required this.isError,
     this.onRetry,
@@ -303,126 +449,138 @@ class _BannerBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isError ? const Color(0xFFFEE2E2) : const Color(0xFFDCFCE7);
-    final fg = isError ? const Color(0xFF991B1B) : const Color(0xFF166534);
+    final Color bg = isError
+        ? (isDark ? const Color(0x2EF87171) : const Color(0xFFFEE2E2))
+        : (isDark ? const Color(0x2910B981) : const Color(0xFFDCFCE7));
+    final Color fg = isError ? tokens.textDanger : tokens.textSuccess;
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: SirkuitSpacing.s12),
+      padding: const EdgeInsets.all(SirkuitSpacing.s12),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
       ),
       child: Row(
         children: [
           Icon(
             isError ? Icons.error_outline : Icons.check_circle_outline,
             color: fg,
+            size: 20,
           ),
           const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(color: fg, fontWeight: FontWeight.w500),
-            ),
-          ),
+          Expanded(child: Text(message, style: SirkuitTypography.labelMd(fg))),
           if (onRetry != null)
-            TextButton(
-              onPressed: onRetry,
-              child: const Text('Coba lagi'),
-            ),
+            TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
         ],
       ),
     );
   }
 }
 
-class _HeaderCard extends StatelessWidget {
+class _HeaderSection extends StatelessWidget {
   final AssignmentDetailData detail;
-  const _HeaderCard({required this.detail});
+  final SirkuitColors tokens;
+
+  const _HeaderSection({required this.detail, required this.tokens});
 
   @override
   Widget build(BuildContext context) {
-    final stateLabel = switch (detail.studentState) {
-      'graded' => 'Sudah dinilai',
-      'returned' => 'Dikembalikan untuk revisi',
-      'submitted' => 'Terkirim · Menunggu review',
-      'draft' => 'Draft tersimpan',
-      _ => 'Belum dikerjakan',
-    };
+    final (SirkuitStatusKind kind, String stateLabel) =
+        switch (detail.studentState) {
+          'graded' => (SirkuitStatusKind.success, 'Sudah dinilai'),
+          'returned' => (SirkuitStatusKind.review, 'Dikembalikan untuk revisi'),
+          'submitted' => (
+            SirkuitStatusKind.review,
+            'Terkirim · Menunggu review',
+          ),
+          'draft' => (SirkuitStatusKind.pending, 'Draft tersimpan'),
+          _ => (SirkuitStatusKind.pending, 'Belum dikerjakan'),
+        };
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: SirkuitSpacing.s8,
+          runSpacing: SirkuitSpacing.s8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Chip(label: Text(stateLabel)),
-                Chip(
-                  label: Text(
-                    detail.isRequired ? 'Tugas Wajib' : 'Tugas Opsional',
-                  ),
-                ),
-                Chip(
-                  label: Text(
-                    'Maks. ${detail.maxScore.toStringAsFixed(0)} poin (Lulus ${detail.passingScore.toStringAsFixed(0)}%)',
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              detail.title,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 4),
-            Text('Kode: ${detail.code} · Bobot: ${detail.weight}'),
-            if (detail.dueAtWib != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Tenggat: ${detail.dueAtWib!}${detail.lateSubmissionAllowed ? ' (Toleransi terlambat aktif)' : ' (Tenggat ketat)'}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: tokens.bgBrand,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
               ),
-            ],
+              child: Text(
+                detail.isRequired ? 'TUGAS WAJIB' : 'TUGAS OPSIONAL',
+                style: SirkuitTypography.labelSm(tokens.textOnBrand),
+              ),
+            ),
+            SirkuitStatusPill(status: kind, customLabel: stateLabel),
           ],
         ),
-      ),
+        const SizedBox(height: 14),
+        Text(detail.title, style: SirkuitTypography.titleLg(tokens.textPrimary)),
+        const SizedBox(height: 6),
+        Text(
+          'Kode: ${detail.code} · Bobot: ${detail.weight} · Maks. ${detail.maxScore.toStringAsFixed(0)} poin (Lulus ${detail.passingScore.toStringAsFixed(0)}%)',
+          style: SirkuitTypography.bodySm(tokens.textSecondary),
+        ),
+        if (detail.dueAtWib != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Tenggat: ${detail.dueAtWib!}${detail.lateSubmissionAllowed ? ' (Toleransi terlambat aktif)' : ' (Tenggat ketat)'}',
+            style: SirkuitTypography.labelMd(tokens.textSecondary),
+          ),
+        ],
+      ],
     );
   }
 }
 
 class _InstructionsCard extends StatelessWidget {
   final AssignmentDetailData detail;
-  const _InstructionsCard({required this.detail});
+  final SirkuitColors tokens;
+  final bool isDark;
+
+  const _InstructionsCard({
+    required this.detail,
+    required this.tokens,
+    required this.isDark,
+  });
 
   @override
   Widget build(BuildContext context) {
     final maxMb = (detail.maxFileBytes / (1024 * 1024)).toStringAsFixed(0);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Instruksi Pengerjaan',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(detail.instructions),
-            const Divider(height: 24),
-            Text(
-              'Ketentuan Pengumpulan: '
-              '${detail.requiresText ? 'Wajib teks · ' : ''}'
-              '${detail.requiresAttachment ? 'Wajib lampiran · ' : ''}'
-              'Maks. ${detail.maxFiles} berkas (PDF/JPG/PNG, maks. $maxMb MB/berkas).',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
+    return Container(
+      padding: const EdgeInsets.all(SirkuitSpacing.s16),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Instruksi pengerjaan',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            detail.instructions,
+            style: SirkuitTypography.bodyMd(tokens.textSecondary),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Ketentuan Pengumpulan: '
+            '${detail.requiresText ? 'Wajib teks · ' : ''}'
+            '${detail.requiresAttachment ? 'Wajib lampiran · ' : ''}'
+            'Maks. ${detail.maxFiles} berkas (PDF/JPG/PNG, maks. $maxMb MB/berkas).',
+            style: SirkuitTypography.bodySm(tokens.textTertiary),
+          ),
+        ],
       ),
     );
   }
@@ -431,275 +589,393 @@ class _InstructionsCard extends StatelessWidget {
 class _SubmissionReceiptCard extends StatelessWidget {
   final AssignmentDetailData detail;
   final AssignmentSubmissionData submission;
+  final SirkuitColors tokens;
+  final bool isDark;
 
   const _SubmissionReceiptCard({
     required this.detail,
     required this.submission,
+    required this.tokens,
+    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    return Container(
+      padding: const EdgeInsets.all(SirkuitSpacing.s16),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Bukti Pengiriman (Versi ${submission.version})',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+          const SizedBox(height: SirkuitSpacing.s8),
+          Text(
+            'Kode Bukti: ${submission.receiptCode}',
+            style: SirkuitTypography.bodyMd(tokens.textPrimary),
+          ),
+          if (submission.submittedAtWib != null)
             Text(
-              'Bukti Pengiriman (Versi ${submission.version})',
-              style: Theme.of(context).textTheme.titleMedium,
+              'Waktu Kirim: ${submission.submittedAtWib!}',
+              style: SirkuitTypography.bodySm(tokens.textSecondary),
             ),
-            const SizedBox(height: 8),
-            Text('Kode Bukti: ${submission.receiptCode}'),
-            if (submission.submittedAtWib != null)
-              Text('Waktu Kirim: ${submission.submittedAtWib!}'),
-            if (submission.isLate)
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text(
-                  'Status Waktu: Dikumpulkan terlambat',
-                  style: TextStyle(
-                    color: Color(0xFFB45309),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+          if (submission.isLate)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                'Status Waktu: Dikumpulkan terlambat',
+                style: SirkuitTypography.labelMd(tokens.textWarning),
               ),
-            const Divider(height: 24),
-            if (submission.gradeStatus == 'published' &&
-                submission.score != null) ...[
+            ),
+          Divider(height: 24, color: tokens.borderDefault),
+          if (submission.gradeStatus == 'published' &&
+              submission.score != null) ...[
+            Text(
+              'Nilai Terpublikasi: ${submission.score!.toStringAsFixed(1)} / ${detail.maxScore.toStringAsFixed(0)} (${submission.scorePercent?.toStringAsFixed(1) ?? '-'}%)',
+              style: SirkuitTypography.titleSm(tokens.textPrimary),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              submission.isPassed
+                  ? 'Status Kelulusan: LULUS'
+                  : 'Status Kelulusan: BELUM LULUS',
+              style: SirkuitTypography.labelLg(
+                submission.isPassed ? tokens.textSuccess : tokens.textDanger,
+              ),
+            ),
+            if (submission.feedback != null &&
+                submission.feedback!.isNotEmpty) ...[
+              const SizedBox(height: 8),
               Text(
-                'Nilai Terpublikasi: ${submission.score!.toStringAsFixed(1)} / ${detail.maxScore.toStringAsFixed(0)} (${submission.scorePercent?.toStringAsFixed(1) ?? '-'}%)',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                submission.isPassed
-                    ? 'Status Kelulusan: LULUS'
-                    : 'Status Kelulusan: BELUM LULUS',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: submission.isPassed
-                      ? const Color(0xFF166534)
-                      : const Color(0xFF991B1B),
-                ),
-              ),
-              if (submission.feedback != null &&
-                  submission.feedback!.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text('Catatan Instruktur:\n${submission.feedback!}'),
-              ],
-            ] else if (submission.status == 'returned') ...[
-              const Text(
-                'Tugas dikembalikan oleh instruktur untuk diperbaiki dan dikirim ulang.',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFFB45309),
-                ),
-              ),
-              if (submission.feedback != null &&
-                  submission.feedback!.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text('Catatan Revisi Instruktur:\n${submission.feedback!}'),
-              ],
-            ] else ...[
-              const Text(
-                'Menunggu penilaian instruktur. Nilai baru akan ditampilkan setelah instruktur mempublikasikan hasil review.',
+                'Catatan Instruktur:\n${submission.feedback!}',
+                style: SirkuitTypography.bodyMd(tokens.textSecondary),
               ),
             ],
-            if (submission.textBody != null &&
-                submission.textBody!.isNotEmpty) ...[
-              const Divider(height: 24),
-              const Text(
-                'Jawaban Teks Terkirim:',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 4),
-              Text(submission.textBody!),
-            ],
-            if (submission.files.isNotEmpty) ...[
-              const SizedBox(height: 12),
+          ] else if (submission.status == 'returned') ...[
+            Text(
+              'Tugas dikembalikan oleh instruktur untuk diperbaiki dan dikirim ulang.',
+              style: SirkuitTypography.labelLg(tokens.textWarning),
+            ),
+            if (submission.feedback != null &&
+                submission.feedback!.isNotEmpty) ...[
+              const SizedBox(height: 8),
               Text(
-                'Lampiran Terkirim (${submission.files.length}):',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                'Catatan Revisi Instruktur:\n${submission.feedback!}',
+                style: SirkuitTypography.bodyMd(tokens.textSecondary),
               ),
-              const SizedBox(height: 4),
-              for (final file in submission.files)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Text(
-                    '• ${file.originalName} (${(file.sizeBytes / 1024).toStringAsFixed(1)} KB)',
-                  ),
-                ),
             ],
+          ] else ...[
+            Text(
+              'Menunggu penilaian instruktur. Nilai baru akan ditampilkan setelah instruktur mempublikasikan hasil review.',
+              style: SirkuitTypography.bodyMd(tokens.textSecondary),
+            ),
           ],
-        ),
+          if (submission.textBody != null &&
+              submission.textBody!.isNotEmpty) ...[
+            Divider(height: 24, color: tokens.borderDefault),
+            Text(
+              'Jawaban Teks Terkirim:',
+              style: SirkuitTypography.labelMd(tokens.textPrimary),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              submission.textBody!,
+              style: SirkuitTypography.bodyMd(tokens.textSecondary),
+            ),
+          ],
+          if (submission.files.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Lampiran Terkirim (${submission.files.length}):',
+              style: SirkuitTypography.labelMd(tokens.textPrimary),
+            ),
+            const SizedBox(height: 4),
+            for (final file in submission.files)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text(
+                  '• ${file.originalName} (${(file.sizeBytes / 1024).toStringAsFixed(1)} KB)',
+                  style: SirkuitTypography.bodySm(tokens.textSecondary),
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }
 }
 
-class _ComposerCard extends StatelessWidget {
+class _ComposerSection extends StatelessWidget {
   final AssignmentController controller;
   final AssignmentDetailData detail;
   final TextEditingController textController;
   final VoidCallback onAddAttachment;
-  final VoidCallback onSubmit;
+  final SirkuitColors tokens;
+  final bool isDark;
 
-  const _ComposerCard({
+  const _ComposerSection({
     required this.controller,
     required this.detail,
     required this.textController,
     required this.onAddAttachment,
-    required this.onSubmit,
+    required this.tokens,
+    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isResubmit = detail.studentState == 'returned';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              isResubmit
-                  ? 'Kirim Ulang Revisi Tugas (Versi ${(detail.latestSubmission?.version ?? 1) + 1})'
-                  : 'Lembar Kerja Tugas',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('assignment-text-input'),
-              controller: textController,
-              enabled: controller.canEdit,
-              maxLines: 6,
-              decoration: const InputDecoration(
-                labelText: 'Jawaban Teks',
-                hintText: 'Tuliskan analisis, langkah pengukuran, atau kesimpulan Anda...',
-                border: OutlineInputBorder(),
+    final draftUpdated = detail.draft.updatedAt?.toLocal();
+    final draftTimeLabel = draftUpdated != null
+        ? 'Draft tersimpan ${draftUpdated.hour.toString().padLeft(2, '0')}:${draftUpdated.minute.toString().padLeft(2, '0')}'
+        : 'Draft versi ${detail.draft.version}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(SirkuitSpacing.s16),
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+            border: isDark ? Border.all(color: tokens.borderDefault) : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Jawaban teks',
+                style: SirkuitTypography.titleSm(tokens.textPrimary),
               ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Lampiran Berkas (${controller.attachments.length}/${detail.maxFiles})',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+              const SizedBox(height: 10),
+              TextField(
+                key: const Key('assignment-text-input'),
+                controller: textController,
+                enabled: controller.canEdit,
+                minLines: 4,
+                maxLines: 6,
+                style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                decoration: InputDecoration(
+                  hintText:
+                      'Tuliskan analisis, langkah pengukuran, atau kesimpulan Anda...',
+                  hintStyle: SirkuitTypography.bodyMd(tokens.textTertiary),
+                  filled: true,
+                  fillColor: tokens.bgSurface,
+                  contentPadding: const EdgeInsets.all(SirkuitSpacing.s12),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                    borderSide: BorderSide(color: tokens.borderStrong),
+                  ),
+                  disabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                    borderSide: BorderSide(color: tokens.borderDefault),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                    borderSide: BorderSide(
+                      color: tokens.actionPrimary,
+                      width: 2,
+                    ),
                   ),
                 ),
-                OutlinedButton.icon(
-                  key: const Key('assignment-add-attachment'),
-                  onPressed: controller.canEdit &&
-                          controller.attachments.length < detail.maxFiles
-                      ? onAddAttachment
-                      : null,
-                  icon: const Icon(Icons.attach_file),
-                  label: const Text('Tambah lampiran'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (controller.attachments.isEmpty)
-              const Text('Belum ada berkas lampiran pada draft ini.')
-            else
-              for (final item in controller.attachments)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    item.isReady
-                        ? Icons.check_circle_outline
-                        : item.isRejected
-                        ? Icons.error_outline
-                        : Icons.hourglass_top,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(SirkuitSpacing.s16),
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+            border: isDark ? Border.all(color: tokens.borderDefault) : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Lampiran',
+                      style: SirkuitTypography.titleSm(tokens.textPrimary),
+                    ),
                   ),
-                  title: Text(item.originalName),
-                  subtitle: Text(
-                    '${item.mimeType} · ${(item.sizeBytes / 1024).toStringAsFixed(1)} KB · Status: ${item.status}${item.reason != null ? ' (${item.reason})' : ''}',
+                  Text(
+                    '${controller.attachments.length}/${detail.maxFiles}',
+                    style: SirkuitTypography.labelMd(tokens.textSecondary),
                   ),
-                  trailing: Wrap(
-                    spacing: 4,
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (controller.attachments.isEmpty)
+                Text(
+                  'Belum ada berkas lampiran pada draft ini.',
+                  style: SirkuitTypography.bodySm(tokens.textSecondary),
+                )
+              else
+                for (final item in controller.attachments) ...[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      if (item.isPendingScan)
+                      Icon(
+                        item.mimeType.startsWith('image/')
+                            ? Icons.image_rounded
+                            : Icons.picture_as_pdf_rounded,
+                        size: 24,
+                        color: tokens.textBrand,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.originalName,
+                              style: SirkuitTypography.bodyMd(
+                                tokens.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              '${item.mimeType} · ${(item.sizeBytes / 1024).toStringAsFixed(1)} KB · Status: ${item.status}${item.reason != null ? ' (${item.reason})' : ''}',
+                              style: SirkuitTypography.bodySm(
+                                tokens.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: SirkuitSpacing.s8),
+                      if (item.isReady)
+                        const SirkuitStatusPill(
+                          status: SirkuitStatusKind.success,
+                          customLabel: 'Aman',
+                        )
+                      else if (item.isPendingScan) ...[
+                        const SirkuitStatusPill(
+                          status: SirkuitStatusKind.pending,
+                          customLabel: 'Dipindai',
+                        ),
                         IconButton(
                           tooltip: 'Periksa status pindai',
                           onPressed: controller.busy || controller.uploading
                               ? null
-                              : () => controller.refreshAttachmentStatus(
-                                    item.id,
-                                  ),
-                          icon: const Icon(Icons.sync),
+                              : () =>
+                                    controller.refreshAttachmentStatus(item.id),
+                          icon: Icon(
+                            Icons.sync_rounded,
+                            size: 20,
+                            color: tokens.textBrand,
+                          ),
+                        ),
+                      ] else
+                        const SirkuitStatusPill(
+                          status: SirkuitStatusKind.failed,
+                          customLabel: 'Ditolak',
                         ),
                       IconButton(
                         tooltip: 'Hapus lampiran',
                         onPressed: controller.canEdit
                             ? () => controller.removeAttachment(item.id)
                             : null,
-                        icon: const Icon(Icons.delete_outline),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: tokens.textTertiary,
+                        ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: SirkuitSpacing.s8),
+                ],
+              const SizedBox(height: 6),
+              SirkuitButton(
+                key: const Key('assignment-add-attachment'),
+                label: 'Tambah lampiran',
+                variant: SirkuitButtonVariant.secondary,
+                onPressed:
+                    controller.canEdit &&
+                        controller.attachments.length < detail.maxFiles
+                    ? onAddAttachment
+                    : null,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: SirkuitSpacing.s8,
+          runSpacing: SirkuitSpacing.s8,
+          children: [
+            Text(
+              draftTimeLabel,
+              style: SirkuitTypography.bodySm(tokens.textTertiary),
+            ),
+            OutlinedButton.icon(
+              key: const Key('assignment-save-draft'),
+              onPressed: controller.canEdit ? controller.saveDraft : null,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: tokens.textBrand,
+                side: BorderSide(color: tokens.borderDefault),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
                 ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                OutlinedButton.icon(
-                  key: const Key('assignment-save-draft'),
-                  onPressed: controller.canEdit ? controller.saveDraft : null,
-                  icon: const Icon(Icons.save_outlined),
-                  label: Text('Simpan draft (v${detail.draft.version})'),
-                ),
-                FilledButton.icon(
-                  key: const Key('assignment-submit-button'),
-                  onPressed: controller.canEdit &&
-                          !controller.hasUnreadyAttachments
-                      ? onSubmit
-                      : null,
-                  icon: const Icon(Icons.send_outlined),
-                  label: Text(
-                    isResubmit ? 'Kirim revisi tugas' : 'Kirim tugas',
-                  ),
-                ),
-              ],
+              ),
+              icon: const Icon(Icons.save_outlined, size: 18),
+              label: Text('Simpan draft (v${detail.draft.version})'),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }
 
 class _HistoryCard extends StatelessWidget {
   final List<AssignmentSubmissionData> history;
-  const _HistoryCard({required this.history});
+  final SirkuitColors tokens;
+  final bool isDark;
+
+  const _HistoryCard({
+    required this.history,
+    required this.tokens,
+    required this.isDark,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Riwayat Pengiriman (${history.length} versi)',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            for (final item in history)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(
-                  'Versi ${item.version} · ${item.receiptCode} · ${item.status} (${item.gradeStatus})',
-                ),
+    return Container(
+      padding: const EdgeInsets.all(SirkuitSpacing.s16),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Riwayat Pengiriman (${history.length} versi)',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+          const SizedBox(height: SirkuitSpacing.s8),
+          for (final item in history)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(
+                'Versi ${item.version} · ${item.receiptCode} · ${item.status} (${item.gradeStatus})',
+                style: SirkuitTypography.bodySm(tokens.textSecondary),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
 }
-
