@@ -115,178 +115,189 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final isDark = ThemeManager.isDark(context);
     final title = switch (widget.section) {
       'history' => 'Riwayat belajar',
       'credentials' => 'Sertifikat Saya',
       'hardware' => 'Hardware Solution',
       _ => 'Hasil belajar',
     };
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        foregroundColor: tokens.textPrimary,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: tokens.borderDefault),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
+          titleSpacing: 4,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          title: Text(
+            title,
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
         ),
-        title: Text(title, style: SirkuitTypography.titleMd(tokens.textPrimary)),
-      ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: SirkuitAdaptiveBody(
-            maxWidth: 720,
-            padding: EdgeInsets.zero,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(SirkuitSpacing.s16),
-              children: [
-                if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: SirkuitSpacing.s40),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (_error != null) ...[
-                  SirkuitStateView(
-                    icon: SirkuitIconName.info,
-                    hue: SirkuitIconHue.amber,
-                    title: 'Data belum dapat dimuat',
-                    description: _error!,
-                  ),
-                  const SizedBox(height: SirkuitSpacing.s12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FilledButton.icon(
-                      onPressed: _load,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: tokens.actionPrimary,
-                        foregroundColor: tokens.actionOnPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: SirkuitAdaptiveBody(
+              maxWidth: 720,
+              padding: EdgeInsets.zero,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                children: [
+                  if (_loading)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: SirkuitSpacing.s40,
+                      ),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: tokens.actionPrimary,
                         ),
                       ),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Muat ulang'),
-                    ),
-                  ),
-                ] else if (_data != null) ...[
-                  if (widget.section == 'dashboard') ...[
-                    Wrap(
-                      spacing: SirkuitSpacing.s12,
-                      runSpacing: SirkuitSpacing.s8,
-                      children: [
-                        OutlinedButton(
-                          onPressed: () => context.push('/learning-history'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: tokens.textBrand,
-                            side: BorderSide(color: tokens.borderStrong),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                SirkuitSpacing.rFull,
-                              ),
-                            ),
-                          ),
-                          child: const Text('Riwayat nilai'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () => context.push('/certificate'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: tokens.textBrand,
-                            side: BorderSide(color: tokens.borderStrong),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                SirkuitSpacing.rFull,
-                              ),
-                            ),
-                          ),
-                          child: const Text('Dokumen saya'),
-                        ),
-                      ],
+                    )
+                  else if (_error != null) ...[
+                    SirkuitStateView(
+                      icon: SirkuitIconName.info,
+                      hue: SirkuitIconHue.amber,
+                      title: 'Data belum dapat dimuat',
+                      description: _error!,
                     ),
                     const SizedBox(height: SirkuitSpacing.s12),
-                  ],
-                  if (_data!.items.isEmpty)
-                    const SirkuitStateView(
-                      icon: SirkuitIconName.ebook,
-                      hue: SirkuitIconHue.blue,
-                      title: 'Belum ada data',
-                      description: 'Belum ada data untuk akun ini.',
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SirkuitButton(
+                        label: 'Muat ulang',
+                        expand: false,
+                        leading: const Icon(Icons.refresh_rounded, size: 18),
+                        onPressed: _load,
+                      ),
                     ),
-                  for (final item in _data!.items)
-                    if (widget.section == 'credentials')
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: SirkuitSpacing.s20),
-                        child: _credential(item, tokens),
-                      )
-                    else
-                      Card(
-                        color: tokens.bgSurface,
-                        elevation: 0,
-                        margin: const EdgeInsets.only(bottom: SirkuitSpacing.s12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                          side: BorderSide(color: tokens.borderDefault),
-                        ),
-                        child: Padding(
+                  ] else if (_data != null) ...[
+                    if (widget.section == 'dashboard') ...[
+                      Wrap(
+                        spacing: SirkuitSpacing.s8,
+                        runSpacing: SirkuitSpacing.s8,
+                        children: [
+                          SirkuitChip(
+                            label: 'Dokumen saya',
+                            selected: false,
+                            onTap: () => context.push('/certificate'),
+                          ),
+                          SirkuitChip(
+                            label: 'Riwayat nilai',
+                            selected: false,
+                            onTap: () => context.push('/learning-history'),
+                          ),
+                          SirkuitChip(
+                            label: 'Hardware Solution',
+                            selected: false,
+                            onTap: () => context.push('/hardware-solution'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    if (_data!.items.isEmpty)
+                      const SirkuitStateView(
+                        icon: SirkuitIconName.ebook,
+                        hue: SirkuitIconHue.blue,
+                        title: 'Belum ada data',
+                        description: 'Belum ada data untuk akun ini.',
+                      ),
+                    for (final item in _data!.items)
+                      if (widget.section == 'credentials')
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: SirkuitSpacing.s20,
+                          ),
+                          child: _credential(item, tokens, isDark),
+                        )
+                      else
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 14),
                           padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                          decoration: BoxDecoration(
+                            color: tokens.bgSurface,
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r16,
+                            ),
+                            border: isDark
+                                ? Border.all(color: tokens.borderDefault)
+                                : null,
+                          ),
                           child: widget.section == 'history'
                               ? _history(item, tokens)
                               : _course(item, tokens),
                         ),
+                    if (widget.section == 'credentials' &&
+                        _data!.items.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: SirkuitSpacing.s12,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Sertifikat dan KTA tetap valid walaupun langganan materi berakhir.',
+                              style: SirkuitTypography.bodySm(
+                                tokens.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: SirkuitSpacing.s4),
+                            Text(
+                              'Sertifikat kelulusan berbeda dari KTA membership. Daftar hanya memuat dokumen yang tercatat pada akun Anda.',
+                              style: SirkuitTypography.bodySm(
+                                tokens.textTertiary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                  if (widget.section == 'credentials' && _data!.items.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: SirkuitSpacing.s12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    if (_data!.lastPage > 1 || _page > 1)
+                      Wrap(
+                        spacing: SirkuitSpacing.s12,
+                        runSpacing: SirkuitSpacing.s8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text(
-                            'Sertifikat dan KTA tetap valid walaupun langganan materi berakhir.',
-                            style: SirkuitTypography.bodySm(tokens.textSecondary),
+                          OutlinedButton(
+                            onPressed: _page > 1 && !_mutating
+                                ? () {
+                                    _page--;
+                                    _load();
+                                  }
+                                : null,
+                            child: const Text('Sebelumnya'),
                           ),
-                          const SizedBox(height: SirkuitSpacing.s4),
                           Text(
-                            'Sertifikat kelulusan berbeda dari KTA membership. Daftar hanya memuat dokumen yang tercatat pada akun Anda.',
-                            style: SirkuitTypography.bodySm(tokens.textTertiary),
+                            'Halaman $_page dari ${_data!.lastPage}',
+                            style: SirkuitTypography.bodySm(
+                              tokens.textSecondary,
+                            ),
+                          ),
+                          OutlinedButton(
+                            onPressed: _page < _data!.lastPage && !_mutating
+                                ? () {
+                                    _page++;
+                                    _load();
+                                  }
+                                : null,
+                            child: const Text('Berikutnya'),
                           ),
                         ],
                       ),
-                    ),
-                  if (_data!.lastPage > 1 || _page > 1)
-                    Wrap(
-                      spacing: SirkuitSpacing.s12,
-                      runSpacing: SirkuitSpacing.s8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        OutlinedButton(
-                          onPressed: _page > 1 && !_mutating
-                              ? () {
-                                  _page--;
-                                  _load();
-                                }
-                              : null,
-                          child: const Text('Sebelumnya'),
-                        ),
-                        Text(
-                          'Halaman $_page dari ${_data!.lastPage}',
-                          style: SirkuitTypography.bodySm(tokens.textSecondary),
-                        ),
-                        OutlinedButton(
-                          onPressed: _page < _data!.lastPage && !_mutating
-                              ? () {
-                                  _page++;
-                                  _load();
-                                }
-                              : null,
-                          child: const Text('Berikutnya'),
-                        ),
-                      ],
-                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -429,33 +440,84 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
     );
   }
 
-  Widget _history(Map<String, dynamic> item, SirkuitColors tokens) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        item['title'] as String,
-        style: SirkuitTypography.titleSm(tokens.textPrimary),
-      ),
-      const SizedBox(height: SirkuitSpacing.s8),
-      Text(
-        item['grade_status'] == 'pending_review'
-            ? 'Menunggu penilaian'
-            : item['score'] == null
-            ? 'Attempt tidak dinilai'
-            : 'Nilai: ${(item['score'] as num).toStringAsFixed(2)}/100 · ${item['passed'] == true ? 'Lulus' : 'Belum lulus'}',
-        style: SirkuitTypography.bodyMd(tokens.textSecondary),
-      ),
-      for (final feedback in item['feedback'] as List)
-        if ((feedback['feedback'] as String).isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: SirkuitSpacing.s4),
-            child: Text(
-              feedback['feedback'] as String,
-              style: SirkuitTypography.bodySm(tokens.textSecondary),
-            ),
+  Widget _history(Map<String, dynamic> item, SirkuitColors tokens) {
+    final bool pending = item['grade_status'] == 'pending_review';
+    final bool passed = item['passed'] == true;
+    final Color pillBorder = pending
+        ? tokens.actionPrimary
+        : passed
+        ? tokens.statusSuccess
+        : tokens.statusDanger;
+    final Color pillFg = pending
+        ? tokens.textBrand
+        : passed
+        ? tokens.textSuccess
+        : tokens.textDanger;
+    final IconData pillIcon = pending
+        ? Icons.rate_review_rounded
+        : passed
+        ? Icons.check_circle_rounded
+        : Icons.cancel_rounded;
+    final String pillLabel = pending
+        ? 'Menunggu penilaian'
+        : passed
+        ? 'Lulus'
+        : 'Belum lulus';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          item['title'] as String,
+          style: SirkuitTypography.titleSm(tokens.textPrimary),
+        ),
+        const SizedBox(height: SirkuitSpacing.s8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
+            border: Border.all(color: pillBorder),
           ),
-    ],
-  );
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(pillIcon, size: 16, color: pillFg),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  pillLabel,
+                  style: SirkuitTypography.labelMd(pillFg),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (item['score'] != null) ...[
+          const SizedBox(height: SirkuitSpacing.s8),
+          Text(
+            'Nilai: ${(item['score'] as num).toStringAsFixed(2)}/100',
+            style: SirkuitTypography.bodyMd(tokens.textSecondary),
+          ),
+        ] else if (!pending) ...[
+          const SizedBox(height: SirkuitSpacing.s8),
+          Text(
+            'Attempt tidak dinilai',
+            style: SirkuitTypography.bodyMd(tokens.textSecondary),
+          ),
+        ],
+        for (final feedback in item['feedback'] as List)
+          if ((feedback['feedback'] as String).isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: SirkuitSpacing.s4),
+              child: Text(
+                feedback['feedback'] as String,
+                style: SirkuitTypography.bodySm(tokens.textSecondary),
+              ),
+            ),
+      ],
+    );
+  }
 
   Future<void> _copyText(String value, String message) async {
     await Clipboard.setData(ClipboardData(text: value));
@@ -488,7 +550,11 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
     return '${parsed.day} ${months[parsed.month - 1]} ${parsed.year}, $hh.$mm';
   }
 
-  Widget _credential(Map<String, dynamic> item, SirkuitColors tokens) {
+  Widget _credential(
+    Map<String, dynamic> item,
+    SirkuitColors tokens,
+    bool isDark,
+  ) {
     final bool isValid = item['is_valid'] == true;
     final bool isPublic = item['is_public'] == true;
     final bool hasDoc = item['has_document'] == true;
@@ -795,18 +861,17 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: tokens.bgSurface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: tokens.borderDefault),
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+            border: isDark ? Border.all(color: tokens.borderDefault) : null,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                isValid
-                    ? Icons.verified_user_rounded
-                    : Icons.gpp_bad_rounded,
+              SirkuitIcon(
+                item['type'] == 'kta'
+                    ? SirkuitIconName.kta
+                    : SirkuitIconName.certificate,
                 size: 28,
-                color: isValid ? tokens.textSuccess : tokens.textDanger,
               ),
               const SizedBox(width: SirkuitSpacing.s12),
               Expanded(
@@ -921,8 +986,10 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
           Material(
             color: tokens.bgSurface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-              side: BorderSide(color: tokens.borderDefault),
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+              side: isDark
+                  ? BorderSide(color: tokens.borderDefault)
+                  : BorderSide.none,
             ),
             clipBehavior: Clip.antiAlias,
             child: SwitchListTile(
@@ -932,10 +999,10 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
               ),
               title: Text(
                 'Izinkan verifikasi publik',
-                style: SirkuitTypography.labelLg(tokens.textPrimary),
+                style: SirkuitTypography.bodyMd(tokens.textPrimary),
               ),
               subtitle: Text(
-                'Nama dan judul kelas dapat dilihat melalui tautan verifikasi.',
+                'Orang lain bisa cek keaslian lewat tautan/QR',
                 style: SirkuitTypography.bodySm(tokens.textSecondary),
               ),
               activeThumbColor: tokens.actionPrimary,
