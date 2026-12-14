@@ -1,13 +1,14 @@
 import 'dart:async';
-import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
 import '../../../../core/utils/native_security_service.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
+import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../data/repositories/reading_repository.dart';
 import '../bloc/reading_controller.dart';
 
@@ -94,24 +95,39 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final isDark = ThemeManager.isDark(context);
     final reader = _reader;
 
     if (reader == null) {
-      return Scaffold(
-        backgroundColor: tokens.bgCanvas,
-        appBar: AppBar(
-          backgroundColor: tokens.bgSurface,
-          elevation: 0,
-          title: Text(
-            'Bacaan',
-            style: SirkuitTypography.titleMd(tokens.textPrimary),
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          backgroundColor: tokens.bgCanvas,
+          appBar: AppBar(
+            backgroundColor: tokens.bgSurface,
+            foregroundColor: tokens.textPrimary,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            toolbarHeight: 56,
+            titleSpacing: 4,
+            leading: IconButton(
+              icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+            title: Text(
+              'Bacaan',
+              style: SirkuitTypography.titleSm(tokens.textPrimary),
+            ),
           ),
-        ),
-        body: Padding(
-          padding: const EdgeInsets.all(SirkuitSpacing.s24),
-          child: Text(
-            'Pilih bacaan dengan ID valid dari silabus. Reader dijeda saat aplikasi di latar belakang.',
-            style: SirkuitTypography.bodyMd(tokens.textSecondary),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(SirkuitSpacing.s24),
+              child: Text(
+                'Pilih bacaan dengan ID valid dari silabus. Reader dijeda saat aplikasi di latar belakang.',
+                style: SirkuitTypography.bodyMd(tokens.textSecondary),
+              ),
+            ),
           ),
         ),
       );
@@ -122,28 +138,74 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
       builder: (context, _) {
         final doc = reader.snapshot;
         final error = reader.failure;
-        return Scaffold(
-          backgroundColor: tokens.bgCanvas,
-          appBar: AppBar(
-            backgroundColor: tokens.bgSurface,
-            elevation: 0,
-            title: Text(
-              widget.title ?? 'Bacaan PDF',
-              style: SirkuitTypography.titleMd(tokens.textPrimary),
-            ),
-          ),
-          body: SafeArea(
-            child: SirkuitAdaptiveBody(
-              maxWidth: 820,
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  if (reader.busy)
-                    const LinearProgressIndicator(
-                      semanticsLabel: 'Menyinkronkan bacaan',
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: isDark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: tokens.bgCanvas,
+            appBar: AppBar(
+              backgroundColor: tokens.bgSurface,
+              foregroundColor: tokens.textPrimary,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              toolbarHeight: 56,
+              titleSpacing: 4,
+              leading: IconButton(
+                icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              title: Text(
+                widget.title ?? 'Bacaan PDF',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SirkuitTypography.titleSm(tokens.textPrimary),
+              ),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Center(
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Bacaan hanya tersedia untuk dibaca di dalam aplikasi.',
+                              ),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: const SirkuitIconTile(
+                          icon: SirkuitIconName.download,
+                          hue: SirkuitIconHue.blue,
+                          size: SirkuitIconTileSize.s48,
+                        ),
+                      ),
                     ),
-                  if (error != null)
-                    Expanded(
+                  ),
+                ),
+              ],
+            ),
+            body: Column(
+              children: [
+                if (reader.busy)
+                  LinearProgressIndicator(
+                    semanticsLabel: 'Menyinkronkan bacaan',
+                    color: tokens.progressFill,
+                    backgroundColor: tokens.progressTrack,
+                  ),
+                if (error != null)
+                  Expanded(
+                    child: SirkuitAdaptiveBody(
+                      maxWidth: 820,
+                      padding: EdgeInsets.zero,
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(SirkuitSpacing.s24),
                         child: Container(
@@ -156,6 +218,7 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
                             border: Border.all(color: tokens.borderDefault),
                           ),
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
                                 error.message,
@@ -164,7 +227,13 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
                                 ),
                               ),
                               const SizedBox(height: SirkuitSpacing.s12),
-                              FilledButton.icon(
+                              SirkuitButton(
+                                label: !reader.current
+                                    ? 'Kembali'
+                                    : error.retryable
+                                    ? 'Coba sinkronkan lagi'
+                                    : 'Buka ulang bacaan',
+                                leading: const Icon(Icons.refresh, size: 18),
                                 onPressed: reader.busy
                                     ? null
                                     : error.retryable
@@ -172,163 +241,164 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
                                     : reader.current
                                     ? _open
                                     : () => Navigator.of(context).maybePop(),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: tokens.actionPrimary,
-                                  foregroundColor: tokens.actionOnPrimary,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      SirkuitSpacing.r12,
-                                    ),
-                                  ),
-                                ),
-                                icon: const Icon(Icons.refresh),
-                                label: Text(
-                                  !reader.current
-                                      ? 'Kembali'
-                                      : error.retryable
-                                      ? 'Coba sinkronkan lagi'
-                                      : 'Buka ulang bacaan',
-                                ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                    )
-                  else if (reader.bytes == null || doc == null)
-                    const Expanded(
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else ...[
-                    Expanded(
-                      child: Container(
-                        margin: const EdgeInsets.all(SirkuitSpacing.s12),
-                        decoration: BoxDecoration(
-                          color: tokens.bgSurface,
-                          borderRadius: BorderRadius.circular(
-                            SirkuitSpacing.r16,
-                          ),
-                          border: Border.all(color: tokens.borderDefault),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child:
-                            widget.viewerBuilder?.call(
-                              context,
-                              reader.bytes!,
-                              _initialPage,
-                              reader.reportPage,
-                              reader.ready,
-                            ) ??
-                            PdfViewer.data(
-                              reader.bytes!,
-                              sourceName: 'lms-${doc.id}-${doc.sourceHash}',
-                              initialPageNumber: _initialPage,
-                              params: PdfViewerParams(
-                                onPageChanged: (p) {
-                                  if (p != null) reader.reportPage(p);
-                                },
-                                onViewerReady: (document, controller) =>
-                                    reader.ready(document.pages.length),
-                                onDocumentLoadFinished: (ref, succeeded) {
-                                  if (!succeeded) reader.renderFailed();
-                                },
-                                linkHandlerParams: PdfLinkHandlerParams(
-                                  onLinkTap: (_) {},
-                                ),
-                              ),
-                            ),
+                    ),
+                  )
+                else if (reader.bytes == null || doc == null)
+                  Expanded(
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: tokens.actionPrimary,
                       ),
                     ),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: MediaQuery.sizeOf(context).height * .4,
-                      ),
-                      child: Container(
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: tokens.bgSurface,
-                          border: Border(
-                            top: BorderSide(color: tokens.borderDefault),
-                          ),
-                        ),
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                'Halaman ${reader.page} dari ${doc.pageCount} · ${reader.pending ? 'belum tersimpan' : 'posisi tersimpan di server'}',
-                                style: SirkuitTypography.labelMd(
-                                  tokens.textPrimary,
+                  )
+                else ...[
+                  Expanded(
+                    child: Container(
+                      width: double.infinity,
+                      color: tokens.bgMuted,
+                      child: SirkuitAdaptiveBody(
+                        maxWidth: 820,
+                        padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: tokens.bgSurface,
+                                  boxShadow: SirkuitShadows.card(isDark),
+                                  border: isDark
+                                      ? Border.all(color: tokens.borderDefault)
+                                      : null,
                                 ),
+                                clipBehavior: Clip.antiAlias,
+                                child:
+                                    widget.viewerBuilder?.call(
+                                      context,
+                                      reader.bytes!,
+                                      _initialPage,
+                                      reader.reportPage,
+                                      reader.ready,
+                                    ) ??
+                                    PdfViewer.data(
+                                      reader.bytes!,
+                                      sourceName:
+                                          'lms-${doc.id}-${doc.sourceHash}',
+                                      initialPageNumber: _initialPage,
+                                      params: PdfViewerParams(
+                                        onPageChanged: (p) {
+                                          if (p != null) reader.reportPage(p);
+                                        },
+                                        onViewerReady: (document, controller) =>
+                                            reader.ready(document.pages.length),
+                                        onDocumentLoadFinished:
+                                            (ref, succeeded) {
+                                              if (!succeeded) {
+                                                reader.renderFailed();
+                                              }
+                                            },
+                                        linkHandlerParams: PdfLinkHandlerParams(
+                                          onLinkTap: (_) {},
+                                        ),
+                                      ),
+                                    ),
                               ),
-                              const SizedBox(height: SirkuitSpacing.s4),
-                              if (doc.completed)
+                            ),
+                            const SizedBox(height: SirkuitSpacing.s12),
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              spacing: SirkuitSpacing.s8,
+                              runSpacing: 4,
+                              children: [
                                 Text(
-                                  'Bacaan selesai · dikonfirmasi server',
-                                  style: SirkuitTypography.bodySm(
-                                    tokens.textSuccess,
-                                  ),
-                                )
-                              else
-                                Text(
-                                  'Buka halaman terakhir, lalu konfirmasi setelah selesai membaca. Posisi halaman bukan bukti pemahaman.',
-                                  style: SirkuitTypography.bodySm(
+                                  'Halaman ${reader.page} / ${doc.pageCount}',
+                                  style: SirkuitTypography.labelMd(
                                     tokens.textSecondary,
                                   ),
                                 ),
-                              const SizedBox(height: SirkuitSpacing.s12),
-                              Wrap(
-                                spacing: 12,
-                                runSpacing: 8,
-                                children: [
-                                  if (!doc.completed)
-                                    FilledButton.icon(
-                                      onPressed: reader.canConfirm
-                                          ? reader.confirm
-                                          : null,
-                                      style: FilledButton.styleFrom(
-                                        backgroundColor: tokens.actionPrimary,
-                                        foregroundColor: tokens.actionOnPrimary,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            SirkuitSpacing.r12,
-                                          ),
-                                        ),
-                                      ),
-                                      icon: const Icon(Icons.check),
-                                      label: const Text(
-                                        'Saya sudah selesai membaca',
-                                      ),
+                                Text(
+                                  reader.pending
+                                      ? 'Menyinkronkan posisi halaman…'
+                                      : 'Hanya baca · tidak bisa diunduh bebas',
+                                  style: SirkuitTypography.bodySm(
+                                    tokens.textTertiary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(context).height * .4,
+                    ),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: tokens.bgSurface,
+                        border: Border(
+                          top: BorderSide(color: tokens.borderDefault),
+                        ),
+                      ),
+                      child: SafeArea(
+                        top: false,
+                        minimum: const EdgeInsets.all(SirkuitSpacing.s16),
+                        child: SirkuitAdaptiveBody(
+                          maxWidth: 820,
+                          padding: EdgeInsets.zero,
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (doc.completed)
+                                  Text(
+                                    'Bacaan selesai · dikonfirmasi server',
+                                    style: SirkuitTypography.bodySm(
+                                      tokens.textSuccess,
                                     ),
-                                  if (doc.completed)
-                                    OutlinedButton(
-                                      onPressed: () =>
-                                          Navigator.of(context).maybePop(),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: tokens.textBrand,
-                                        side: BorderSide(
-                                          color: tokens.actionPrimary,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            SirkuitSpacing.r12,
-                                          ),
-                                        ),
-                                      ),
-                                      child: const Text('Kembali ke silabus'),
+                                  )
+                                else
+                                  Text(
+                                    reader.canConfirm
+                                        ? 'Halaman terakhir dibuka · siap konfirmasi selesai'
+                                        : 'Aktif setelah sampai halaman terakhir',
+                                    style: SirkuitTypography.bodySm(
+                                      tokens.textSecondary,
                                     ),
-                                ],
-                              ),
-                            ],
+                                  ),
+                                const SizedBox(height: SirkuitSpacing.s8),
+                                if (!doc.completed)
+                                  SirkuitButton(
+                                    label: 'Saya sudah selesai membaca',
+                                    onPressed: reader.canConfirm
+                                        ? reader.confirm
+                                        : null,
+                                  )
+                                else
+                                  SirkuitButton(
+                                    label: 'Kembali ke silabus',
+                                    variant: SirkuitButtonVariant.secondary,
+                                    onPressed: () =>
+                                        Navigator.of(context).maybePop(),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         );
