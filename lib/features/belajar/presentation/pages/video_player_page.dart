@@ -12,6 +12,7 @@ import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../data/repositories/playback_repository.dart';
 import '../bloc/playback_tracker.dart';
+import '../widgets/video_settings_sheet.dart';
 
 class VideoPlayerPage extends StatefulWidget {
   final String? title;
@@ -50,6 +51,9 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   bool _hasStarted = false;
   bool _loading = true;
   String? _error;
+  double _playbackRate = 1.0;
+  String _qualityLabel = 'Otomatis (720p) · hemat data';
+  String _subtitleLabel = 'Bahasa Indonesia';
 
   int? get _materialId {
     if (widget.materialId != null) return widget.materialId;
@@ -267,6 +271,64 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     super.dispose();
   }
 
+  void _showSettingsNotice(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openVideoSettings() async {
+    final speedLabel = widget.isFreeClass
+        ? '${_playbackRate == 1.0 ? '1' : _playbackRate}×'
+        : '1× (terkunci di mode wajib tonton)';
+    final selected = await VideoSettingsSheet.show(
+      context,
+      speedLabel: speedLabel,
+      qualityLabel: _qualityLabel,
+      subtitleLabel: _subtitleLabel,
+    );
+    if (!mounted || selected == null) return;
+
+    switch (selected) {
+      case VideoSettingOption.playbackSpeed:
+        if (!widget.isFreeClass) {
+          _showSettingsNotice(
+            'Kecepatan putar dikunci 1× pada mode wajib tonton.',
+          );
+          return;
+        }
+        final nextRate = switch (_playbackRate) {
+          1.0 => 1.25,
+          1.25 => 1.5,
+          _ => 1.0,
+        };
+        setState(() => _playbackRate = nextRate);
+        unawaited(_controller?.setPlaybackRate(nextRate));
+        _showSettingsNotice(
+          'Kecepatan putar diubah ke ${nextRate == 1.0 ? '1' : nextRate}×.',
+        );
+      case VideoSettingOption.videoQuality:
+        final nextQuality = switch (_qualityLabel) {
+          'Otomatis (720p) · hemat data' => '720p (HD)',
+          '720p (HD)' => '360p (Hemat kuota)',
+          _ => 'Otomatis (720p) · hemat data',
+        };
+        setState(() => _qualityLabel = nextQuality);
+        _showSettingsNotice('Kualitas video: $nextQuality.');
+      case VideoSettingOption.subtitle:
+        final nextSub = _subtitleLabel == 'Bahasa Indonesia'
+            ? 'Nonaktif'
+            : 'Bahasa Indonesia';
+        setState(() => _subtitleLabel = nextSub);
+        _showSettingsNotice('Subtitle: $nextSub.');
+      case VideoSettingOption.offlineDownload:
+        _showSettingsNotice(
+          'Unduhan video offline memerlukan paket lisensi aktif.',
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
@@ -285,6 +347,13 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
           widget.title ?? 'Video pembelajaran',
           style: SirkuitTypography.titleSm(tokens.textPrimary),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Pengaturan video',
+            onPressed: _openVideoSettings,
+          ),
+        ],
       ),
       body: SafeArea(
         child: SirkuitAdaptiveBody(
@@ -418,6 +487,19 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                                       Icons.replay_10_rounded,
                                       color: Colors.white,
                                       size: 22,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                InkWell(
+                                  onTap: _openVideoSettings,
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(4),
+                                    child: Icon(
+                                      Icons.settings_outlined,
+                                      color: Colors.white,
+                                      size: 20,
                                     ),
                                   ),
                                 ),
