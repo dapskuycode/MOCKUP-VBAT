@@ -276,11 +276,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
   /// Sheet pilih foto profil (`P9` Figma `89:5607`).
   void _showPhotoPickerSheet() {
     final tokens = _tokens;
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       barrierColor: const Color(0x8C0F141C),
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 520),
       builder: (ctx) {
+        final double bottomPad =
+            (MediaQuery.paddingOf(ctx).bottom + 16).clamp(34.0, 64.0);
         return Container(
           decoration: BoxDecoration(
             color: tokens.bgSurface,
@@ -288,9 +292,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
               top: Radius.circular(SirkuitSpacing.r24),
             ),
           ),
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
-          child: SafeArea(
-            top: false,
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(20, 10, 20, bottomPad),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,63 +317,66 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   ).copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: SirkuitSpacing.s16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildPhotoOptionCard(
-                        tokens,
-                        icon: SirkuitIconName.phone,
-                        hue: SirkuitIconHue.blue,
-                        label: 'Kamera',
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Unggah foto via kamera akan segera tersedia.',
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _buildPhotoOptionCard(
+                          tokens,
+                          icon: SirkuitIconName.phone,
+                          hue: SirkuitIconHue.blue,
+                          label: 'Kamera',
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Unggah foto via kamera akan segera tersedia.',
+                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: SirkuitSpacing.s12),
-                    Expanded(
-                      child: _buildPhotoOptionCard(
-                        tokens,
-                        icon: SirkuitIconName.box,
-                        hue: SirkuitIconHue.sky,
-                        label: 'Galeri',
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Unggah foto via galeri akan segera tersedia.',
+                      const SizedBox(width: SirkuitSpacing.s12),
+                      Expanded(
+                        child: _buildPhotoOptionCard(
+                          tokens,
+                          icon: SirkuitIconName.box,
+                          hue: SirkuitIconHue.sky,
+                          label: 'Galeri',
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Unggah foto via galeri akan segera tersedia.',
+                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: SirkuitSpacing.s12),
-                    Expanded(
-                      child: _buildPhotoOptionCard(
-                        tokens,
-                        icon: SirkuitIconName.logout,
-                        hue: SirkuitIconHue.orange,
-                        label: 'Hapus foto',
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Menggunakan avatar inisial nama.'),
-                            ),
-                          );
-                        },
+                      const SizedBox(width: SirkuitSpacing.s12),
+                      Expanded(
+                        child: _buildPhotoOptionCard(
+                          tokens,
+                          icon: SirkuitIconName.logout,
+                          hue: SirkuitIconHue.orange,
+                          label: 'Hapus foto',
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Menggunakan avatar inisial nama.'),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: SirkuitSpacing.s16),
                 Text(
@@ -400,6 +407,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               SirkuitIconTile(
                 icon: icon,
@@ -409,7 +417,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
               const SizedBox(height: SirkuitSpacing.s8),
               Text(
                 label,
-                maxLines: 1,
+                textAlign: TextAlign.center,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: SirkuitTypography.labelLg(
                   tokens.textPrimary,
