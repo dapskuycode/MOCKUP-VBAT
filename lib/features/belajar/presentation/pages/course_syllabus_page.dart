@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
@@ -38,12 +39,19 @@ class CourseSyllabusPage extends StatefulWidget {
 
 class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
   late final CourseCubit _cubit;
+  final Set<int> _expandedModuleIds = <int>{};
+  bool _didInitExpanded = false;
+
   @override
   void initState() {
     super.initState();
     _cubit = CourseCubit(
       repository: widget.repository ?? defaultCourseRepository(),
     );
+    if (widget.moduleId != null) {
+      _expandedModuleIds.add(widget.moduleId!);
+      _didInitExpanded = true;
+    }
     if (widget.courseId != null && widget.courseId! > 0) {
       _cubit.loadSyllabus(widget.courseId!);
     }
@@ -88,10 +96,16 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
         String title = 'Silabus kelas';
         if (state is CourseSyllabusLoaded) {
           final data = state.syllabus;
-          title = data.course.title;
+          title = widget.moduleId != null ? 'Silabus kelas' : data.course.title;
           final modules = data.modules
               .where((m) => widget.moduleId == null || m.id == widget.moduleId)
               .toList();
+          if (!_didInitExpanded && data.modules.isNotEmpty) {
+            _expandedModuleIds.add(
+              widget.moduleId ?? data.modules.first.id,
+            );
+            _didInitExpanded = true;
+          }
           if (widget.moduleId != null && modules.isEmpty) {
             body = const CourseNotice(
               message: 'Modul tidak tersedia dalam kelas ini.',
@@ -219,50 +233,56 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Intro badges + Title + Description (Figma 5:174)
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: tokens.bgBrand,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                isFreeClass ? 'GRATIS' : 'PREMIUM',
-                                style: SirkuitTypography.labelSm(
-                                  tokens.textOnBrand,
+                        if (widget.moduleId == null) ...[
+                          // Intro badges + Title + Description (Figma 5:174)
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: tokens.bgBrand,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  isFreeClass ? 'GRATIS' : 'PREMIUM',
+                                  style: SirkuitTypography.labelSm(
+                                    tokens.textOnBrand,
+                                  ),
                                 ),
                               ),
+                              Text(
+                                data.course.type.isNotEmpty
+                                    ? 'Kelas ${data.course.type.replaceAll('_', ' ')}'
+                                    : 'E-sertifikat VBAT',
+                                style: SirkuitTypography.labelMd(
+                                  tokens.textBrand,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            data.course.title,
+                            style: SirkuitTypography.titleLg(tokens.textPrimary)
+                                .copyWith(fontSize: 22, height: 28 / 22),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            data.course.description.isNotEmpty
+                                ? data.course.description
+                                : '${modules.length} modul · ${data.course.totalMaterials} materi pokok',
+                            style: SirkuitTypography.bodyMd(
+                              tokens.textSecondary,
                             ),
-                            Text(
-                              data.course.type.isNotEmpty
-                                  ? 'Kelas ${data.course.type.replaceAll('_', ' ')}'
-                                  : 'E-sertifikat VBAT',
-                              style: SirkuitTypography.labelMd(tokens.textBrand),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          data.course.title,
-                          style: SirkuitTypography.titleLg(tokens.textPrimary)
-                              .copyWith(fontSize: 22, height: 28 / 22),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          data.course.description.isNotEmpty
-                              ? data.course.description
-                              : '${modules.length} modul · ${data.course.totalMaterials} materi pokok',
-                          style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                        ),
-                        const SizedBox(height: 16),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
 
                         // Progres Bar + Persentase (Figma 2:52)
                         Row(
@@ -288,15 +308,19 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                           SirkuitProgressBar(
                             progress: (progressPct / 100).clamp(0.0, 1.0),
                           ),
-                          const SizedBox(height: 8),
+                          if (widget.moduleId == null) const SizedBox(height: 8),
                         ],
-                        Text(
-                          data.course.progressAvailable
-                              ? 'Progres kelas: ${data.course.progressPercent!.toStringAsFixed(0)}% aktivitas wajib selesai.'
-                              : 'Progres terverifikasi belum tersedia.',
-                          style: SirkuitTypography.bodySm(tokens.textSecondary),
-                        ),
-                        const SizedBox(height: 16),
+                        if (widget.moduleId == null ||
+                            !data.course.progressAvailable)
+                          Text(
+                            data.course.progressAvailable
+                                ? 'Progres kelas: ${data.course.progressPercent!.toStringAsFixed(0)}% aktivitas wajib selesai.'
+                                : 'Progres terverifikasi belum tersedia.',
+                            style: SirkuitTypography.bodySm(
+                              tokens.textSecondary,
+                            ),
+                          ),
+                        SizedBox(height: widget.moduleId == null ? 16 : 12),
 
                         // Syarat e-sertifikat Card (Figma 5:187)
                         if (widget.moduleId == null) ...[
@@ -405,18 +429,25 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                           const SizedBox(height: 16),
                         ],
 
-                        // Access / Hardware Lock Banner (Figma 5:214)
-                        CourseAccessBanner(course: data.course),
-                        const SizedBox(height: 20),
+                        if (widget.moduleId == null ||
+                            !data.course.access.hasAccess) ...[
+                          // Access / Hardware Lock Banner (Figma 5:214)
+                          CourseAccessBanner(course: data.course),
+                          SizedBox(
+                            height: widget.moduleId == null ? 20 : 12,
+                          ),
+                        ],
 
-                        // Silabus Heading (Figma 5:219)
-                        Text(
-                          'Silabus',
-                          style: SirkuitTypography.titleMd(
-                            tokens.textPrimary,
-                          ).copyWith(fontSize: 18, fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 12),
+                        if (widget.moduleId == null) ...[
+                          // Silabus Heading (Figma 5:219)
+                          Text(
+                            'Silabus',
+                            style: SirkuitTypography.titleMd(
+                              tokens.textPrimary,
+                            ).copyWith(fontSize: 18, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
 
                         if (modules.isEmpty)
                           Text(
@@ -425,8 +456,8 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                               tokens.textSecondary,
                             ),
                           ),
-                        for (final module in modules) ...[
-                          if (widget.moduleId == null)
+                        if (widget.moduleId == null)
+                          for (final module in modules)
                             Container(
                               margin: const EdgeInsets.only(bottom: 10),
                               decoration: BoxDecoration(
@@ -477,131 +508,130 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                                 ),
                               ),
                             )
-                          else ...[
-                            Text(
-                              module.title,
-                              style: SirkuitTypography.titleMd(
-                                tokens.textPrimary,
-                              ),
-                            ),
-                            if (module.progressPercent != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  'Progres modul: ${module.progressPercent!.toStringAsFixed(0)}%',
-                                  style: SirkuitTypography.labelMd(
-                                    tokens.textBrand,
+                        else
+                          for (final module in data.modules) ...[
+                            Builder(
+                              builder: (context) {
+                                final isExpanded = _expandedModuleIds.contains(
+                                  module.id,
+                                );
+                                final completedCount = module.activities
+                                    .where((a) => a.completed)
+                                    .length;
+                                return Container(
+                                  margin: const EdgeInsets.only(
+                                    bottom: SirkuitSpacing.s12,
                                   ),
-                                ),
-                              ),
-                            if (module.description.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  top: SirkuitSpacing.s4,
-                                  bottom: SirkuitSpacing.s12,
-                                ),
-                                child: Text(
-                                  module.description,
-                                  style: SirkuitTypography.bodyMd(
-                                    tokens.textSecondary,
+                                  padding: const EdgeInsets.all(
+                                    SirkuitSpacing.s12,
                                   ),
-                                ),
-                              )
-                            else
-                              const SizedBox(height: SirkuitSpacing.s12),
-                            if (module.activities.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 16),
-                                child: Text('Belum ada materi yang diterbitkan.'),
-                              ),
-                            for (final activity in module.activities)
-                              Builder(
-                                builder: (context) {
-                                  final bool isCurrent =
-                                      data.nextUnit?.kind == activity.kind &&
-                                      data.nextUnit?.id == activity.id;
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 10),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(
-                                        SirkuitSpacing.r12,
-                                      ),
-                                      border: isDark
-                                          ? Border.all(
-                                              color: activity.completed
-                                                  ? tokens.statusSuccess
-                                                        .withValues(alpha: 0.45)
-                                                  : tokens.borderDefault,
-                                            )
-                                          : null,
-                                      boxShadow: isCurrent
-                                          ? null
-                                          : SirkuitShadows.card(isDark),
+                                  decoration: BoxDecoration(
+                                    color: tokens.bgSurface,
+                                    borderRadius: BorderRadius.circular(
+                                      SirkuitSpacing.r16,
                                     ),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: Material(
-                                      color: isCurrent
-                                          ? tokens.bgBrandSubtle
-                                          : tokens.bgSurface,
-                                      child: ListTile(
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 4,
+                                    border: isDark
+                                        ? Border.all(
+                                            color: tokens.borderDefault,
+                                          )
+                                        : null,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      InkWell(
+                                        onTap: () => setState(() {
+                                          if (isExpanded) {
+                                            _expandedModuleIds.remove(
+                                              module.id,
+                                            );
+                                          } else {
+                                            _expandedModuleIds.add(module.id);
+                                          }
+                                        }),
+                                        borderRadius: BorderRadius.circular(
+                                          SirkuitSpacing.r12,
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 2,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  module.title,
+                                                  style:
+                                                      SirkuitTypography.titleSm(
+                                                        tokens.textPrimary,
+                                                      ),
+                                                ),
+                                              ),
+                                              const SizedBox(
+                                                width: SirkuitSpacing.s8,
+                                              ),
+                                              Text(
+                                                '$completedCount/${module.activities.length}',
+                                                style:
+                                                    SirkuitTypography.labelMd(
+                                                      tokens.textSecondary,
+                                                    ),
+                                              ),
+                                              const SizedBox(
+                                                width: SirkuitSpacing.s8,
+                                              ),
+                                              Icon(
+                                                isExpanded
+                                                    ? Icons.expand_less_rounded
+                                                    : Icons.expand_more_rounded,
+                                                size: 22,
+                                                color: tokens.textTertiary,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      if (isExpanded) ...[
+                                        const SizedBox(
+                                          height: SirkuitSpacing.s8,
+                                        ),
+                                        if (module.activities.isEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 12,
                                             ),
-                                        title: Text(
-                                          activity.title,
-                                          style: SirkuitTypography.titleSm(
-                                            activity.canOpen
-                                                ? tokens.textPrimary
-                                                : tokens.textDisabled,
-                                          ),
-                                        ),
-                                        subtitle: Text(
-                                          _activityMessage(activity),
-                                          style: SirkuitTypography.bodySm(
-                                            activity.completed
-                                                ? tokens.textSuccess
-                                                : tokens.textSecondary,
-                                          ),
-                                        ),
-                                        leading: Icon(
-                                          !activity.canOpen
-                                              ? Icons.lock_outline
-                                              : activity.completed
-                                              ? Icons.check_circle_rounded
-                                              : isCurrent
-                                              ? Icons.play_circle_filled_rounded
-                                              : activity.kind == 'quiz'
-                                              ? Icons.quiz_outlined
-                                              : activity.kind == 'assignment'
-                                              ? Icons.assignment_outlined
-                                              : activity.materialType ==
-                                                    'text_content'
-                                              ? Icons.article_outlined
-                                              : activity.materialType ==
-                                                    'external_link'
-                                              ? Icons.link_rounded
-                                              : activity.materialType ==
-                                                    'pdf_document'
-                                              ? Icons.picture_as_pdf_outlined
-                                              : Icons.play_circle_outline,
-                                          color: !activity.canOpen
-                                              ? tokens.textDisabled
-                                              : activity.completed
-                                              ? tokens.textSuccess
-                                              : tokens.textBrand,
-                                        ),
-                                        onTap: activity.canOpen
-                                            ? () => _open(_path(activity))
-                                            : null,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
+                                            child: Text(
+                                              'Belum ada materi yang diterbitkan.',
+                                              style: SirkuitTypography.bodySm(
+                                                tokens.textSecondary,
+                                              ),
+                                            ),
+                                          )
+                                        else
+                                          for (
+                                            var i = 0;
+                                            i < module.activities.length;
+                                            i++
+                                          ) ...[
+                                            _buildActivityRow(
+                                              tokens,
+                                              data,
+                                              module.activities[i],
+                                            ),
+                                            if (i <
+                                                module.activities.length - 1)
+                                              const SizedBox(
+                                                height: SirkuitSpacing.s8,
+                                              ),
+                                          ],
+                                      ],
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
                           ],
-                        ],
                       ],
                     ),
                   ),
@@ -613,59 +643,118 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
           stickyNextUnit = null;
           stickyExpiresAt = null;
         }
-        return Scaffold(
-          backgroundColor: tokens.bgCanvas,
-          appBar: AppBar(
-            backgroundColor: tokens.bgSurface,
-            foregroundColor: tokens.textPrimary,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            title: Text(
-              title,
-              style: SirkuitTypography.titleSm(tokens.textPrimary),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: isDark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: tokens.bgCanvas,
+            appBar: AppBar(
+              backgroundColor: tokens.bgSurface,
+              foregroundColor: tokens.textPrimary,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              toolbarHeight: 56,
+              titleSpacing: 4,
+              title: Text(
+                title,
+                style: SirkuitTypography.titleSm(tokens.textPrimary),
+              ),
             ),
-          ),
-          body: SafeArea(child: body ?? const SizedBox.shrink()),
-          bottomNavigationBar: stickyNextUnit == null
-              ? null
-              : SafeArea(
-                  top: false,
-                  child: Container(
+            body: body ?? const SizedBox.shrink(),
+            bottomNavigationBar: stickyNextUnit == null
+                ? null
+                : Container(
                     decoration: BoxDecoration(
                       color: tokens.bgSurface,
                       border: Border(
                         top: BorderSide(color: tokens.borderDefault),
                       ),
                     ),
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    child: SirkuitAdaptiveBody(
-                      maxWidth: 960,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (stickyExpiresAt != null) ...[
-                            Text(
-                              'Akses aktif sampai ${stickyExpiresAt!.toLocal().toString().substring(0, 10)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: SirkuitTypography.bodySm(
-                                tokens.textSecondary,
+                    child: SafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.all(SirkuitSpacing.s16),
+                      child: SirkuitAdaptiveBody(
+                        maxWidth: 960,
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (stickyExpiresAt != null) ...[
+                              Text(
+                                'Akses aktif sampai ${stickyExpiresAt!.toLocal().toString().substring(0, 10)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: SirkuitTypography.bodySm(
+                                  tokens.textSecondary,
+                                ),
                               ),
+                              const SizedBox(height: 8),
+                            ],
+                            SirkuitButton(
+                              label: 'Lanjutkan belajar',
+                              onPressed: () => _open(_path(stickyNextUnit!)),
                             ),
-                            const SizedBox(height: 8),
                           ],
-                          SirkuitButton(
-                            label: 'Lanjutkan belajar',
-                            onPressed: () => _open(_path(stickyNextUnit!)),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+          ),
         );
       },
+    );
+  }
+
+  Widget _buildActivityRow(
+    SirkuitColors tokens,
+    CourseSyllabus data,
+    CourseActivity activity,
+  ) {
+    final bool isCurrent =
+        data.nextUnit?.kind == activity.kind &&
+        data.nextUnit?.id == activity.id;
+    return Material(
+      color: isCurrent ? tokens.bgBrandSubtle : tokens.bgSurface,
+      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: SirkuitSpacing.s16,
+          vertical: 4,
+        ),
+        horizontalTitleGap: SirkuitSpacing.s12,
+        leading: Icon(
+          !activity.canOpen
+              ? Icons.lock_rounded
+              : activity.completed
+              ? Icons.check_circle_rounded
+              : isCurrent
+              ? Icons.play_circle_filled_rounded
+              : Icons.radio_button_unchecked_rounded,
+          size: 24,
+          color: !activity.canOpen
+              ? tokens.textDisabled
+              : activity.completed
+              ? tokens.textSuccess
+              : isCurrent
+              ? tokens.textBrand
+              : tokens.textTertiary,
+        ),
+        title: Text(
+          activity.title,
+          style: SirkuitTypography.titleSm(
+            activity.canOpen ? tokens.textPrimary : tokens.textDisabled,
+          ),
+        ),
+        subtitle: Text(
+          _activityMessage(activity),
+          style: SirkuitTypography.bodySm(tokens.textSecondary),
+        ),
+        onTap: activity.canOpen ? () => _open(_path(activity)) : null,
+      ),
     );
   }
 
