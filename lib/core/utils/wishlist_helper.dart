@@ -8,6 +8,7 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/analytics_tracker.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/widgets/marketplace_redirect_dialog.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
 class WishlistHelper {
@@ -432,8 +433,6 @@ class WishlistHelper {
   }) async {
     final bool isTokopedia = link.toLowerCase().contains("tokopedia");
     final String platform = isTokopedia ? "Tokopedia" : "Shopee";
-    final Color color =
-        isTokopedia ? const Color(0xFF03AC0E) : const Color(0xFFEE4D2D);
     final tokens = ThemeManager.tokens(context);
     final String partnerOwner = (storeName != null && storeName.trim().isNotEmpty)
         ? 'toko ${storeName.trim()} di $platform'
@@ -532,32 +531,12 @@ class WishlistHelper {
       platform: platform,
     );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                "Membuka $platform...",
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: color,
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
+    final bool shouldProceed = await MarketplaceRedirectDialog.show(
+      context,
+      platform: platform,
+      storeName: storeName,
     );
+    if (!shouldProceed || !context.mounted) return;
 
     await SafeLink.open(context, link);
   }
