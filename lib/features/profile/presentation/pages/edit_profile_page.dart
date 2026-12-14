@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -13,19 +15,59 @@ class EditProfilePage extends StatefulWidget {
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
+  static const List<String> _monthNames = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+
+  static const List<String> _provinsiList = [
+    'Jawa Tengah',
+    'Jawa Barat',
+    'DKI Jakarta',
+    'Jawa Timur',
+    'Banten',
+    'DI Yogyakarta',
+    'Sumatera Utara',
+    'Sumatera Barat',
+    'Sumatera Selatan',
+    'Riau',
+    'Lampung',
+    'Bali',
+    'Sulawesi Selatan',
+    'Kalimantan Timur',
+  ];
+
+  static const List<String> _kotaList = [
+    'Semarang',
+    'Kab. Semarang',
+    'Surakarta (Solo)',
+    'Bandung',
+    'Jakarta Pusat',
+    'Jakarta Selatan',
+    'Jakarta Barat',
+    'Jakarta Timur',
+    'Jakarta Utara',
+    'Surabaya',
+    'Yogyakarta',
+    'Malang',
+    'Medan',
+    'Makassar',
+    'Denpasar',
+  ];
+
   bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
-  Color get _primaryBlue => _tokens.actionPrimary;
-  Color get _bgLight => _tokens.bgCanvas;
-  Color get _cardColor => _tokens.bgSurface;
-  Color get _textDark => _tokens.textPrimary;
-  Color get _textGray => _tokens.textSecondary;
-  Color get _borderColor => _tokens.borderDefault;
-  Color get _orangeCTA => _tokens.badgePromo;
-  Color get _redWarning => _tokens.statusDanger;
-  Color get _greenSuccess => _tokens.statusSuccess;
 
-  // Form Controllers
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
@@ -40,53 +82,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   String? _selectedGender;
   String? _selectedProvinsi;
   String? _selectedKota;
-
-  final List<String> _provinsiList = [
-    "Jawa Tengah",
-    "Jawa Barat",
-    "DKI Jakarta",
-    "Jawa Timur",
-    "Banten",
-    "DI Yogyakarta",
-    "Sumatera Utara",
-    "Sumatera Barat",
-    "Sumatera Selatan",
-    "Riau",
-    "Lampung",
-    "Bali",
-    "Sulawesi Selatan",
-    "Kalimantan Timur",
-  ];
-
-  final List<String> _kotaList = [
-    "Semarang",
-    "Kab. Semarang",
-    "Surakarta (Solo)",
-    "Bandung",
-    "Jakarta Pusat",
-    "Jakarta Selatan",
-    "Jakarta Barat",
-    "Jakarta Timur",
-    "Jakarta Utara",
-    "Surabaya",
-    "Yogyakarta",
-    "Malang",
-    "Medan",
-    "Makassar",
-    "Denpasar",
-  ];
-
-  int? get _calculatedAge {
-    if (_selectedBirthDate == null) return null;
-    final now = DateTime.now();
-    int age = now.year - _selectedBirthDate!.year;
-    if (now.month < _selectedBirthDate!.month ||
-        (now.month == _selectedBirthDate!.month &&
-            now.day < _selectedBirthDate!.day)) {
-      age--;
-    }
-    return age;
-  }
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -94,17 +90,17 @@ class _EditProfilePageState extends State<EditProfilePage> {
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
     _nameController = TextEditingController(text: SessionManager.userName);
     _emailController = TextEditingController(text: SessionManager.userEmail);
-    _phoneController = TextEditingController(text: SessionManager.phone ?? "");
-    _waController = TextEditingController(text: SessionManager.whatsapp ?? "");
+    _phoneController = TextEditingController(text: SessionManager.phone ?? '');
+    _waController = TextEditingController(text: SessionManager.whatsapp ?? '');
     _addressController = TextEditingController(
-      text: SessionManager.address ?? "",
+      text: SessionManager.address ?? '',
     );
-    _igController = TextEditingController(text: SessionManager.instagram ?? "");
-    _fbController = TextEditingController(text: SessionManager.facebook ?? "");
+    _igController = TextEditingController(text: SessionManager.instagram ?? '');
+    _fbController = TextEditingController(text: SessionManager.facebook ?? '');
     _tiktokController = TextEditingController(
-      text: SessionManager.tiktok ?? "",
+      text: SessionManager.tiktok ?? '',
     );
-    _ytController = TextEditingController(text: SessionManager.youtube ?? "");
+    _ytController = TextEditingController(text: SessionManager.youtube ?? '');
 
     _selectedBirthDate = SessionManager.birthDate;
     _selectedGender = SessionManager.gender;
@@ -131,422 +127,294 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (mounted) setState(() {});
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bgLight,
-      appBar: AppBar(
-        backgroundColor: _cardColor,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: _textDark),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          "Edit Profil",
-          style: TextStyle(
-            color: _textDark,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
+  String _initialsFrom(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'VB';
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return (parts.first[0] + parts[1][0]).toUpperCase();
+  }
+
+  String _formatBirthDate(DateTime date) {
+    final month = _monthNames[date.month - 1];
+    return '${date.day} $month ${date.year}';
+  }
+
+  String get _cityRegionSummary {
+    final city = (_selectedKota ?? '').trim();
+    final province = (_selectedProvinsi ?? '').trim();
+    if (city.isNotEmpty && province.isNotEmpty) return '$city, $province';
+    if (city.isNotEmpty) return city;
+    if (province.isNotEmpty) return province;
+    return 'Pilih kota / kabupaten & provinsi';
+  }
+
+  Future<void> _pickBirthDate() async {
+    final tokens = _tokens;
+    final bool isDark = _isDark;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedBirthDate ?? DateTime(1996, 5, 12),
+      firstDate: DateTime(1950),
+      lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: isDark
+                ? ColorScheme.dark(
+                    primary: tokens.actionPrimary,
+                    onPrimary: tokens.actionOnPrimary,
+                    surface: tokens.bgSurface,
+                    onSurface: tokens.textPrimary,
+                  )
+                : ColorScheme.light(
+                    primary: tokens.actionPrimary,
+                    onPrimary: tokens.actionOnPrimary,
+                    surface: tokens.bgSurface,
+                    onSurface: tokens.textPrimary,
+                  ),
           ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        child: SirkuitAdaptiveBody(
-          maxWidth: 640,
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-            // --- Warning Banner KTA & Sertifikat ---
-            Container(
-              margin: const EdgeInsets.only(bottom: 24),
-              padding: const EdgeInsets.all(12),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedBirthDate = picked);
+    }
+  }
+
+  void _showRegionPickerSheet() {
+    final tokens = _tokens;
+    String? tempProv = _selectedProvinsi;
+    String? tempKota = _selectedKota;
+
+    final provOptions = List<String>.from(_provinsiList);
+    if (tempProv != null && tempProv.isNotEmpty && !provOptions.contains(tempProv)) {
+      provOptions.insert(0, tempProv);
+    }
+    final kotaOptions = List<String>.from(_kotaList);
+    if (tempKota != null && tempKota.isNotEmpty && !kotaOptions.contains(tempKota)) {
+      kotaOptions.insert(0, tempKota);
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Container(
               decoration: BoxDecoration(
-                color: _isDark
-                    ? Colors.orange.withValues(alpha: 0.15)
-                    : Colors.orange.shade50,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: _isDark
-                      ? Colors.orange.withValues(alpha: 0.3)
-                      : Colors.orange.shade200,
+                color: tokens.bgSurface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(SirkuitSpacing.r24),
                 ),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
-                    color: _isDark
-                        ? Colors.orange.shade300
-                        : Colors.orange.shade800,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      "PENTING: Pastikan Nama Lengkap dan Data Diri sesuai KTP. Data ini akan dicetak permanen pada KTA Digital dan Sertifikat Kelulusan seumur hidup.",
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: _isDark
-                            ? Colors.orange.shade200
-                            : Colors.orange.shade900,
-                        fontWeight: FontWeight.w500,
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: tokens.borderDefault,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: SirkuitSpacing.s16),
+                    Text(
+                      'Kota / kabupaten & provinsi',
+                      style: SirkuitTypography.titleMd(tokens.textPrimary),
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s16),
+                    _buildDropdownField(
+                      label: 'Provinsi',
+                      hint: 'Pilih provinsi',
+                      items: provOptions,
+                      selected: tempProv,
+                      onChanged: (val) => setModalState(() => tempProv = val),
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s12),
+                    _buildDropdownField(
+                      label: 'Kota / kabupaten',
+                      hint: 'Pilih kota / kabupaten',
+                      items: kotaOptions,
+                      selected: tempKota,
+                      onChanged: (val) => setModalState(() => tempKota = val),
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s20),
+                    SirkuitButton(
+                      label: 'Terapkan wilayah',
+                      onPressed: () {
+                        setState(() {
+                          _selectedProvinsi = tempProv;
+                          _selectedKota = tempKota;
+                        });
+                        Navigator.of(ctx).pop();
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
+            );
+          },
+        );
+      },
+    );
+  }
 
-            // --- Avatar Section ---
-            Center(
-              child: Stack(
-                children: [
-                  Container(
-                    width: 100,
-                    height: 100,
+  /// Sheet pilih foto profil (`P9` Figma `89:5607`).
+  void _showPhotoPickerSheet() {
+    final tokens = _tokens;
+    showModalBottomSheet(
+      context: context,
+      barrierColor: const Color(0x8C0F141C),
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return Container(
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(SirkuitSpacing.r24),
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                      border: Border.all(color: Colors.grey.shade300, width: 2),
-                      image: const DecorationImage(
-                        image: NetworkImage('https://i.pravatar.cc/150?img=11'),
-                        fit: BoxFit.cover,
+                      color: tokens.borderDefault,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Text(
+                  'Ganti foto profil',
+                  style: SirkuitTypography.titleMd(
+                    tokens.textPrimary,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildPhotoOptionCard(
+                        tokens,
+                        icon: SirkuitIconName.phone,
+                        hue: SirkuitIconHue.blue,
+                        label: 'Kamera',
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Unggah foto via kamera akan segera tersedia.',
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: _orangeCTA,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                    const SizedBox(width: SirkuitSpacing.s12),
+                    Expanded(
+                      child: _buildPhotoOptionCard(
+                        tokens,
+                        icon: SirkuitIconName.box,
+                        hue: SirkuitIconHue.sky,
+                        label: 'Galeri',
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Unggah foto via galeri akan segera tersedia.',
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                      child: const Icon(
-                        Icons.camera_alt_rounded,
-                        color: Colors.white,
-                        size: 16,
+                    ),
+                    const SizedBox(width: SirkuitSpacing.s12),
+                    Expanded(
+                      child: _buildPhotoOptionCard(
+                        tokens,
+                        icon: SirkuitIconName.logout,
+                        hue: SirkuitIconHue.orange,
+                        label: 'Hapus foto',
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Menggunakan avatar inisial nama.'),
+                            ),
+                          );
+                        },
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Text(
+                  'Foto dipakai di KTA & sertifikat. Gunakan wajah jelas, latar polos.',
+                  style: SirkuitTypography.bodySm(tokens.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPhotoOptionCard(
+    SirkuitColors tokens, {
+    required SirkuitIconName icon,
+    required SirkuitIconHue hue,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: tokens.bgMuted,
+      borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+          child: Column(
+            children: [
+              SirkuitIconTile(
+                icon: icon,
+                hue: hue,
+                size: SirkuitIconTileSize.s48,
               ),
-            ),
-            const SizedBox(height: 32),
-
-            // --- DATA PRIBADI ---
-            _buildSectionHeader(
-              Icons.person_outline_rounded,
-              "DATA PRIBADI & DEMOGRAFI",
-            ),
-            const SizedBox(height: 16),
-            _buildTextField("Nama Lengkap *", _nameController),
-            const SizedBox(height: 16),
-            _buildDatePicker(),
-            const SizedBox(height: 16),
-            _buildDropdown(
-              "Jenis Kelamin *",
-              ["Laki-laki", "Perempuan"],
-              _selectedGender,
-              (val) => setState(() => _selectedGender = val),
-            ),
-            const SizedBox(height: 32),
-
-            // --- INFORMASI KONTAK ---
-            _buildSectionHeader(
-              Icons.contact_mail_outlined,
-              "INFORMASI KONTAK",
-            ),
-            const SizedBox(height: 16),
-            _buildTextField(
-              "Alamat Email",
-              _emailController,
-              isReadOnly: true,
-              helperText: "✓ Email sudah terverifikasi",
-              helperColor: _greenSuccess,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildTextField("Nomor Telepon *", _phoneController),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildTextField(
-                    "Nomor WhatsApp *",
-                    _waController,
-                    helperText: "Gunakan kode negara 62",
-                    helperColor: _textGray,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _buildTextField(
-              "Alamat Lengkap *",
-              _addressController,
-              maxLines: 3,
-            ),
-            const SizedBox(height: 32),
-
-            // --- WILAYAH ---
-            _buildSectionHeader(Icons.location_on_outlined, "WILAYAH"),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildDropdown(
-                    "Provinsi *",
-                    _provinsiList,
-                    _selectedProvinsi,
-                    (val) => setState(() => _selectedProvinsi = val),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildDropdown(
-                    "Kota/Kabupaten *",
-                    _kotaList,
-                    _selectedKota,
-                    (val) => setState(() => _selectedKota = val),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 32),
-
-            // --- MEDIA SOSIAL ---
-            _buildSectionHeader(Icons.share_outlined, "MEDIA SOSIAL"),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildTextField(
-                    "Instagram",
-                    _igController,
-                    hintText: "@namapengguna",
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildTextField(
-                    "Facebook",
-                    _fbController,
-                    hintText: "URL profil",
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildTextField(
-                    "TikTok",
-                    _tiktokController,
-                    hintText: "@namapengguna",
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildTextField(
-                    "YouTube",
-                    _ytController,
-                    hintText: "URL channel",
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 40),
-
-            // --- BUTTONS ---
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      _nameController.text = SessionManager.userName;
-                      _emailController.text = SessionManager.userEmail;
-                      _phoneController.text = SessionManager.phone ?? "";
-                      _waController.text = SessionManager.whatsapp ?? "";
-                      _addressController.text = SessionManager.address ?? "";
-                      _igController.text = SessionManager.instagram ?? "";
-                      _fbController.text = SessionManager.facebook ?? "";
-                      _tiktokController.text = SessionManager.tiktok ?? "";
-                      _ytController.text = SessionManager.youtube ?? "";
-                      _selectedBirthDate = SessionManager.birthDate;
-                      _selectedGender = SessionManager.gender;
-                      _selectedProvinsi = SessionManager.province;
-                      _selectedKota = SessionManager.city;
-                    });
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text("Data formulir berhasil diatur ulang"),
-                      ),
-                    );
-                  },
-                  child: Text(
-                    "Atur Ulang",
-                    style: TextStyle(
-                      color: _textDark,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                ElevatedButton(
-                  onPressed: () async {
-                    final updatedName = _nameController.text.trim();
-                    if (updatedName.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("Nama Lengkap wajib diisi"),
-                          backgroundColor: Colors.red,
-                        ),
-                      );
-                      return;
-                    }
-
-                    final phone = _phoneController.text.trim();
-                    final wa = _waController.text.trim();
-                    final address = _addressController.text.trim();
-                    final ig = _igController.text.trim();
-                    final fb = _fbController.text.trim();
-                    final tiktok = _tiktokController.text.trim();
-                    final yt = _ytController.text.trim();
-
-                    // Loading indicator overlay
-                    showDialog(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (ctx) =>
-                          const Center(child: CircularProgressIndicator()),
-                    );
-
-                    // Sync secara real-time ke Database Web Laravel via REST API
-                    final synced = await SessionManager.syncProfileToBackend(
-                      name: updatedName,
-                      birthDate: _selectedBirthDate,
-                      gender: _selectedGender,
-                      phone: phone.isNotEmpty ? phone : null,
-                      whatsapp: wa.isNotEmpty ? wa : null,
-                      address: address.isNotEmpty ? address : null,
-                      province: _selectedProvinsi,
-                      city: _selectedKota,
-                      instagram: ig.isNotEmpty ? ig : null,
-                      facebook: fb.isNotEmpty ? fb : null,
-                      tiktok: tiktok.isNotEmpty ? tiktok : null,
-                      youtube: yt.isNotEmpty ? yt : null,
-                    );
-
-                    if (!context.mounted) return;
-                    Navigator.of(context).pop(); // dismiss loading dialog
-
-                    if (!synced) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Profil belum dapat dikonfirmasi tersimpan. Periksa koneksi dan coba kembali.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-
-                    if (SessionManager.isProfileComplete) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("✓ Profil lengkap berhasil disimpan!"),
-                          backgroundColor: Color(0xFF10B981),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text(
-                            "Perubahan disimpan. Lengkapi semua kolom bertanda * agar profil lengkap!",
-                          ),
-                          backgroundColor: Colors.orange.shade800,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    }
-
-                    // Kembali ke halaman profil
-                    Navigator.of(context).pop(true);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryBlue,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 14,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    "Simpan Perubahan",
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 48),
-
-            // --- DELETE ACCOUNT ---
-            const Divider(),
-            const SizedBox(height: 24),
-            Text(
-              "Hapus Akun",
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: _textDark,
+              const SizedBox(height: SirkuitSpacing.s8),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SirkuitTypography.labelLg(
+                  tokens.textPrimary,
+                ).copyWith(fontSize: 13),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              "Setelah akun Anda dihapus, seluruh data dan informasi yang terkait akan dihapus secara permanen dan tidak dapat dipulihkan. Pastikan Anda benar-benar yakin sebelum melanjutkan proses ini.",
-              style: TextStyle(fontSize: 13, color: _textGray, height: 1.5),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Proses hapus akun...")),
-                );
-              },
-              icon: const Icon(Icons.delete_outline_rounded, size: 18),
-              label: const Text(
-                "Hapus Akun Saya",
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _redWarning,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
             ],
           ),
         ),
@@ -554,256 +422,535 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  Widget _buildSectionHeader(IconData icon, String title) {
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: _textGray),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: _textGray,
-            letterSpacing: 1,
-          ),
+  Future<void> _saveProfile() async {
+    if (_isSaving) return;
+    final updatedName = _nameController.text.trim();
+    if (updatedName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Nama Lengkap wajib diisi'),
+          backgroundColor: _tokens.statusDanger,
         ),
-      ],
-    );
-  }
-
-  Widget _buildTextField(
-    String label,
-    TextEditingController controller, {
-    bool isReadOnly = false,
-    int maxLines = 1,
-    String? hintText,
-    String? helperText,
-    Color? helperColor,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: _textDark,
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          readOnly: isReadOnly,
-          maxLines: maxLines,
-          style: TextStyle(
-            fontSize: 14,
-            color: isReadOnly ? _textGray : _textDark,
-          ),
-          decoration: InputDecoration(
-            hintText: hintText,
-            hintStyle: TextStyle(color: _textGray.withValues(alpha: 0.6)),
-            filled: true,
-            fillColor: isReadOnly
-                ? (_isDark ? Colors.black26 : Colors.grey.shade100)
-                : _cardColor,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 12,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _borderColor),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _borderColor),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _primaryBlue),
-            ),
-          ),
-        ),
-        if (helperText != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            helperText,
-            style: TextStyle(fontSize: 11, color: helperColor ?? _textGray),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildDropdown(
-    String label,
-    List<String> items,
-    String? selectedItem,
-    ValueChanged<String?> onChanged,
-  ) {
-    final effectiveItems = List<String>.from(items);
-    if (selectedItem != null &&
-        selectedItem.isNotEmpty &&
-        !effectiveItems.contains(selectedItem)) {
-      effectiveItems.insert(0, selectedItem);
+      );
+      return;
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: _textDark,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-          decoration: BoxDecoration(
-            color: _cardColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _borderColor),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              dropdownColor: _cardColor,
-              isExpanded: true,
-              value:
-                  (selectedItem != null &&
-                      effectiveItems.contains(selectedItem))
-                  ? selectedItem
-                  : null,
-              hint: Text(
-                "Pilih $label".replaceAll(" *", ""),
-                style: TextStyle(
-                  color: _textGray.withValues(alpha: 0.6),
-                  fontSize: 14,
-                ),
-              ),
-              icon: Icon(Icons.keyboard_arrow_down_rounded, color: _textGray),
-              items: effectiveItems.map((String item) {
-                return DropdownMenuItem<String>(
-                  value: item,
-                  child: Text(
-                    item,
-                    style: TextStyle(color: _textDark, fontSize: 14),
-                  ),
-                );
-              }).toList(),
-              onChanged: onChanged,
-            ),
-          ),
-        ),
-      ],
+    final phone = _phoneController.text.trim();
+    final wa = _waController.text.trim();
+    final address = _addressController.text.trim();
+    final ig = _igController.text.trim();
+    final fb = _fbController.text.trim();
+    final tiktok = _tiktokController.text.trim();
+    final yt = _ytController.text.trim();
+
+    setState(() => _isSaving = true);
+
+    final synced = await SessionManager.syncProfileToBackend(
+      name: updatedName,
+      birthDate: _selectedBirthDate,
+      gender: _selectedGender,
+      phone: phone.isNotEmpty ? phone : null,
+      whatsapp: wa.isNotEmpty ? wa : null,
+      address: address.isNotEmpty ? address : null,
+      province: _selectedProvinsi,
+      city: _selectedKota,
+      instagram: ig.isNotEmpty ? ig : null,
+      facebook: fb.isNotEmpty ? fb : null,
+      tiktok: tiktok.isNotEmpty ? tiktok : null,
+      youtube: yt.isNotEmpty ? yt : null,
     );
+
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+
+    if (!synced) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Profil belum dapat dikonfirmasi tersimpan. Periksa koneksi dan coba kembali.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (SessionManager.isProfileComplete) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✓ Profil lengkap berhasil disimpan!'),
+          backgroundColor: Color(0xFF10B981),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Perubahan disimpan. Lengkapi semua kolom bertanda * agar profil lengkap!',
+          ),
+          backgroundColor: _tokens.statusWarning,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+
+    Navigator.of(context).pop(true);
   }
 
-  Widget _buildDatePicker() {
-    final age = _calculatedAge;
-    final dateStr = _selectedBirthDate != null
-        ? "${_selectedBirthDate!.day.toString().padLeft(2, '0')}/${_selectedBirthDate!.month.toString().padLeft(2, '0')}/${_selectedBirthDate!.year}"
-        : "Pilih Tanggal Lahir";
+  @override
+  Widget build(BuildContext context) {
+    final tokens = _tokens;
+    final bool isDark = _isDark;
+    final String initials = _initialsFrom(_nameController.text);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              "Tanggal Lahir *",
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: _textDark,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
+          titleSpacing: 4,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+            onPressed: () => context.pop(),
+          ),
+          title: Text(
+            'Edit Profil',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: TextButton(
+                onPressed: _isSaving ? null : _saveProfile,
+                child: Text(
+                  'Simpan',
+                  style: SirkuitTypography.labelLg(tokens.textBrand),
+                ),
               ),
             ),
-            if (age != null)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: _primaryBlue.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: _primaryBlue.withValues(alpha: 0.2),
-                  ),
-                ),
-                child: Text(
-                  "Usia: $age Tahun",
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: _primaryBlue,
-                  ),
-                ),
-              ),
           ],
         ),
-        const SizedBox(height: 8),
-        InkWell(
-          onTap: () async {
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: _selectedBirthDate ?? DateTime(2000, 1, 1),
-              firstDate: DateTime(1950),
-              lastDate: DateTime.now(),
-              builder: (context, child) {
-                return Theme(
-                  data: Theme.of(context).copyWith(
-                    colorScheme: ColorScheme.light(
-                      primary: _primaryBlue,
-                      onPrimary: Colors.white,
-                      onSurface: _textDark,
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            border: Border(
+              top: BorderSide(color: tokens.borderDefault, width: 1),
+            ),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s16 + MediaQuery.of(context).viewPadding.bottom,
+          ),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: SirkuitButton(
+                label: 'Simpan perubahan',
+                isLoading: _isSaving,
+                onPressed: _saveProfile,
+              ),
+            ),
+          ),
+        ),
+        body: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          child: SirkuitAdaptiveBody(
+            maxWidth: 640,
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // --- 1. Foto Profil (`90:5435`) ---
+                InkWell(
+                  onTap: _showPhotoPickerSheet,
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: tokens.textBrand,
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            initials,
+                            style: SirkuitTypography.titleLg(
+                              tokens.bgSurface,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Text(
+                          'Ganti foto',
+                          style: SirkuitTypography.labelLg(
+                            tokens.textBrand,
+                          ).copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ],
                     ),
                   ),
-                  child: child!,
-                );
-              },
-            );
-            if (picked != null) {
-              setState(() {
-                _selectedBirthDate = picked;
-              });
-            }
-          },
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: _cardColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _borderColor),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  dateStr,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: _selectedBirthDate != null
-                        ? _textDark
-                        : _textGray.withValues(alpha: 0.6),
+                ),
+                const SizedBox(height: 14),
+
+                // --- 2. Peringatan Sertifikat (`12:1168`) ---
+                Container(
+                  padding: const EdgeInsets.all(SirkuitSpacing.s12),
+                  decoration: BoxDecoration(
+                    color: tokens.bgPromoSubtle,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 22,
+                        color: tokens.textWarning,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Pastikan data benar. Nama dan tanggal lahir dicetak permanen di sertifikat dan KTA, dan tidak bisa diubah setelah sertifikat terbit.',
+                          style: SirkuitTypography.bodySm(tokens.textPrimary),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Icon(
-                  Icons.calendar_month_rounded,
-                  color: _isDark ? Colors.blue.shade300 : _primaryBlue,
-                  size: 20,
+                const SizedBox(height: 14),
+
+                // --- 3. DATA PRIBADI (`12:1171`) ---
+                Text(
+                  'DATA PRIBADI',
+                  style: SirkuitTypography.labelMd(tokens.textSecondary),
+                ),
+                const SizedBox(height: 14),
+                _buildTextField(
+                  label: 'Nama lengkap (untuk sertifikat)',
+                  controller: _nameController,
+                  helper: 'Sesuai KTP',
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 14),
+                _buildTappableField(
+                  label: 'Tanggal lahir',
+                  value: _selectedBirthDate != null
+                      ? _formatBirthDate(_selectedBirthDate!)
+                      : 'Pilih tanggal lahir',
+                  isPlaceholder: _selectedBirthDate == null,
+                  onTap: _pickBirthDate,
+                ),
+                const SizedBox(height: 14),
+                _buildDropdownField(
+                  label: 'Jenis kelamin',
+                  hint: 'Pilih jenis kelamin',
+                  items: const ['Laki-laki', 'Perempuan'],
+                  selected: _selectedGender,
+                  onChanged: (val) => setState(() => _selectedGender = val),
+                ),
+                const SizedBox(height: 14),
+                _buildTappableField(
+                  label: 'Kota / kabupaten',
+                  value: _cityRegionSummary,
+                  isPlaceholder:
+                      (_selectedKota ?? '').isEmpty &&
+                      (_selectedProvinsi ?? '').isEmpty,
+                  onTap: _showRegionPickerSheet,
+                ),
+                const SizedBox(height: 14),
+
+                // --- 4. INFORMASI KONTAK (`12:1192`) ---
+                Text(
+                  'INFORMASI KONTAK',
+                  style: SirkuitTypography.labelMd(tokens.textSecondary),
+                ),
+                const SizedBox(height: 14),
+                _buildTextField(
+                  label: 'Nomor WhatsApp',
+                  controller: _waController,
+                  hint: '+62 812-3456-7890',
+                  helper: 'Gunakan kode negara 62',
+                  keyboardType: TextInputType.phone,
+                ),
+                const SizedBox(height: 14),
+                _buildTextField(
+                  label: 'Email',
+                  controller: _emailController,
+                  readOnly: true,
+                ),
+                const SizedBox(height: 14),
+                _buildTextField(
+                  label: 'Nomor telepon',
+                  controller: _phoneController,
+                  hint: '+62 812-3456-7890',
+                  keyboardType: TextInputType.phone,
+                ),
+                const SizedBox(height: 14),
+                _buildTextField(
+                  label: 'Alamat lengkap',
+                  controller: _addressController,
+                  hint: 'Masukkan alamat lengkap',
+                  maxLines: 3,
+                ),
+                const SizedBox(height: 14),
+
+                // --- 5. MEDIA SOSIAL ---
+                Text(
+                  'MEDIA SOSIAL',
+                  style: SirkuitTypography.labelMd(tokens.textSecondary),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildTextField(
+                        label: 'Instagram',
+                        controller: _igController,
+                        hint: '@namapengguna',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildTextField(
+                        label: 'Facebook',
+                        controller: _fbController,
+                        hint: 'URL profil',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildTextField(
+                        label: 'TikTok',
+                        controller: _tiktokController,
+                        hint: '@namapengguna',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildTextField(
+                        label: 'YouTube',
+                        controller: _ytController,
+                        hint: 'URL channel',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                // --- 6. Hapus akun saya (`12:1203`) ---
+                InkWell(
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Proses hapus akun...')),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.delete_forever_rounded,
+                          size: 20,
+                          color: tokens.textDanger,
+                        ),
+                        const SizedBox(width: SirkuitSpacing.s8),
+                        Text(
+                          'Hapus akun saya',
+                          style: SirkuitTypography.labelLg(tokens.textDanger),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Color get _inputBorderColor =>
+      _isDark ? const Color(0xFF64748B) : const Color(0xFF7C8AA0);
+
+  Widget _buildTextField({
+    required String label,
+    required TextEditingController controller,
+    String? hint,
+    String? helper,
+    bool readOnly = false,
+    int maxLines = 1,
+    TextInputType? keyboardType,
+    ValueChanged<String>? onChanged,
+  }) {
+    final tokens = _tokens;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: SirkuitTypography.labelMd(tokens.textSecondary)),
         const SizedBox(height: 6),
-        Text(
-          "Wajib diisi untuk verifikasi data diri & demografi teknisi",
-          style: TextStyle(fontSize: 11, color: _textGray),
+        TextField(
+          controller: controller,
+          readOnly: readOnly,
+          maxLines: maxLines,
+          keyboardType: keyboardType,
+          onChanged: onChanged,
+          style: SirkuitTypography.bodyMd(
+            readOnly ? tokens.textSecondary : tokens.textPrimary,
+          ),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: SirkuitTypography.bodyMd(tokens.textTertiary),
+            filled: true,
+            fillColor: readOnly ? tokens.bgMuted : tokens.bgSurface,
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: maxLines > 1 ? 12 : 13,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+              borderSide: BorderSide(color: _inputBorderColor),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+              borderSide: BorderSide(color: _inputBorderColor),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+              borderSide: BorderSide(color: tokens.actionPrimary, width: 1.5),
+            ),
+          ),
+        ),
+        if (helper != null && helper.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(helper, style: SirkuitTypography.bodySm(tokens.textTertiary)),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildTappableField({
+    required String label,
+    required String value,
+    required bool isPlaceholder,
+    required VoidCallback onTap,
+  }) {
+    final tokens = _tokens;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: SirkuitTypography.labelMd(tokens.textSecondary)),
+        const SizedBox(height: 6),
+        Material(
+          color: tokens.bgSurface,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            child: Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                border: Border.all(color: _inputBorderColor),
+              ),
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SirkuitTypography.bodyMd(
+                  isPlaceholder ? tokens.textTertiary : tokens.textPrimary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdownField({
+    required String label,
+    required String hint,
+    required List<String> items,
+    required String? selected,
+    required ValueChanged<String?> onChanged,
+  }) {
+    final tokens = _tokens;
+    final effectiveItems = List<String>.from(items);
+    if (selected != null &&
+        selected.isNotEmpty &&
+        !effectiveItems.contains(selected)) {
+      effectiveItems.insert(0, selected);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: SirkuitTypography.labelMd(tokens.textSecondary)),
+        const SizedBox(height: 6),
+        Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            border: Border.all(color: _inputBorderColor),
+          ),
+          alignment: Alignment.center,
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              dropdownColor: tokens.bgSurface,
+              isExpanded: true,
+              value: (selected != null && effectiveItems.contains(selected))
+                  ? selected
+                  : null,
+              hint: Text(
+                hint,
+                style: SirkuitTypography.bodyMd(tokens.textTertiary),
+              ),
+              icon: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: tokens.textTertiary,
+              ),
+              items: effectiveItems
+                  .map(
+                    (item) => DropdownMenuItem<String>(
+                      value: item,
+                      child: Text(
+                        item,
+                        style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: onChanged,
+            ),
+          ),
         ),
       ],
     );
