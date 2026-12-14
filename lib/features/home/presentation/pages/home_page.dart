@@ -17,6 +17,7 @@ import 'package:vbat_ponsel/core/widgets/horizontal_sponsor_slider.dart';
 import 'package:vbat_ponsel/core/widgets/event_promo_carousel.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/ad_link_handler.dart';
+import '../widgets/latest_info_popup_dialog.dart';
 
 /// Physical pixels for a [logical] extent, so network images decode at display
 /// size instead of full resolution (BUG-042).
@@ -463,7 +464,11 @@ class _HomePageState extends State<HomePage> {
       }
     } catch (_) {}
 
-    if (popupList.isEmpty || !mounted) return;
+    if (!mounted) return;
+    if (popupList.isEmpty) {
+      await LatestInfoPopupDialog.show(context);
+      return;
+    }
 
     int activeIndex = 0;
     final PageController pageController = PageController();
