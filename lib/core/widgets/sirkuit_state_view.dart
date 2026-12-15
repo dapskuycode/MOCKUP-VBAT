@@ -69,16 +69,32 @@ class SirkuitStatePresets {
     ),
   );
 
-  static Widget serverError({String? message, VoidCallback? onRetry}) =>
-      SirkuitStateView(
+  /// State gagal memuat dari server (`E5 Gagal memuat (server)`, Figma `41:3619`).
+  static Widget serverError({
+    String? message,
+    int? statusCode,
+    VoidCallback? onRetry,
+    VoidCallback? onContactHelp,
+  }) {
+    final String baseMessage = message ??
+        'Server sedang sibuk. Data kamu aman. Coba lagi beberapa saat lagi.';
+    final String fullDescription =
+        statusCode != null ? '$baseMessage (Kode: $statusCode)' : baseMessage;
+    return Builder(
+      builder: (context) => SirkuitStateView(
         icon: SirkuitIconName.info,
         hue: SirkuitIconHue.amber,
-        title: 'Gagal memuat data',
-        description:
-            message ?? 'Terjadi gangguan pada server. Silakan muat ulang.',
-        actionLabel: onRetry != null ? 'Muat ulang' : null,
+        largeIllustration: true,
+        title: 'Ups, gagal memuat data',
+        description: fullDescription,
+        actionLabel: onRetry != null ? 'Coba lagi' : null,
         onAction: onRetry,
-      );
+        secondaryActionLabel: 'Hubungi bantuan',
+        onSecondaryAction: onContactHelp ??
+            () => GoRouter.maybeOf(context)?.push('/help-center'),
+      ),
+    );
+  }
 
   static void showOfflineBannerSnackBar(BuildContext context, String message) {
     final tokens = ThemeManager.tokens(context);
