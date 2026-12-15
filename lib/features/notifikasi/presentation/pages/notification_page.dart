@@ -8,6 +8,7 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/push_notification_service.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 
 class NotificationPage extends StatefulWidget {
   const NotificationPage({super.key});
@@ -170,13 +171,9 @@ class _NotificationPageState extends State<NotificationPage> {
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
-                      SirkuitStateView(
-                        icon: SirkuitIconName.info,
-                        hue: SirkuitIconHue.amber,
-                        title: 'Gagal memuat notifikasi',
-                        description: _errorMessage!,
-                        actionLabel: 'Coba Lagi',
-                        onAction: _refreshNotifications,
+                      SirkuitStatePresets.serverError(
+                        message: _errorMessage,
+                        onRetry: _refreshNotifications,
                       ),
                     ],
                   )
