@@ -11,6 +11,7 @@ import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 
@@ -289,23 +290,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
 
     if (url.isEmpty || !url.startsWith("http")) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            "Link marketplace belum dikonfigurasi untuk produk ini.",
-          ),
-          backgroundColor: _tokens.statusDanger,
-        ),
+      SirkuitStatePresets.showErrorSnackBar(
+        context,
+        'Link marketplace belum dikonfigurasi untuk produk ini.',
       );
       return;
     }
 
     if (!await SafeLink.open(context, url) && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text("Tidak dapat membuka tautan marketplace"),
-          backgroundColor: _tokens.statusDanger,
-        ),
+      SirkuitStatePresets.showErrorSnackBar(
+        context,
+        'Tidak dapat membuka tautan marketplace',
+        actionLabel: 'Ulangi',
+        onAction: () => _handleDirectMarketplacePurchase(context),
       );
     }
   }

@@ -10,6 +10,7 @@ import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/marketplace_redirect_dialog.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 
 class WishlistHelper {
   // Simpan data wishlist - mulai KOSONG agar terisolasi per pengguna
@@ -189,25 +190,20 @@ class WishlistHelper {
       items.add(item);
       _save();
       AnalyticsTracker.trackWishlist(productName: item["name"], isAdded: true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("${item["name"]} ditambahkan ke Wishlist ❤️"),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFF1B4F9B),
-        ),
+      SirkuitStatePresets.showSuccessSnackBar(
+        context,
+        'Disimpan ke wishlist',
+        actionLabel: 'Lihat',
+        onAction: () => GoRouter.maybeOf(context)?.push('/wishlist'),
       );
     } else {
       items.removeAt(index);
       _save();
       AnalyticsTracker.trackWishlist(productName: item["name"], isAdded: false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("${item["name"]} dihapus dari Wishlist"),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.grey.shade800,
-        ),
+      SirkuitStatePresets.showSnackBar(
+        context,
+        message: 'Dihapus dari wishlist',
+        duration: const Duration(seconds: 2),
       );
     }
     return isAdded;
