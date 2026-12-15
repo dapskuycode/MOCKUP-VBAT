@@ -80,6 +80,7 @@ class _HomePageState extends State<HomePage> {
   // x = course/banner (1:1 square), y = product (portrait 0.68)
   final List<Map<String, dynamic>> _mosaicBlocks = [];
   List<Map<String, dynamic>> _cardSliders = [];
+  bool _isInitialLoading = true;
   bool _isLoadingMore = false;
 
   // Template data untuk 2-kolom grid rekomendasi
@@ -244,12 +245,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
-    _fetchBestDeals();
-    _fetchHeroSliders();
-    _fetchActiveDiscountEvents();
-    _fetchShopHorizontalBanners();
-    _fetchCardSliders();
-    _fetchHomeFeed();
+    _loadInitialHome();
 
     // Generate 3 mosaic blocks awal
     for (int i = 0; i < 3; i++) {
@@ -660,14 +656,41 @@ class _HomePageState extends State<HomePage> {
     } catch (_) {}
   }
 
+  Future<void> _loadInitialHome() async {
+    try {
+      await Future.wait([
+        _fetchBestDeals(),
+        _fetchHeroSliders(),
+        _fetchActiveDiscountEvents(),
+        _fetchShopHorizontalBanners(),
+        _fetchCardSliders(),
+        _fetchHomeFeed(),
+      ]).timeout(const Duration(milliseconds: 1200), onTimeout: () => []);
+    } catch (_) {
+    } finally {
+      if (mounted && _isInitialLoading) {
+        setState(() => _isInitialLoading = false);
+      }
+    }
+  }
+
   Future<void> _refreshAll() async {
-    await Future.wait([
-      _fetchHeroSliders(),
-      _fetchShopHorizontalBanners(),
-      _fetchBestDeals(),
-      _fetchCardSliders(),
-      _fetchHomeFeed(),
-    ]);
+    if (mounted) {
+      setState(() => _isInitialLoading = true);
+    }
+    try {
+      await Future.wait([
+        _fetchHeroSliders(),
+        _fetchShopHorizontalBanners(),
+        _fetchBestDeals(),
+        _fetchCardSliders(),
+        _fetchHomeFeed(),
+      ]);
+    } finally {
+      if (mounted) {
+        setState(() => _isInitialLoading = false);
+      }
+    }
   }
 
   @override
@@ -694,6 +717,16 @@ class _HomePageState extends State<HomePage> {
 
     // 1. Header Sliver
     slivers.add(const HomeHeaderSliver());
+
+    if (_isInitialLoading) {
+      slivers.add(
+        const SliverToBoxAdapter(
+          child: SirkuitAdaptiveBody(child: HomeFeedSkeleton()),
+        ),
+      );
+      slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 96)));
+      return slivers;
+    }
 
     // 2. Aksi Cepat, Menu Ikon Utama (5), Hero Sponsor (16:9), & Event Promo Carousel
     slivers.add(
