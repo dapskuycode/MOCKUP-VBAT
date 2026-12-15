@@ -48,7 +48,7 @@ class _ShimmerEffectState extends State<ShimmerEffect>
     final Color base = widget.baseColor ??
         (isDark ? tokens.bgSurfaceRaised : tokens.borderDefault);
     final Color highlight = widget.highlightColor ??
-        (isDark ? const Color(0xFF2B3445) : const Color(0xFFF8FAFC));
+        (isDark ? const Color(0xFF2B3445) : tokens.bgMuted);
 
     return AnimatedBuilder(
       animation: _controller,
@@ -108,12 +108,13 @@ class SkeletonBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     return Container(
       width: width,
       height: height,
       margin: margin,
       decoration: BoxDecoration(
-        color: tokens.bgMuted,
+        color: isDark ? tokens.bgSurfaceRaised : tokens.borderDefault,
         shape: shape,
         borderRadius: shape == BoxShape.rectangle
             ? BorderRadius.circular(borderRadius)
@@ -501,6 +502,109 @@ class NotificationItemSkeleton extends StatelessWidget {
                   SkeletonBox(width: 180, height: 11, borderRadius: 3),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 8. Skeleton Full Halaman Beranda (`E6 Loading skeleton Beranda`, Figma `41:3685`)
+class HomeFeedSkeleton extends StatelessWidget {
+  final EdgeInsetsGeometry? padding;
+
+  const HomeFeedSkeleton({super.key, this.padding});
+
+  @override
+  Widget build(BuildContext context) {
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final bool isTabletWide = screenWidth >= SirkuitBreakpoints.mediumMax;
+    final int cardColumns = isTabletWide ? 4 : 2;
+    final EdgeInsetsGeometry resolvedPadding = padding ??
+        EdgeInsets.fromLTRB(
+          isTabletWide ? SirkuitSpacing.s24 : SirkuitSpacing.s16,
+          SirkuitSpacing.s16,
+          isTabletWide ? SirkuitSpacing.s24 : SirkuitSpacing.s16,
+          SirkuitSpacing.s24,
+        );
+
+    return ShimmerEffect(
+      child: Padding(
+        padding: resolvedPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SkeletonBox(
+              width: double.infinity,
+              height: 180,
+              borderRadius: 20,
+            ),
+            const SizedBox(height: SirkuitSpacing.s16),
+            const SkeletonBox(
+              width: double.infinity,
+              height: 96,
+              borderRadius: SirkuitSpacing.r16,
+            ),
+            const SizedBox(height: SirkuitSpacing.s16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (int i = 0; i < 5; i++)
+                  const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SkeletonBox(width: 48, height: 48, borderRadius: 14),
+                      SizedBox(height: 6),
+                      SkeletonBox(width: 44, height: 8, borderRadius: 4),
+                    ],
+                  ),
+              ],
+            ),
+            const SizedBox(height: SirkuitSpacing.s16),
+            const SkeletonBox(width: 120, height: 14, borderRadius: 6),
+            const SizedBox(height: SirkuitSpacing.s16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (int i = 0; i < cardColumns; i++) ...[
+                  if (i > 0) const SizedBox(width: SirkuitSpacing.s12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SkeletonBox(
+                          width: double.infinity,
+                          height: 150,
+                          borderRadius: 14,
+                        ),
+                        SizedBox(height: SirkuitSpacing.s8),
+                        FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: 0.86,
+                          child: SkeletonBox(
+                            width: double.infinity,
+                            height: 10,
+                            borderRadius: 5,
+                          ),
+                        ),
+                        SizedBox(height: SirkuitSpacing.s8),
+                        FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: 0.52,
+                          child: SkeletonBox(
+                            width: double.infinity,
+                            height: 12,
+                            borderRadius: 5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
         ),
