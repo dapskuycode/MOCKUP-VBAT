@@ -80,6 +80,7 @@ class ThemeManager {
         elevation: 0,
         titleTextStyle: SirkuitTypography.titleMd(c.textOnBrand),
       ),
+      snackBarTheme: _snackBarTheme(c: c, isDark: false),
     );
   }
 
@@ -107,6 +108,31 @@ class ThemeManager {
         foregroundColor: c.textOnBrand,
         elevation: 0,
         titleTextStyle: SirkuitTypography.titleMd(c.textOnBrand),
+      ),
+      snackBarTheme: _snackBarTheme(c: c, isDark: true),
+    );
+  }
+
+  /// Tema Snackbar standar Sirkuit (`E7 Snackbar & banner offline`, Figma `41:3817`).
+  static SnackBarThemeData _snackBarTheme({
+    required SirkuitColors c,
+    required bool isDark,
+  }) {
+    return SnackBarThemeData(
+      backgroundColor: isDark ? c.bgSurfaceRaised : const Color(0xFF0F141C),
+      contentTextStyle: const TextStyle(
+        fontFamily: SirkuitTypography.fontFamily,
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: Colors.white,
+      ),
+      actionTextColor: const Color(0xFF7DD3FC),
+      behavior: SnackBarBehavior.floating,
+      elevation: 6,
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: isDark ? BorderSide(color: c.borderDefault) : BorderSide.none,
       ),
     );
   }

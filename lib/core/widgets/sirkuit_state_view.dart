@@ -96,23 +96,188 @@ class SirkuitStatePresets {
     );
   }
 
-  static void showOfflineBannerSnackBar(BuildContext context, String message) {
+  /// Snackbar standar Sirkuit (`E7 Snackbar & banner offline`, Figma `41:3817`, `41:3821`).
+  static void showSnackBar(
+    BuildContext context, {
+    required String message,
+    String? leadingSymbol,
+    Color? backgroundColor,
+    String? actionLabel,
+    VoidCallback? onAction,
+    Duration duration = const Duration(seconds: 3),
+  }) {
     final tokens = ThemeManager.tokens(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: tokens.textPrimary,
-        behavior: SnackBarBehavior.floating,
-        content: Row(
-          children: [
-            Icon(Icons.wifi_off_rounded, color: tokens.badgePromo, size: 18),
-            const SizedBox(width: SirkuitSpacing.s8),
-            Expanded(
-              child: Text(
-                message,
-                style: SirkuitTypography.bodySm(tokens.bgSurface),
+    final bool isDark = ThemeManager.isDark(context);
+    final Color resolvedBg = backgroundColor ??
+        (isDark ? tokens.bgSurfaceRaised : const Color(0xFF0F141C));
+    final bool hasCustomLightDarkBorder =
+        isDark && backgroundColor == null;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: duration,
+          backgroundColor: resolvedBg,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          elevation: 6,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: hasCustomLightDarkBorder
+                ? BorderSide(color: tokens.borderDefault)
+                : BorderSide.none,
+          ),
+          content: Row(
+            children: [
+              if (leadingSymbol != null) ...[
+                Text(
+                  leadingSymbol,
+                  style: const TextStyle(
+                    fontFamily: SirkuitTypography.fontFamily,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    fontFamily: SirkuitTypography.fontFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                  ),
+                ),
               ),
-            ),
-          ],
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(width: 10),
+                GestureDetector(
+                  onTap: () {
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    onAction();
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      actionLabel,
+                      style: const TextStyle(
+                        fontFamily: SirkuitTypography.fontFamily,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF7DD3FC),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+  }
+
+  /// Snackbar sukses / info standar (`41:3817`: `'✓'`, `#0F141C`).
+  static void showSuccessSnackBar(
+    BuildContext context,
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+    Duration duration = const Duration(seconds: 2),
+  }) {
+    showSnackBar(
+      context,
+      message: message,
+      leadingSymbol: '✓',
+      actionLabel: actionLabel,
+      onAction: onAction,
+      duration: duration,
+    );
+  }
+
+  /// Snackbar error standar (`41:3821`: `'!'`, `#B91C1C`).
+  static void showErrorSnackBar(
+    BuildContext context,
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    showSnackBar(
+      context,
+      message: message,
+      leadingSymbol: '!',
+      backgroundColor: const Color(0xFFB91C1C),
+      actionLabel: actionLabel,
+      onAction: onAction,
+      duration: duration,
+    );
+  }
+
+  static void showOfflineBannerSnackBar(
+    BuildContext context,
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    showSnackBar(
+      context,
+      message: message,
+      leadingSymbol: '●',
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+  }
+
+  /// Banner status offline full-width (`E7 Banner offline`, Figma `41:3825`).
+  static Widget offlineBanner({
+    String message = 'Offline · menampilkan data terakhir',
+    VoidCallback? onTap,
+  }) {
+    return Material(
+      color: const Color(0xFF334155),
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(
+            horizontal: SirkuitSpacing.s16,
+            vertical: SirkuitSpacing.s8,
+          ),
+          child: Row(
+            children: [
+              const Text(
+                '●',
+                style: TextStyle(
+                  fontFamily: SirkuitTypography.fontFamily,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: SirkuitSpacing.s8),
+              Expanded(
+                child: Text(
+                  message,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: SirkuitTypography.fontFamily,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
