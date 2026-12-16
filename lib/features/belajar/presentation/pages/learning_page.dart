@@ -441,7 +441,26 @@ class _LearningPageState extends State<LearningPage> {
     );
   }
 
-  // Dashboard progres (Figma 133:6310 Phone & 135:6240 Tablet)
+  String _formatExpiryDate(DateTime date) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    final local = date.toLocal();
+    return '${local.day} ${months[local.month - 1]} ${local.year}';
+  }
+
+  // Dashboard progres (Figma 133:6310 & 133:6486 Phone / 135:6240 Tablet)
   Widget _buildProgressDashboardCard(
     BuildContext context,
     SirkuitColors tokens,
@@ -452,12 +471,24 @@ class _LearningPageState extends State<LearningPage> {
   ) {
     final String rawName = SessionManager.userName.trim();
     final String displayName = rawName.isNotEmpty ? rawName : 'Siswa VBAT';
+    final bool hasAccess = activeCourse.access.hasAccess;
+    final bool isExpired = activeCourse.access.state == 'expired';
     final double? pct = activeCourse.progressAvailable
         ? (activeCourse.progressPercent ?? 0).clamp(0, 100).toDouble()
         : null;
     final String summaryText = pct != null
         ? '${pct.round()}% selesai · ${activeCourse.totalMaterials} materi'
         : '$totalCount kelas · ${activeCourse.totalMaterials} materi';
+    final String continueEyebrow = hasAccess
+        ? 'Lanjutkan · ${activeCourse.title}'
+        : isExpired
+        ? (activeCourse.access.expiresAt != null
+              ? 'Akses berakhir ${_formatExpiryDate(activeCourse.access.expiresAt!)} · Perpanjang'
+              : 'Masa akses berakhir · Perpanjang')
+        : '${accessMessage(activeCourse.access.state)} · Perpanjang';
+    final String continueTitle = hasAccess
+        ? '${activeCourse.totalModules} modul · ${activeCourse.totalMaterials} materi'
+        : activeCourse.title;
 
     final Widget profileSection = InkWell(
       onTap: () => context.push('/learning-dashboard'),
@@ -532,79 +563,114 @@ class _LearningPageState extends State<LearningPage> {
           padding: isTabletWide
               ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
               : EdgeInsets.zero,
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(isTabletWide ? 10 : 8),
-                child: SizedBox(
-                  width: isTabletWide ? 96 : 64,
-                  height: isTabletWide ? 56 : 40,
-                  child: (activeCourse.imageUrl ?? '').startsWith('http')
-                      ? Image.network(
-                          activeCourse.imageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Image.asset(
-                            'assets/images/course_soldering.png',
-                            fit: BoxFit.cover,
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(isTabletWide ? 10 : 8),
+                  child: SizedBox(
+                    width: isTabletWide ? 96 : 64,
+                    height: isTabletWide ? 56 : 40,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        (activeCourse.imageUrl ?? '').startsWith('http')
+                            ? Image.network(
+                                activeCourse.imageUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => Image.asset(
+                                  'assets/images/course_soldering.png',
+                                  fit: BoxFit.cover,
+                                ),
+                              )
+                            : Image.asset(
+                                'assets/images/course_soldering.png',
+                                fit: BoxFit.cover,
+                              ),
+                        if (!hasAccess) ...[
+                          Container(color: const Color(0x8C050812)),
+                          Center(
+                            child: Container(
+                              width: isTabletWide ? 28 : 24,
+                              height: isTabletWide ? 28 : 24,
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Color(0x40000000),
+                                    blurRadius: 6,
+                                    offset: Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              alignment: Alignment.center,
+                              child: Icon(
+                                Icons.lock_rounded,
+                                size: isTabletWide ? 15 : 13,
+                                color: const Color(0xFF0F172A),
+                              ),
+                            ),
                           ),
-                        )
-                      : Image.asset(
-                          'assets/images/course_soldering.png',
-                          fit: BoxFit.cover,
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        continueEyebrow,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SirkuitTypography.labelSm(
+                          hasAccess ? tokens.textBrand : tokens.textWarning,
+                        ).copyWith(
+                          fontSize: isTabletWide ? 12 : 11,
+                          fontWeight: FontWeight.w700,
                         ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Lanjutkan · ${activeCourse.title}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SirkuitTypography.labelSm(tokens.textBrand).copyWith(
-                        fontSize: isTabletWide ? 12 : 11,
-                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${activeCourse.totalModules} modul · ${activeCourse.totalMaterials} materi',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SirkuitTypography.labelMd(tokens.textPrimary)
-                          .copyWith(
-                            fontSize: isTabletWide ? 14 : 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 6),
-                    SirkuitProgressBar(
-                      progress: (pct ?? 35) / 100,
-                      height: 6,
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(
+                        continueTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SirkuitTypography.labelMd(tokens.textPrimary)
+                            .copyWith(
+                              fontSize: isTabletWide ? 14 : 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                      SirkuitProgressBar(
+                        progress: (pct ?? 35) / 100,
+                        height: 6,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                width: isTabletWide ? 44 : 40,
-                height: isTabletWide ? 44 : 40,
-                decoration: BoxDecoration(
-                  color: tokens.actionPrimary,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.play_arrow_rounded,
-                  color: tokens.actionOnPrimary,
-                  size: 20,
-                ),
-              ),
-            ],
-          ),
+                if (hasAccess) ...[
+                  const SizedBox(width: 10),
+                  Container(
+                    width: isTabletWide ? 44 : 40,
+                    height: isTabletWide ? 44 : 40,
+                    decoration: BoxDecoration(
+                      color: tokens.actionPrimary,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.play_arrow_rounded,
+                      color: tokens.actionOnPrimary,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ],
+            ),
         ),
       ),
     );
@@ -654,6 +720,7 @@ class _SirkuitCourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool hasAccess = course.access.hasAccess;
+    final bool isExpired = course.access.state == 'expired';
     final String typeLower = course.type.toLowerCase();
     final String titleLower = course.title.toLowerCase();
     final bool isIphone =
@@ -666,6 +733,14 @@ class _SirkuitCourseCard extends StatelessWidget {
         titleLower.contains('free');
     final bool isHardware =
         typeLower.contains('hardware') || titleLower.contains('hardware');
+    final bool isHardLocked =
+        !hasAccess &&
+        !isExpired &&
+        (isHardware ||
+            course.access.state == 'locked_prerequisite' ||
+            course.access.state == 'prerequisite_unavailable' ||
+            course.access.state == 'revoked' ||
+            course.access.state == 'not_started');
 
     final Color tileBg = isIphone
         ? (isDark ? const Color(0x2E4A84D4) : const Color(0xFFEEF4FC))
@@ -767,7 +842,7 @@ class _SirkuitCourseCard extends StatelessWidget {
                       ),
                     ),
                     Center(child: illustrationCenter),
-                    if (!hasAccess) ...[
+                    if (isHardLocked) ...[
                       // Lapisan terkunci 55% + Lencana Kunci 44dp (Figma 139:7960)
                       Container(color: const Color(0x8C050812)),
                       Center(
@@ -808,57 +883,64 @@ class _SirkuitCourseCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: SirkuitTypography.titleSm(
-                        hasAccess ? tokens.textPrimary : tokens.textSecondary,
+                        isHardLocked ? tokens.textSecondary : tokens.textPrimary,
                       ).copyWith(
                         fontSize: isTablet ? 17 : 15,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      progressPct != null
-                          ? '${progressPct.round()}% · ${course.totalMaterials} materi'
-                          : '${course.totalModules} modul · ${course.totalMaterials} materi',
-                      style: SirkuitTypography.bodySm(tokens.textSecondary)
-                          .copyWith(
-                            fontSize: isTablet ? 13 : 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                    ),
-                    if (progressPct != null) ...[
-                      const SizedBox(height: 6),
-                      SirkuitProgressBar(
-                        progress: progressPct / 100,
-                        height: 6,
+                    if (!isHardLocked) ...[
+                      Text(
+                        isExpired
+                            ? (progressPct != null
+                                  ? '${progressPct.round()}% · akses berakhir'
+                                  : '${course.totalModules} modul · akses berakhir')
+                            : progressPct != null
+                            ? '${progressPct.round()}% · ${course.totalMaterials} materi'
+                            : '${course.totalModules} modul · ${course.totalMaterials} materi',
+                        style: SirkuitTypography.bodySm(tokens.textSecondary)
+                            .copyWith(
+                              fontSize: isTablet ? 13 : 12,
+                              fontWeight: FontWeight.w500,
+                            ),
                       ),
-                    ] else if (!hasAccess) ...[
-                      const SizedBox(height: 6),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 6,
+                      if (progressPct != null || isExpired) ...[
+                        const SizedBox(height: 6),
+                        SirkuitProgressBar(
+                          progress: (progressPct ?? 0) / 100,
+                          height: 6,
                         ),
-                        decoration: BoxDecoration(
-                          color: tokens.bgPromoSubtle,
-                          borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
-                        ),
-                        child: Text(
-                          accessMessage(course.access.state),
-                          style: SirkuitTypography.labelSm(tokens.textWarning)
-                              .copyWith(
-                                fontSize: isTablet ? 12 : 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                        ),
-                      ),
-                    ],
+                      ] else if (!hasAccess) ...[
+                        const SizedBox(height: 6),
+                        _buildAccessBadge(),
+                      ],
+                    ] else
+                      _buildAccessBadge(),
                   ],
                 ),
               ),
             ],
           ),
         ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAccessBadge() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: tokens.bgPromoSubtle,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+      ),
+      child: Text(
+        accessMessage(course.access.state),
+        style: SirkuitTypography.labelSm(tokens.textWarning).copyWith(
+          fontSize: isTablet ? 12 : 11,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
