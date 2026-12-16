@@ -1393,7 +1393,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Figma CourseCard (44:228) untuk slot 'y' di Beranda
+  // Figma CourseCard feed · judul di atas (97:7620) untuk slot 'y' di Beranda
   Widget _buildFigmaCourseCard(
     BuildContext context,
     Map<String, dynamic> item,
@@ -1420,6 +1420,49 @@ class _HomePageState extends State<HomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Judul & metadata di atas thumbnail agar jelas berbeda dengan ProductCard (97:7620)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 36),
+                        child: Text(
+                          (item['title'] ?? '').toString(),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: SirkuitTypography.bodySm(_textDark).copyWith(
+                            fontSize: 13,
+                            height: 18 / 13,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Row(
+                        children: [
+                          const SirkuitIcon(
+                            SirkuitIconName.course,
+                            size: 12,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '$instructor · $views ditonton',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SirkuitTypography.bodySm(_textGray).copyWith(
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               AspectRatio(
                 aspectRatio: 185 / 116,
                 child: Stack(
@@ -1432,37 +1475,56 @@ class _HomePageState extends State<HomePage> {
                                   'assets/videos/VIDEO-2026-07-26-21-31-11.mp4')
                               .toString(),
                       fallbackImage: (item['image'] ?? '').toString(),
+                      showPromoBadge: false,
                     ),
                     // Subtle scrim matching Figma 49:1327
                     Container(color: const Color(0x2E000000)),
-                    // Top-left Badge kelas (Figma 103:5527)
-                    Positioned(
-                      top: 8,
-                      left: 8,
+                    // Indikator Play bulat 36dp di tengah thumbnail (Figma 97:7637)
+                    Center(
                       child: Container(
-                        padding: const EdgeInsets.fromLTRB(5, 3, 7, 3),
+                        width: 36,
+                        height: 36,
                         decoration: BoxDecoration(
-                          color: _tokens.bgSurface,
-                          borderRadius: BorderRadius.circular(6),
+                          color: Colors.white.withValues(alpha: 0.92),
+                          shape: BoxShape.circle,
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const SirkuitIcon(
-                              SirkuitIconName.course,
-                              size: 14,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              isPremium ? 'Kelas · Premium' : 'Kelas',
-                              style: SirkuitTypography.labelSm(
-                                _tokens.textBrand,
-                              ).copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ],
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Color(0xFF0F141C),
+                          size: 22,
                         ),
                       ),
                     ),
+                    // Satu chip opsional hanya untuk kelas Premium (Figma 44:228 / 97:7620)
+                    if (isPremium)
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(5, 3, 7, 3),
+                          decoration: BoxDecoration(
+                            color: _tokens.bgSurface,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.lock_rounded,
+                                size: 12,
+                                color: _tokens.textBrand,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                'Premium',
+                                style: SirkuitTypography.labelSm(
+                                  _tokens.textBrand,
+                                ).copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     // Bottom-right Durasi (Figma 49:1331)
                     if (duration != null && duration.isNotEmpty)
                       Positioned(
@@ -1489,37 +1551,6 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                   ],
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 36),
-                        child: Text(
-                          (item['title'] ?? '').toString(),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: SirkuitTypography.bodySm(_textDark).copyWith(
-                            fontSize: 13,
-                            height: 18 / 13,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '$instructor · $views ditonton',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SirkuitTypography.bodySm(_textGray).copyWith(
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ],
