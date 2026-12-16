@@ -9,6 +9,7 @@ import '../../../../core/utils/offline_media_manager.dart';
 import '../../../../core/utils/session_manager.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
+import '../../../../core/widgets/sirkuit_state_view.dart';
 
 class OfflineDownloadsPage extends StatefulWidget {
   const OfflineDownloadsPage({super.key});
@@ -604,39 +605,42 @@ class _OfflinePdfViewerScreenState extends State<_OfflinePdfViewerScreen> {
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
     final isDark = ThemeManager.isDark(context);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: tokens.bgCanvas,
-        appBar: AppBar(
-          backgroundColor: tokens.bgSurface,
-          foregroundColor: tokens.textPrimary,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          toolbarHeight: 56,
-          titleSpacing: 4,
-          title: Text(
-            'Materi #${widget.materialId} (Offline)',
-            style: SirkuitTypography.titleSm(tokens.textPrimary),
+    return ScreenRecordingGuard(
+      onBack: () => Navigator.of(context).maybePop(),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          backgroundColor: tokens.bgCanvas,
+          appBar: AppBar(
+            backgroundColor: tokens.bgSurface,
+            foregroundColor: tokens.textPrimary,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            toolbarHeight: 56,
+            titleSpacing: 4,
+            title: Text(
+              'Materi #${widget.materialId} (Offline)',
+              style: SirkuitTypography.titleSm(tokens.textPrimary),
+            ),
           ),
-        ),
-        body: SafeArea(
-          child: Container(
-            color: tokens.bgMuted,
-            padding: const EdgeInsets.all(SirkuitSpacing.s16),
+          body: SafeArea(
             child: Container(
-              decoration: BoxDecoration(
-                color: tokens.bgSurface,
-                boxShadow: SirkuitShadows.card(isDark),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: PdfViewer.data(
-                widget.bytes,
-                sourceName:
-                    'offline-${widget.materialId}-rev${widget.contentRevision}-${SessionManager.sessionVersion}',
-                params: PdfViewerParams(
-                  linkHandlerParams: PdfLinkHandlerParams(onLinkTap: (_) {}),
+              color: tokens.bgMuted,
+              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: tokens.bgSurface,
+                  boxShadow: SirkuitShadows.card(isDark),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: PdfViewer.data(
+                  widget.bytes,
+                  sourceName:
+                      'offline-${widget.materialId}-rev${widget.contentRevision}-${SessionManager.sessionVersion}',
+                  params: PdfViewerParams(
+                    linkHandlerParams: PdfLinkHandlerParams(onLinkTap: (_) {}),
+                  ),
                 ),
               ),
             ),

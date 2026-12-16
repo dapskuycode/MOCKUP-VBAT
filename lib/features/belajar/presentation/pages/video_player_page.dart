@@ -11,6 +11,7 @@ import '../../../../core/utils/native_security_service.dart';
 import '../../../../core/utils/session_manager.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
+import '../../../../core/widgets/sirkuit_state_view.dart';
 import '../../data/repositories/playback_repository.dart';
 import '../bloc/playback_tracker.dart';
 import '../widgets/video_settings_sheet.dart';
@@ -419,6 +420,14 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     }
   }
 
+  void _pauseForRecording() {
+    if (!_playing) return;
+    _playing = false;
+    unawaited(_controller?.pauseVideo());
+    unawaited(_report('paused'));
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
@@ -426,7 +435,11 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     final snapshot = _tracker?.snapshot;
     final failure = _tracker?.failure;
 
-    return Scaffold(
+    return ScreenRecordingGuard(
+      enabled: !widget.isFreeClass && !widget.isPreview,
+      onRecordingDetected: _pauseForRecording,
+      onBack: () => Navigator.of(context).maybePop(),
+      child: Scaffold(
       backgroundColor: tokens.bgCanvas,
       appBar: AppBar(
         backgroundColor: tokens.bgSurface,
@@ -1054,6 +1067,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                     ),
                   )
                 : null),
+      ),
     );
   }
 }

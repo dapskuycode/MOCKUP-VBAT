@@ -9,6 +9,7 @@ import '../../../../core/theme/theme_manager.dart';
 import '../../../../core/utils/native_security_service.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
+import '../../../../core/widgets/sirkuit_state_view.dart';
 import '../../data/repositories/reading_repository.dart';
 import '../bloc/reading_controller.dart';
 
@@ -138,7 +139,10 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
       builder: (context, _) {
         final doc = reader.snapshot;
         final error = reader.failure;
-        return AnnotatedRegion<SystemUiOverlayStyle>(
+        return ScreenRecordingGuard(
+          enabled: !widget.isFreeClass,
+          onBack: () => Navigator.of(context).maybePop(),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: isDark
               ? SystemUiOverlayStyle.light
               : SystemUiOverlayStyle.dark,
@@ -401,6 +405,7 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
               ],
             ),
           ),
+        ),
         );
       },
     );
