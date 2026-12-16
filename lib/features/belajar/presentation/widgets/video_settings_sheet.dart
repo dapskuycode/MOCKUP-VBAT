@@ -55,12 +55,46 @@ class VideoSettingsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     final media = MediaQuery.of(context);
     final double bottomPad = (media.padding.bottom + 16).clamp(34.0, 64.0);
+    final items = [
+      (
+        VideoSettingOption.playbackSpeed,
+        SirkuitIconName.clock,
+        SirkuitIconHue.sky,
+        'Kecepatan putar',
+        speedLabel,
+      ),
+      (
+        VideoSettingOption.videoQuality,
+        SirkuitIconName.phone,
+        SirkuitIconHue.blue,
+        'Kualitas video',
+        qualityLabel,
+      ),
+      (
+        VideoSettingOption.subtitle,
+        SirkuitIconName.chat,
+        SirkuitIconHue.blue,
+        'Teks / subtitle',
+        subtitleLabel,
+      ),
+      (
+        VideoSettingOption.offlineDownload,
+        SirkuitIconName.download,
+        SirkuitIconHue.blue,
+        'Unduh untuk offline',
+        offlineLabel,
+      ),
+    ];
 
     return Container(
       decoration: BoxDecoration(
         color: tokens.bgSurface,
+        border: isDark
+            ? Border(top: BorderSide(color: tokens.borderDefault))
+            : null,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(SirkuitSpacing.r24),
         ),
@@ -94,50 +128,16 @@ class VideoSettingsSheet extends StatelessWidget {
                 tokens.textPrimary,
               ).copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: SirkuitSpacing.s16),
-            _VideoSettingRow(
-              icon: SirkuitIconName.clock,
-              hue: SirkuitIconHue.sky,
-              title: 'Kecepatan putar',
-              subtitle: speedLabel,
-              onTap: () => Navigator.pop(
-                context,
-                VideoSettingOption.playbackSpeed,
+            for (final item in items) ...[
+              const SizedBox(height: SirkuitSpacing.s16),
+              _VideoSettingRow(
+                icon: item.$2,
+                hue: item.$3,
+                title: item.$4,
+                subtitle: item.$5,
+                onTap: () => Navigator.pop(context, item.$1),
               ),
-            ),
-            const SizedBox(height: SirkuitSpacing.s16),
-            _VideoSettingRow(
-              icon: SirkuitIconName.phone,
-              hue: SirkuitIconHue.blue,
-              title: 'Kualitas video',
-              subtitle: qualityLabel,
-              onTap: () => Navigator.pop(
-                context,
-                VideoSettingOption.videoQuality,
-              ),
-            ),
-            const SizedBox(height: SirkuitSpacing.s16),
-            _VideoSettingRow(
-              icon: SirkuitIconName.chat,
-              hue: SirkuitIconHue.blue,
-              title: 'Teks / subtitle',
-              subtitle: subtitleLabel,
-              onTap: () => Navigator.pop(
-                context,
-                VideoSettingOption.subtitle,
-              ),
-            ),
-            const SizedBox(height: SirkuitSpacing.s16),
-            _VideoSettingRow(
-              icon: SirkuitIconName.download,
-              hue: SirkuitIconHue.blue,
-              title: 'Unduh untuk offline',
-              subtitle: offlineLabel,
-              onTap: () => Navigator.pop(
-                context,
-                VideoSettingOption.offlineDownload,
-              ),
-            ),
+            ],
           ],
         ),
       ),
