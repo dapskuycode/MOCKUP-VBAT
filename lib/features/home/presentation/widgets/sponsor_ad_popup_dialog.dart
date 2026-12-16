@@ -274,6 +274,10 @@ class _SponsorAdPopupDialogState extends State<SponsorAdPopupDialog> {
                     VideoPreviewWidget(
                       videoUrl: mediaPath,
                       fallbackImage: thumb,
+                      initialMuted: false,
+                      priority: 20,
+                      showMuteButton: true,
+                      showProgressBar: true,
                     )
                   else
                     _buildMediaImage(context, tokens, imageSrc),
