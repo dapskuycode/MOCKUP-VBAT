@@ -44,6 +44,7 @@ import 'package:vbat_ponsel/features/forum/presentation/pages/forum_search_page.
 import 'package:vbat_ponsel/features/shop/presentation/pages/sponsor_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/discount_event_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/best_deals_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/official_store_page.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 
 class AppRouter {
@@ -337,6 +338,10 @@ class AppRouter {
       GoRoute(
         path: '/shop/best-deals',
         builder: (context, state) => const BestDealsPage(),
+      ),
+      GoRoute(
+        path: '/official-store',
+        builder: (context, state) => const OfficialStorePage(),
       ),
       GoRoute(
         path: '/settings',
