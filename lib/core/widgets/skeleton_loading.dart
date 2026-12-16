@@ -95,6 +95,7 @@ class SkeletonBox extends StatelessWidget {
   final double borderRadius;
   final EdgeInsetsGeometry? margin;
   final BoxShape shape;
+  final bool onCardSurface;
 
   const SkeletonBox({
     super.key,
@@ -103,18 +104,22 @@ class SkeletonBox extends StatelessWidget {
     this.borderRadius = 8.0,
     this.margin,
     this.shape = BoxShape.rectangle,
+    this.onCardSurface = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
     final bool isDark = ThemeManager.isDark(context);
+    final Color fillColor = onCardSurface
+        ? tokens.bgMuted
+        : (isDark ? tokens.bgSurfaceRaised : tokens.borderDefault);
     return Container(
       width: width,
       height: height,
       margin: margin,
       decoration: BoxDecoration(
-        color: isDark ? tokens.bgSurfaceRaised : tokens.borderDefault,
+        color: fillColor,
         shape: shape,
         borderRadius: shape == BoxShape.rectangle
             ? BorderRadius.circular(borderRadius)
@@ -287,7 +292,11 @@ class ProductCardSkeleton extends StatelessWidget {
           children: [
             const AspectRatio(
               aspectRatio: 1,
-              child: SkeletonBox(borderRadius: 0, width: double.infinity),
+              child: SkeletonBox(
+                borderRadius: 0,
+                width: double.infinity,
+                onCardSurface: true,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
@@ -298,6 +307,7 @@ class ProductCardSkeleton extends StatelessWidget {
                     width: double.infinity,
                     height: 10,
                     borderRadius: 5,
+                    onCardSurface: true,
                   ),
                   const SizedBox(height: 6),
                   const FractionallySizedBox(
@@ -307,6 +317,7 @@ class ProductCardSkeleton extends StatelessWidget {
                       width: double.infinity,
                       height: 10,
                       borderRadius: 5,
+                      onCardSurface: true,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -317,6 +328,7 @@ class ProductCardSkeleton extends StatelessWidget {
                       width: double.infinity,
                       height: 14,
                       borderRadius: 5,
+                      onCardSurface: true,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -327,6 +339,7 @@ class ProductCardSkeleton extends StatelessWidget {
                       width: double.infinity,
                       height: 10,
                       borderRadius: 5,
+                      onCardSurface: true,
                     ),
                   ),
                 ],
@@ -425,7 +438,11 @@ class CourseCardSkeleton extends StatelessWidget {
           children: [
             AspectRatio(
               aspectRatio: 185 / 116,
-              child: SkeletonBox(borderRadius: 0, width: double.infinity),
+              child: SkeletonBox(
+                borderRadius: 0,
+                width: double.infinity,
+                onCardSurface: true,
+              ),
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(10, 10, 10, 12),
@@ -436,6 +453,7 @@ class CourseCardSkeleton extends StatelessWidget {
                     width: double.infinity,
                     height: 10,
                     borderRadius: 5,
+                    onCardSurface: true,
                   ),
                   SizedBox(height: 6),
                   FractionallySizedBox(
@@ -445,6 +463,7 @@ class CourseCardSkeleton extends StatelessWidget {
                       width: double.infinity,
                       height: 10,
                       borderRadius: 5,
+                      onCardSurface: true,
                     ),
                   ),
                   SizedBox(height: 6),
@@ -455,6 +474,7 @@ class CourseCardSkeleton extends StatelessWidget {
                       width: double.infinity,
                       height: 10,
                       borderRadius: 5,
+                      onCardSurface: true,
                     ),
                   ),
                 ],
@@ -609,6 +629,35 @@ class HomeFeedSkeleton extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 9. Baris Skeleton Infinite Scroll (`F1 Feed tanpa ujung`, Figma `52:5534` & `52:5557`)
+class FeedLoadingSkeletonRow extends StatelessWidget {
+  final bool mixedHomeFeed;
+
+  const FeedLoadingSkeletonRow({
+    super.key,
+    this.mixedHomeFeed = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final int cols = screenWidth >= SirkuitBreakpoints.mediumMax ? 4 : 2;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (int i = 0; i < cols; i++) ...[
+          if (i > 0) const SizedBox(width: 7),
+          Expanded(
+            child: mixedHomeFeed && i.isOdd
+                ? const CourseCardSkeleton()
+                : const ProductCardSkeleton(),
+          ),
+        ],
+      ],
     );
   }
 }
