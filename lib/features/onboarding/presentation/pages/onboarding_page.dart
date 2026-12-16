@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'slide_satu.dart';
 import 'slide_dua.dart';
@@ -37,6 +38,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('has_seen_onboarding', true);
+      if (route == '/main' && !(prefs.getBool('has_seen_app_tour') ?? false)) {
+        SessionManager.currentTabIndex.value = 0;
+        SessionManager.showAppTour.value = true;
+      }
     } catch (_) {}
     if (mounted) {
       context.go(route);

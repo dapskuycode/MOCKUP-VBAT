@@ -466,7 +466,10 @@ class _ProfilePageState extends State<ProfilePage> {
                               SirkuitIconHue.orange,
                               'Tour aplikasi',
                               tokens,
-                              onTap: () => context.push('/onboarding'),
+                              onTap: () {
+                                SessionManager.currentTabIndex.value = 0;
+                                SessionManager.showAppTour.value = true;
+                              },
                             ),
                             _buildMenuItem(
                               SirkuitIconName.info,
