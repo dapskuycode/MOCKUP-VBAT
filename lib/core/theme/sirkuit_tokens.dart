@@ -23,6 +23,7 @@ class SirkuitColors {
 
   final Color borderDefault;
   final Color borderStrong;
+  final Color borderInput;
 
   final Color actionPrimary;
   final Color actionOnPrimary;
@@ -60,6 +61,7 @@ class SirkuitColors {
     required this.textDisabled,
     required this.borderDefault,
     required this.borderStrong,
+    required this.borderInput,
     required this.actionPrimary,
     required this.actionOnPrimary,
     required this.actionPrimaryPressed,
@@ -94,6 +96,7 @@ class SirkuitColors {
     textDisabled: Color(0xFF94A3B8),
     borderDefault: Color(0xFFE2E8F0),
     borderStrong: Color(0xFFCBD5E1),
+    borderInput: Color(0xFF7C8AA0),
     actionPrimary: Color(0xFF1B4F9B),
     actionOnPrimary: Color(0xFFFFFFFF),
     actionPrimaryPressed: Color(0xFF163F7C),
@@ -128,6 +131,7 @@ class SirkuitColors {
     textDisabled: Color(0xFF64748B),
     borderDefault: Color(0xFF2D3748),
     borderStrong: Color(0xFF475569),
+    borderInput: Color(0xFF64748B),
     actionPrimary: Color(0xFF7BA6E2),
     actionOnPrimary: Color(0xFF0F141C),
     actionPrimaryPressed: Color(0xFFADC8EE),

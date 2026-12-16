@@ -74,6 +74,12 @@ class ThemeManager {
       useMaterial3: true,
       cardColor: c.bgSurface,
       dividerColor: c.borderDefault,
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          borderSide: BorderSide(color: c.borderInput),
+        ),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: c.bgBrand,
         foregroundColor: c.textOnBrand,
@@ -103,6 +109,12 @@ class ThemeManager {
       useMaterial3: true,
       cardColor: c.bgSurfaceRaised,
       dividerColor: c.borderDefault,
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          borderSide: BorderSide(color: c.borderInput),
+        ),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: c.bgBrand,
         foregroundColor: c.textOnBrand,

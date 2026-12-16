@@ -608,9 +608,13 @@ class SirkuitTextField extends StatelessWidget {
               horizontal: 14,
               vertical: 14,
             ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+              borderSide: BorderSide(color: tokens.borderInput),
+            ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-              borderSide: BorderSide(color: tokens.borderStrong),
+              borderSide: BorderSide(color: tokens.borderInput),
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
