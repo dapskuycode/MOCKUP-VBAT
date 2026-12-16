@@ -14,6 +14,7 @@ import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
+import 'package:vbat_ponsel/core/widgets/video_preview_widget.dart';
 
 class ProductDetailPage extends StatefulWidget {
   final Map<String, dynamic>? productData;
@@ -446,10 +447,28 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           itemCount: gallery.length,
                           onPageChanged: (index) =>
                               setState(() => _currentImageIndex = index),
-                          itemBuilder: (context, index) => _buildProductImage(
-                            gallery[index],
-                            fit: BoxFit.cover,
-                          ),
+                          itemBuilder: (context, index) {
+                            final String mediaUrl = gallery[index];
+                            final String lowerUrl = mediaUrl.toLowerCase();
+                            final bool isVideo =
+                                index == 0 &&
+                                (lowerUrl.endsWith('.mp4') ||
+                                    lowerUrl.endsWith('.webm') ||
+                                    lowerUrl.endsWith('.mov'));
+                            if (isVideo) {
+                              return VideoPreviewWidget(
+                                videoUrl: mediaUrl,
+                                fallbackImage: _productImage,
+                                showPromoBadge: false,
+                                showMuteButton: true,
+                                showProgressBar: true,
+                              );
+                            }
+                            return _buildProductImage(
+                              mediaUrl,
+                              fit: BoxFit.cover,
+                            );
+                          },
                         ),
                       ),
                     ),
