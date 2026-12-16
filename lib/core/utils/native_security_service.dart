@@ -9,10 +9,32 @@ class NativeSecurityService {
   static bool _isSecureActive = false;
   static bool get isSecureActive => _isSecureActive;
 
+  /// Status perekaman layar / screen sharing aktif untuk pelindung materi E8.
+  static final ValueNotifier<bool> isScreenRecording = ValueNotifier<bool>(false);
+  static bool _listenerRegistered = false;
+
+  /// Mendaftarkan handler event perekaman layar dari platform native.
+  static void ensureRecordingListener() {
+    if (_listenerRegistered || kIsWeb) return;
+    _listenerRegistered = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onScreenRecordingChanged') {
+        final args = call.arguments;
+        final active = switch (args) {
+          bool value => value,
+          Map map => map['recording'] == true,
+          _ => false,
+        };
+        isScreenRecording.value = active;
+      }
+    });
+  }
+
   /// Mengaktifkan proteksi screenshot & screen recording (FLAG_SECURE)
   static Future<bool> enableSecureMode() async {
     // Pada web/desktop, method channel ini di-skip
     if (kIsWeb) return false;
+    ensureRecordingListener();
 
     try {
       final bool? result = await _channel.invokeMethod<bool>('enableSecureMode');

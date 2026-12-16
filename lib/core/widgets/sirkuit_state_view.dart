@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/native_security_service.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
@@ -309,6 +311,185 @@ class SirkuitStatePresets {
           ),
         ],
       ),
+    );
+  }
+
+  /// Pelindung materi full-screen saat perekaman layar terdeteksi (`E8` · `91:5508`).
+  static Widget screenRecordingShield({VoidCallback? onBack}) {
+    return Builder(
+      builder: (context) {
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light,
+          child: ColoredBox(
+            color: const Color(0xFF05080D),
+            child: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 36,
+                    vertical: SirkuitSpacing.s24,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 320),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.videocam_off_rounded,
+                          size: 40,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Perekaman layar terdeteksi',
+                          textAlign: TextAlign.center,
+                          style: SirkuitTypography.titleMd(Colors.white),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Materi eksklusif disembunyikan selama layar direkam atau dibagikan. Hentikan perekaman untuk melanjutkan.',
+                          textAlign: TextAlign.center,
+                          style: SirkuitTypography.bodyMd(
+                            const Color(0xCCFFFFFF),
+                          ).copyWith(height: 20 / 14),
+                        ),
+                        const SizedBox(height: 10),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 300),
+                          child: Text(
+                            'Di Android, tangkapan layar materi otomatis berupa gambar hitam.',
+                            textAlign: TextAlign.center,
+                            style: SirkuitTypography.bodySm(
+                              const Color(0x8CFFFFFF),
+                            ).copyWith(height: 16 / 12),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed:
+                                onBack ??
+                                () => Navigator.of(context).maybePop(),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF1B4F9B),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  SirkuitSpacing.r12,
+                                ),
+                              ),
+                              textStyle: SirkuitTypography.labelLg(Colors.white),
+                            ),
+                            child: const Text('Kembali ke silabus'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Overlay pelindung materi Super Secret Mode (`E8`) ketika perekaman layar aktif.
+class ScreenRecordingGuard extends StatefulWidget {
+  final Widget child;
+  final bool enabled;
+  final VoidCallback? onRecordingDetected;
+  final VoidCallback? onBack;
+
+  const ScreenRecordingGuard({
+    super.key,
+    required this.child,
+    this.enabled = true,
+    this.onRecordingDetected,
+    this.onBack,
+  });
+
+  @override
+  State<ScreenRecordingGuard> createState() => _ScreenRecordingGuardState();
+}
+
+class _ScreenRecordingGuardState extends State<ScreenRecordingGuard> {
+  bool _notifiedWhileRecording = false;
+
+  @override
+  void initState() {
+    super.initState();
+    NativeSecurityService.ensureRecordingListener();
+    NativeSecurityService.isScreenRecording.addListener(_onRecordingChanged);
+    _syncRecordingCallback();
+  }
+
+  @override
+  void didUpdateWidget(covariant ScreenRecordingGuard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enabled != widget.enabled) {
+      _syncRecordingCallback();
+    }
+  }
+
+  @override
+  void dispose() {
+    NativeSecurityService.isScreenRecording.removeListener(_onRecordingChanged);
+    super.dispose();
+  }
+
+  void _onRecordingChanged() {
+    if (!mounted) return;
+    _syncRecordingCallback();
+    setState(() {});
+  }
+
+  void _syncRecordingCallback() {
+    final active =
+        widget.enabled && NativeSecurityService.isScreenRecording.value;
+    if (!active) {
+      _notifiedWhileRecording = false;
+      return;
+    }
+    if (!_notifiedWhileRecording && widget.onRecordingDetected != null) {
+      _notifiedWhileRecording = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            widget.enabled &&
+            NativeSecurityService.isScreenRecording.value) {
+          widget.onRecordingDetected?.call();
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: NativeSecurityService.isScreenRecording,
+      builder: (context, recording, _) {
+        final blocked = widget.enabled && recording;
+        return Stack(
+          fit: StackFit.passthrough,
+          children: [
+            widget.child,
+            if (blocked)
+              Positioned.fill(
+                child: Semantics(
+                  label: 'Pelindung materi',
+                  child: SirkuitStatePresets.screenRecordingShield(
+                    onBack: widget.onBack,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
