@@ -579,7 +579,7 @@ class _ShopPageState extends State<ShopPage> {
               child: Material(
                 color: _cardColor,
                 child: InkWell(
-                  onTap: () => context.push('/ebooks'),
+                  onTap: () => context.push('/official-store'),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: SirkuitSpacing.s16,
