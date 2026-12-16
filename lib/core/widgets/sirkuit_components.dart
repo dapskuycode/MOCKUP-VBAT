@@ -436,15 +436,20 @@ class SirkuitProductCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: SirkuitTypography.bodySm(tokens.textPrimary)
-                            .copyWith(
-                              fontSize: compact ? 12 : 13,
-                              height: compact ? 16 / 12 : 18 / 13,
-                            ),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: compact ? 0 : 36,
+                        ),
+                        child: Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: SirkuitTypography.bodySm(tokens.textPrimary)
+                              .copyWith(
+                                fontSize: compact ? 12 : 13,
+                                height: compact ? 16 / 12 : 18 / 13,
+                              ),
+                        ),
                       ),
                       const SizedBox(height: SirkuitSpacing.s4),
                       Wrap(
