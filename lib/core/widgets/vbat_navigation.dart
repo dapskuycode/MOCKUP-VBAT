@@ -67,12 +67,14 @@ class VbatBottomNav extends StatelessWidget {
   final int activeLogicalIndex;
   final SirkuitColors tokens;
   final ValueChanged<int> onSelectLogicalIndex;
+  final Map<int, GlobalKey>? destinationKeys;
 
   const VbatBottomNav({
     super.key,
     required this.activeLogicalIndex,
     required this.tokens,
     required this.onSelectLogicalIndex,
+    this.destinationKeys,
   });
 
   @override
@@ -110,6 +112,7 @@ class VbatBottomNav extends StatelessWidget {
               children: [
                 for (final dest in vbatLeftDestinations)
                   Expanded(
+                    key: destinationKeys?[dest.logicalIndex],
                     child: _NavDestinationItem(
                       destination: dest,
                       isSelected: activeLogicalIndex == dest.logicalIndex,
@@ -124,6 +127,7 @@ class VbatBottomNav extends StatelessWidget {
                   ),
                 // Ruang tengah untuk tombol menonjol Belajar + label di bawahnya
                 Expanded(
+                  key: destinationKeys?[vbatCenterDestination.logicalIndex],
                   child: Semantics(
                     selected: isCenterSelected,
                     button: true,
@@ -158,6 +162,7 @@ class VbatBottomNav extends StatelessWidget {
                 ),
                 for (final dest in vbatRightDestinations)
                   Expanded(
+                    key: destinationKeys?[dest.logicalIndex],
                     child: _NavDestinationItem(
                       destination: dest,
                       isSelected: activeLogicalIndex == dest.logicalIndex,
@@ -268,12 +273,14 @@ class VbatNavRail extends StatelessWidget {
   final int activeLogicalIndex;
   final SirkuitColors tokens;
   final ValueChanged<int> onSelectLogicalIndex;
+  final Map<int, GlobalKey>? destinationKeys;
 
   const VbatNavRail({
     super.key,
     required this.activeLogicalIndex,
     required this.tokens,
     required this.onSelectLogicalIndex,
+    this.destinationKeys,
   });
 
   @override
@@ -320,36 +327,49 @@ class VbatNavRail extends StatelessWidget {
                   for (final dest in vbatPrimaryDestinations) ...[
                     if (dest.logicalIndex ==
                         vbatCenterDestination.logicalIndex) ...[
-                      const SizedBox(height: SirkuitSpacing.s4),
-                      _CenterProminentNavButton(
-                        destination: dest,
-                        isSelected: activeLogicalIndex == dest.logicalIndex,
-                        isDark: isDark,
-                        tokens: tokens,
-                        onTap: () => onSelectLogicalIndex(dest.logicalIndex),
-                      ),
-                      const SizedBox(height: SirkuitSpacing.s4),
-                      Text(
-                        dest.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SirkuitTypography.labelSm(
-                          activeLogicalIndex == dest.logicalIndex
-                              ? tokens.textBrand
-                              : tokens.textTertiary,
+                      KeyedSubtree(
+                        key: destinationKeys?[dest.logicalIndex],
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(height: SirkuitSpacing.s4),
+                            _CenterProminentNavButton(
+                              destination: dest,
+                              isSelected:
+                                  activeLogicalIndex == dest.logicalIndex,
+                              isDark: isDark,
+                              tokens: tokens,
+                              onTap: () =>
+                                  onSelectLogicalIndex(dest.logicalIndex),
+                            ),
+                            const SizedBox(height: SirkuitSpacing.s4),
+                            Text(
+                              dest.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SirkuitTypography.labelSm(
+                                activeLogicalIndex == dest.logicalIndex
+                                    ? tokens.textBrand
+                                    : tokens.textTertiary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ] else
-                      _NavDestinationItem(
-                        destination: dest,
-                        isSelected: activeLogicalIndex == dest.logicalIndex,
-                        tokens: tokens,
-                        pillPadding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 4,
+                      KeyedSubtree(
+                        key: destinationKeys?[dest.logicalIndex],
+                        child: _NavDestinationItem(
+                          destination: dest,
+                          isSelected: activeLogicalIndex == dest.logicalIndex,
+                          tokens: tokens,
+                          pillPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 4,
+                          ),
+                          spacing: 4,
+                          onTap: () => onSelectLogicalIndex(dest.logicalIndex),
                         ),
-                        spacing: 4,
-                        onTap: () => onSelectLogicalIndex(dest.logicalIndex),
                       ),
                     const SizedBox(height: SirkuitSpacing.s12),
                   ],

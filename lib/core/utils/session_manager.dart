@@ -35,6 +35,7 @@ class SessionManager {
   static Dio _client(BaseOptions options) =>
       dioFactoryOverride?.call(options) ?? Dio(options);
   static final ValueNotifier<int> currentTabIndex = ValueNotifier<int>(0);
+  static final ValueNotifier<bool> showAppTour = ValueNotifier<bool>(false);
 
   // Storage Keys for persistent auth
   static const String _tokenKey = 'vbat_auth_token';
@@ -232,6 +233,7 @@ class SessionManager {
     _accessRequest++;
     isLoggedIn.value = false;
     isPremium.value = false;
+    showAppTour.value = false;
     userEmail = null;
     userId = null;
     userRole = null;
