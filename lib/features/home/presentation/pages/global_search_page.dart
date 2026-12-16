@@ -380,7 +380,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                               border: Border.all(
                                 color: isFocusedOrActive
                                     ? tokens.actionPrimary
-                                    : tokens.borderStrong,
+                                    : tokens.borderInput,
                                 width: 1.5,
                               ),
                             ),
