@@ -511,7 +511,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
         border: Border.all(
-          color: focusNode.hasFocus ? tokens.actionPrimary : tokens.borderDefault,
+          color: focusNode.hasFocus ? tokens.actionPrimary : tokens.borderInput,
         ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
