@@ -1195,8 +1195,13 @@ class _HomePageState extends State<HomePage> {
         final int cols = isWideTablet ? 4 : 2;
         final double innerW = constraints.maxWidth - (hPad * 2);
         final double cw = (innerW - (gap * (cols - 1))) / cols;
-        final double hTall = max(cw + 132, cw * (308 / 185));
-        final double hShort = max(cw * (116 / 185) + 78, cw * (192 / 185));
+        final bool largeText =
+            MediaQuery.textScalerOf(context).scale(1) > 1.35;
+        // F2 Rule 1 (58:6045): slot tinggi = lebar kolom / 0.6 (308 px di HP 393), slot pendek = 192 px.
+        final double hTall = largeText ? max(cw + 132, cw / 0.55) : cw / 0.6;
+        final double hShort = largeText
+            ? cw * (224 / 185)
+            : cw * (192 / 185);
 
         if (isWideTablet) {
           // Pisahkan 4 slot x (tall) & 4 slot y (short) dari blok menjadi 4 kolom,
@@ -1492,13 +1497,16 @@ class _HomePageState extends State<HomePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        (item['title'] ?? '').toString(),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: SirkuitTypography.bodySm(_textDark).copyWith(
-                          fontSize: 13,
-                          height: 18 / 13,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 36),
+                        child: Text(
+                          (item['title'] ?? '').toString(),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: SirkuitTypography.bodySm(_textDark).copyWith(
+                            fontSize: 13,
+                            height: 18 / 13,
+                          ),
                         ),
                       ),
                       const Spacer(),
