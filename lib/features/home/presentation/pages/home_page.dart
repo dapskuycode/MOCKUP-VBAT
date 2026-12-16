@@ -82,6 +82,7 @@ class _HomePageState extends State<HomePage> {
   List<Map<String, dynamic>> _cardSliders = [];
   bool _isInitialLoading = true;
   bool _isLoadingMore = false;
+  bool _loadMoreError = false;
 
   // Template data untuk 2-kolom grid rekomendasi
   final List<Map<String, dynamic>> _productTemplates = [
@@ -252,10 +253,10 @@ class _HomePageState extends State<HomePage> {
       _mosaicBlocks.add(_generateMosaicBlock());
     }
 
-    // Scroll listener untuk infinite scroll
+    // Scroll listener untuk infinite scroll (Figma F1 52:5533: sisa scroll 400 px)
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >=
-          _scrollController.position.maxScrollExtent - 600) {
+          _scrollController.position.maxScrollExtent - 400) {
         _loadMore();
       }
     });
@@ -601,6 +602,7 @@ class _HomePageState extends State<HomePage> {
     if (_isLoadingMore) return;
     setState(() {
       _isLoadingMore = true;
+      _loadMoreError = false;
     });
 
     Future.delayed(const Duration(milliseconds: 800), () {
@@ -933,16 +935,12 @@ class _HomePageState extends State<HomePage> {
             child: Column(
               children: [
                 if (_isLoadingMore)
-                  const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: ProductCardSkeleton()),
-                      SizedBox(width: 7),
-                      Expanded(child: CourseCardSkeleton()),
-                    ],
-                  ),
-                const SirkuitFeedFooter(
-                  state: SirkuitFeedFooterState.loading,
+                  const FeedLoadingSkeletonRow(mixedHomeFeed: true),
+                SirkuitFeedFooter(
+                  state: _loadMoreError
+                      ? SirkuitFeedFooterState.error
+                      : SirkuitFeedFooterState.loading,
+                  onRetry: _loadMore,
                 ),
               ],
             ),
