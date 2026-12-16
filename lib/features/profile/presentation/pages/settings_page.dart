@@ -5,6 +5,7 @@ import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/video_preview_pool.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -19,19 +20,27 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _notifTransaksi = true;
   bool _notifForum = true;
   bool _notifPromo = false;
-  String _autoplayVideo = 'Wi-Fi saja';
+  VideoAutoplayMode _autoplayVideo = VideoAutoplaySettings.mode.value;
 
   @override
   void initState() {
     super.initState();
     _syncThemeFromManager();
     ThemeManager.themeModeNotifier.addListener(_syncThemeFromManager);
+    VideoAutoplaySettings.mode.addListener(_syncAutoplayMode);
+    VideoAutoplaySettings.load();
   }
 
   @override
   void dispose() {
     ThemeManager.themeModeNotifier.removeListener(_syncThemeFromManager);
+    VideoAutoplaySettings.mode.removeListener(_syncAutoplayMode);
     super.dispose();
+  }
+
+  void _syncAutoplayMode() {
+    if (!mounted) return;
+    setState(() => _autoplayVideo = VideoAutoplaySettings.mode.value);
   }
 
   void _syncThemeFromManager() {
@@ -70,7 +79,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _showAutoplaySheet(SirkuitColors tokens) {
-    const options = ['Wi-Fi saja', 'Selalu', 'Nonaktif'];
+    const options = VideoAutoplayMode.values;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -109,7 +118,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(
-                      opt,
+                      opt.label,
                       style: SirkuitTypography.bodyMd(tokens.textPrimary),
                     ),
                     trailing: _autoplayVideo == opt
@@ -117,6 +126,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         : null,
                     onTap: () {
                       setState(() => _autoplayVideo = opt);
+                      VideoAutoplaySettings.setMode(opt);
                       Navigator.of(ctx).pop();
                     },
                   ),
@@ -325,7 +335,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         icon: SirkuitIconName.globe,
                         hue: SirkuitIconHue.sky,
                         title: 'Putar video preview otomatis',
-                        trailingText: _autoplayVideo,
+                        trailingText: _autoplayVideo.label,
                         onTap: () => _showAutoplaySheet(tokens),
                       ),
                     ],
