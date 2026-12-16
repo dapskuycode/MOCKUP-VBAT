@@ -241,7 +241,8 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
                       ],
                       if (attempt == null && overview != null)
                         ..._buildOverviewSection(overview, tokens),
-                      if (attempt?.active == true) ..._question(quiz, tokens),
+                      if (attempt?.active == true)
+                        ..._question(quiz, tokens, isDark),
                       if (attempt != null && !attempt.active)
                         ..._buildResultSection(
                           quiz,
@@ -610,10 +611,14 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
     if (attempt?.active == true) {
       final questions = attempt!.questions;
       final index = _index.clamp(0, questions.length - 1);
+      final currentQuestion = questions[index];
       final bool isLast = index + 1 >= questions.length;
+      final String submitLabel = currentQuestion.type == 'case_study'
+          ? 'Kirim jawaban'
+          : 'Kumpulkan jawaban';
       final Widget primaryBtn = isLast
           ? SirkuitButton(
-              label: 'Kumpulkan jawaban',
+              label: submitLabel,
               onPressed: quiz.busy || !quiz.canAnswer ? null : _confirmSubmit,
             )
           : SirkuitButton(
@@ -708,7 +713,47 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
     );
   }
 
-  List<Widget> _question(QuizController quiz, SirkuitColors tokens) {
+  int _countWords(String? text) {
+    final trimmed = text?.trim() ?? '';
+    if (trimmed.isEmpty) return 0;
+    return trimmed.split(RegExp(r'\s+')).length;
+  }
+
+  Widget _buildQuestionTypeChips(String activeType, SirkuitColors tokens) {
+    const types = [
+      ('mcq', 'Pilihan ganda'),
+      ('short_answer', 'Jawaban singkat'),
+      ('case_study', 'Studi kasus'),
+    ];
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final entry in types)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: activeType == entry.$1
+                  ? tokens.bgBrandSubtle
+                  : tokens.bgMuted,
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            ),
+            child: Text(
+              entry.$2,
+              style: SirkuitTypography.labelMd(
+                activeType == entry.$1 ? tokens.textBrand : tokens.textSecondary,
+              ).copyWith(
+                fontWeight: activeType == entry.$1
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  List<Widget> _question(QuizController quiz, SirkuitColors tokens, bool isDark) {
     final attempt = quiz.attempt!;
     final overview = quiz.overview;
     final questions = attempt.questions;
@@ -799,13 +844,14 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
         ],
       ),
       const SizedBox(height: SirkuitSpacing.s16),
+      _buildQuestionTypeChips(question.type, tokens),
+      const SizedBox(height: SirkuitSpacing.s16),
       Container(
         width: double.infinity,
         padding: const EdgeInsets.all(SirkuitSpacing.s16),
         decoration: BoxDecoration(
           color: tokens.bgSurface,
           borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-          border: Border.all(color: tokens.borderDefault),
         ),
         child: Text(
           question.text,
@@ -833,39 +879,84 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
           if (i < question.options.length - 1)
             const SizedBox(height: SirkuitSpacing.s12),
         ]
-      else
-        TextFormField(
-          key: ValueKey(
-            '${attempt.id}:${question.id}:${quiz.answerEpoch}',
-          ),
-          initialValue: quiz.selected[question.id] ?? '',
-          enabled: quiz.canAnswer,
-          maxLength: 5000,
-          minLines: 3,
-          maxLines: 8,
-          style: SirkuitTypography.bodyMd(tokens.textPrimary),
-          decoration: InputDecoration(
-            labelText: question.type == 'case_study'
-                ? 'Analisis dan bukti Anda'
-                : 'Jawaban Anda',
-            labelStyle: SirkuitTypography.bodyMd(tokens.textSecondary),
-            filled: true,
-            fillColor: tokens.bgSurface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-              borderSide: BorderSide(color: tokens.borderDefault),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-              borderSide: BorderSide(color: tokens.borderDefault),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-              borderSide: BorderSide(color: tokens.actionPrimary, width: 1.5),
+      else ...[
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            border: Border.all(
+              color: isDark ? tokens.borderStrong : const Color(0xFF7C8AA0),
             ),
           ),
-          onChanged: (value) => quiz.choose(question.id, value),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Jawabanmu',
+                style: SirkuitTypography.labelMd(tokens.textSecondary),
+              ),
+              const SizedBox(height: SirkuitSpacing.s8),
+              TextFormField(
+                key: ValueKey(
+                  '${attempt.id}:${question.id}:${quiz.answerEpoch}',
+                ),
+                initialValue: quiz.selected[question.id] ?? '',
+                enabled: quiz.canAnswer,
+                maxLength: 5000,
+                buildCounter: (
+                  _, {
+                  required currentLength,
+                  required isFocused,
+                  maxLength,
+                }) => null,
+                minLines: question.type == 'case_study' ? 4 : 2,
+                maxLines: 8,
+                style: SirkuitTypography.bodyMd(
+                  tokens.textPrimary,
+                ).copyWith(height: 20 / 14),
+                decoration: InputDecoration(
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  hintText: question.type == 'case_study'
+                      ? 'Tuliskan urutan diagnosa dan perbaikan...'
+                      : 'Tuliskan jawaban singkat...',
+                  hintStyle: SirkuitTypography.bodyMd(tokens.textDisabled),
+                ),
+                onChanged: (value) => quiz.choose(question.id, value),
+              ),
+            ],
+          ),
         ),
+        const SizedBox(height: SirkuitSpacing.s16),
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: SirkuitSpacing.s8,
+            runSpacing: SirkuitSpacing.s4,
+            children: [
+              Text(
+                question.type == 'case_study'
+                    ? 'Dinilai otomatis dengan kata kunci'
+                    : 'Jawaban singkat dinilai sesuai kunci',
+                style: SirkuitTypography.bodySm(tokens.textTertiary),
+              ),
+              Text(
+                question.type == 'case_study'
+                    ? '${_countWords(quiz.selected[question.id])} / min. 30 kata'
+                    : '${_countWords(quiz.selected[question.id])} kata',
+                style: SirkuitTypography.labelMd(tokens.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      ],
       const SizedBox(height: SirkuitSpacing.s16),
       Wrap(
         spacing: SirkuitSpacing.s8,
