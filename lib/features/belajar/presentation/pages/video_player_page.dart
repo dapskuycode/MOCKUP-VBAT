@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
@@ -22,6 +23,8 @@ class VideoPlayerPage extends StatefulWidget {
   final bool isFreeClass;
   final int? materialId;
   final String? videoUrl;
+  final String? courseName;
+  final bool initialPreviewEnded;
   final PlaybackRepository? repository;
 
   const VideoPlayerPage({
@@ -33,6 +36,8 @@ class VideoPlayerPage extends StatefulWidget {
     this.isFreeClass = false,
     this.materialId,
     this.videoUrl,
+    this.courseName,
+    this.initialPreviewEnded = false,
     this.repository,
   });
 
@@ -46,7 +51,10 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   PlaybackTracker? _tracker;
   StreamSubscription<YoutubePlayerValue>? _playerEvents;
   Timer? _timer;
+  Timer? _previewTimer;
   int _generation = 0;
+  int _previewRemainingSeconds = 10;
+  bool _previewEnded = false;
   bool _playing = false;
   bool _hasStarted = false;
   bool _loading = true;
@@ -68,10 +76,17 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   @override
   void initState() {
     super.initState();
+    _previewEnded = widget.initialPreviewEnded;
+    if (_previewEnded) {
+      _previewRemainingSeconds = 0;
+      _loading = false;
+    }
     WidgetsBinding.instance.addObserver(this);
     SessionManager.isLoggedIn.addListener(_onSessionChanged);
     if (!widget.isFreeClass) NativeSecurityService.enableSecureMode();
-    _load();
+    if (!_previewEnded) {
+      _load();
+    }
   }
 
   void _onSessionChanged() {
@@ -83,6 +98,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   void _block(String message) {
     _generation++;
     _timer?.cancel();
+    _previewTimer?.cancel();
     _playerEvents?.cancel();
     _controller?.close();
     _controller = null;
@@ -96,9 +112,44 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     }
   }
 
+  void _startPreviewCountdown() {
+    if (!widget.isPreview || _previewEnded) return;
+    _previewTimer?.cancel();
+    _previewTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (!_playing) return;
+      if (_previewRemainingSeconds <= 1) {
+        timer.cancel();
+        _finishPreview();
+        return;
+      }
+      setState(() => _previewRemainingSeconds -= 1);
+    });
+  }
+
+  Future<void> _finishPreview() async {
+    _previewTimer?.cancel();
+    _playing = false;
+    await _controller?.pauseVideo();
+    if (mounted) {
+      setState(() {
+        _previewRemainingSeconds = 0;
+        _previewEnded = true;
+      });
+    }
+  }
+
+  void _openPricelist() {
+    GoRouter.maybeOf(context)?.push('/pricelist');
+  }
+
   Future<void> _load() async {
     final generation = ++_generation;
     _timer?.cancel();
+    _previewTimer?.cancel();
     await _playerEvents?.cancel();
     await _controller?.close();
     _controller = null;
@@ -112,6 +163,27 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
       _error = null;
     });
     final id = _materialId;
+    if ((id == null || id < 1) && widget.isPreview) {
+      final previewVideoId =
+          YoutubePlayerController.convertUrlToId(widget.videoUrl ?? '') ?? '';
+      if (previewVideoId.isNotEmpty) {
+        final controller = YoutubePlayerController.fromVideoId(
+          videoId: previewVideoId,
+          autoPlay: false,
+          params: const YoutubePlayerParams(
+            showControls: false,
+            enableKeyboard: false,
+            showFullscreenButton: false,
+            pointerEvents: PointerEvents.none,
+          ),
+        );
+        _controller = controller;
+      }
+      setState(() {
+        _loading = false;
+      });
+      return;
+    }
     if (id == null || id < 1) {
       _block('ID materi tidak valid. Pilih video dari silabus kelas.');
       return;
@@ -190,8 +262,24 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   }
 
   Future<void> _toggle() async {
+    if (widget.isPreview && _previewEnded) return;
     final controller = _controller;
     final tracker = _tracker;
+    if (widget.isPreview && tracker == null) {
+      if (_playing) {
+        _previewTimer?.cancel();
+        _playing = false;
+        await controller?.pauseVideo();
+      } else {
+        await controller?.setPlaybackRate(1);
+        await controller?.playVideo();
+        _hasStarted = true;
+        _playing = true;
+        _startPreviewCountdown();
+      }
+      if (mounted) setState(() {});
+      return;
+    }
     if (controller == null || tracker == null || !tracker.canPlay) return;
     if (_playing) {
       await controller.pauseVideo();
@@ -210,6 +298,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
       await controller.playVideo();
       _hasStarted = true;
       _playing = true;
+      if (widget.isPreview) _startPreviewCountdown();
     }
     if (mounted) setState(() {});
   }
@@ -264,6 +353,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     WidgetsBinding.instance.removeObserver(this);
     SessionManager.isLoggedIn.removeListener(_onSessionChanged);
     _timer?.cancel();
+    _previewTimer?.cancel();
     _playerEvents?.cancel();
     _controller?.close();
     _tracker?.dispose();
@@ -408,149 +498,222 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                     ],
                   ),
                 ),
-              ] else if (_controller != null) ...[
-                // PlayerArea (Figma 5:241: video 16:9 + bar kontrol gelap #0F141C)
+              ] else if (_controller != null || widget.isPreview) ...[
+                // PlayerArea (Figma 5:241 / 04b 91:5415: video 16:9 + bar kontrol gelap #0F141C)
                 Container(
                   decoration: BoxDecoration(
                     color: const Color(0xFF0F141C),
                     borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: Column(
+                  child: Stack(
                     children: [
-                      YoutubePlayer(
-                        controller: _controller!,
-                        builder: (context, player, controller) => player,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                        child: Column(
-                          children: [
-                            Row(
+                      Column(
+                        children: [
+                          if (_controller != null)
+                            YoutubePlayer(
+                              controller: _controller!,
+                              builder: (context, player, controller) => player,
+                            )
+                          else
+                            const AspectRatio(
+                              aspectRatio: 16 / 9,
+                              child: ColoredBox(color: Color(0xFF0F141C)),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                            child: Column(
                               children: [
-                                InkWell(
-                                  onTap: _tracker?.canPlay == true
-                                      ? _toggle
-                                      : null,
-                                  borderRadius: BorderRadius.circular(20),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(4),
-                                    child: Icon(
-                                      _playing
-                                          ? Icons.pause_rounded
-                                          : Icons.play_arrow_rounded,
-                                      color: Colors.white,
-                                      size: 28,
+                                Row(
+                                  children: [
+                                    InkWell(
+                                      onTap: (_tracker?.canPlay == true ||
+                                              (widget.isPreview && !_previewEnded))
+                                          ? _toggle
+                                          : null,
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(4),
+                                        child: Icon(
+                                          _playing
+                                              ? Icons.pause_rounded
+                                              : Icons.play_arrow_rounded,
+                                          color: Colors.white,
+                                          size: 28,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(2),
-                                    child: LinearProgressIndicator(
-                                      value: snapshot != null
-                                          ? (snapshot.percent / 100).clamp(
-                                              0.0,
-                                              1.0,
-                                            )
-                                          : 0.0,
-                                      minHeight: 4,
-                                      backgroundColor: const Color(0x4DFFFFFF),
-                                      valueColor:
-                                          const AlwaysStoppedAnimation<Color>(
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(2),
+                                        child: LinearProgressIndicator(
+                                          value: widget.isPreview
+                                              ? ((10 - _previewRemainingSeconds) /
+                                                      10)
+                                                  .clamp(0.0, 1.0)
+                                              : (snapshot != null
+                                                  ? (snapshot.percent / 100)
+                                                      .clamp(0.0, 1.0)
+                                                  : 0.0),
+                                          minHeight: 4,
+                                          backgroundColor:
+                                              const Color(0x4DFFFFFF),
+                                          valueColor:
+                                              const AlwaysStoppedAnimation<Color>(
                                             Color(0xFF7AA6E3),
                                           ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  snapshot != null
-                                      ? '${snapshot.percent.toStringAsFixed(0)}%'
-                                      : '0%',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                InkWell(
-                                  onTap: _tracker?.canPlay == true
-                                      ? _rewind
-                                      : null,
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: const Padding(
-                                    padding: EdgeInsets.all(4),
-                                    child: Icon(
-                                      Icons.replay_10_rounded,
-                                      color: Colors.white,
-                                      size: 22,
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      widget.isPreview
+                                          ? '00:${(10 - _previewRemainingSeconds).clamp(0, 10).toString().padLeft(2, '0')} / 00:10'
+                                          : (snapshot != null
+                                              ? '${snapshot.percent.toStringAsFixed(0)}%'
+                                              : '0%'),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                InkWell(
-                                  onTap: _openVideoSettings,
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: const Padding(
-                                    padding: EdgeInsets.all(4),
-                                    child: Icon(
-                                      Icons.settings_outlined,
-                                      color: Colors.white,
-                                      size: 20,
+                                    const SizedBox(width: 10),
+                                    InkWell(
+                                      onTap: _tracker?.canPlay == true
+                                          ? _rewind
+                                          : null,
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.replay_10_rounded,
+                                          color: Colors.white,
+                                          size: 22,
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(width: 4),
+                                    InkWell(
+                                      onTap: _openVideoSettings,
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.settings_outlined,
+                                          color: Colors.white,
+                                          size: 20,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: SirkuitSpacing.s8,
+                                  runSpacing: SirkuitSpacing.s8,
+                                  children: [
+                                    FilledButton.icon(
+                                      onPressed: (_tracker?.canPlay == true ||
+                                              (widget.isPreview && !_previewEnded))
+                                          ? _toggle
+                                          : null,
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: tokens.actionPrimary,
+                                        foregroundColor: tokens.actionOnPrimary,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            SirkuitSpacing.r12,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: Icon(
+                                        _playing ? Icons.pause : Icons.play_arrow,
+                                      ),
+                                      label: Text(_playing ? 'Jeda' : 'Putar'),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: _tracker?.canPlay == true
+                                          ? _rewind
+                                          : null,
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.white,
+                                        side: const BorderSide(
+                                          color: Color(0x4DFFFFFF),
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            SirkuitSpacing.r12,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.replay_10),
+                                      label: const Text('Ulang 10 detik'),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: SirkuitSpacing.s8,
-                              runSpacing: SirkuitSpacing.s8,
-                              children: [
-                                FilledButton.icon(
-                                  onPressed: _tracker?.canPlay == true
-                                      ? _toggle
-                                      : null,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: tokens.actionPrimary,
-                                    foregroundColor: tokens.actionOnPrimary,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        SirkuitSpacing.r12,
-                                      ),
-                                    ),
-                                  ),
-                                  icon: Icon(
-                                    _playing ? Icons.pause : Icons.play_arrow,
-                                  ),
-                                  label: Text(_playing ? 'Jeda' : 'Putar'),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: _tracker?.canPlay == true
-                                      ? _rewind
-                                      : null,
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.white,
-                                    side: const BorderSide(
-                                      color: Color(0x4DFFFFFF),
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        SirkuitSpacing.r12,
-                                      ),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.replay_10),
-                                  label: const Text('Ulang 10 detik'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
+                      if (widget.isPreview && _previewEnded)
+                        Positioned.fill(
+                          child: Container(
+                            color: const Color(0xDB050A14),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SirkuitSpacing.s24,
+                              vertical: SirkuitSpacing.s16,
+                            ),
+                            child: Center(
+                              child: SingleChildScrollView(
+                                physics: const BouncingScrollPhysics(),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 320),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.lock_rounded,
+                                        size: 28,
+                                        color: Colors.white,
+                                      ),
+                                      const SizedBox(height: SirkuitSpacing.s8),
+                                      const Text(
+                                        'Preview 10 detik selesai',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontFamily: SirkuitTypography.fontFamily,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      const SizedBox(height: SirkuitSpacing.s8),
+                                      Text(
+                                        'Beli ${widget.courseName ?? 'Kelas Android'} untuk menonton semua materi, kuis, dan e-sertifikat.',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontFamily: SirkuitTypography.fontFamily,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w400,
+                                          height: 18 / 13,
+                                          color: Color(0xCCFFFFFF),
+                                        ),
+                                      ),
+                                      const SizedBox(height: SirkuitSpacing.s8),
+                                      SirkuitButton(
+                                        label: 'Lihat paket kelas',
+                                        onPressed: _openPricelist,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -824,7 +987,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
           ),
         ),
       ),
-      bottomNavigationBar: _controller != null && snapshot != null
+      bottomNavigationBar: widget.isPreview
           ? SafeArea(
               top: false,
               child: Container(
@@ -832,7 +995,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                   color: tokens.bgSurface,
                   border: Border(top: BorderSide(color: tokens.borderDefault)),
                 ),
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                 child: SirkuitAdaptiveBody(
                   maxWidth: 840,
                   child: Column(
@@ -840,24 +1003,57 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        snapshot.completed
-                            ? 'Video selesai · kamu bisa melanjutkan ke materi berikutnya'
-                            : 'Tombol aktif setelah kamu menonton 95%',
+                        'Kamu sedang melihat preview gratis.',
                         style: SirkuitTypography.bodySm(tokens.textSecondary),
                       ),
                       const SizedBox(height: 8),
                       SirkuitButton(
-                        label: 'Kembali ke silabus',
-                        onPressed: snapshot.completed
-                            ? () => Navigator.of(context).maybePop()
-                            : null,
+                        label: 'Beli kelas · mulai Rp800.000',
+                        onPressed: _openPricelist,
                       ),
                     ],
                   ),
                 ),
               ),
             )
-          : null,
+          : (_controller != null && snapshot != null
+                ? SafeArea(
+                    top: false,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: tokens.bgSurface,
+                        border: Border(
+                          top: BorderSide(color: tokens.borderDefault),
+                        ),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      child: SirkuitAdaptiveBody(
+                        maxWidth: 840,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              snapshot.completed
+                                  ? 'Video selesai · kamu bisa melanjutkan ke materi berikutnya'
+                                  : 'Tombol aktif setelah kamu menonton 95%',
+                              style: SirkuitTypography.bodySm(
+                                tokens.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            SirkuitButton(
+                              label: 'Kembali ke silabus',
+                              onPressed: snapshot.completed
+                                  ? () => Navigator.of(context).maybePop()
+                                  : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                : null),
     );
   }
 }

@@ -246,6 +246,9 @@ class AppRouter {
           final isFreeClass = extra?['isFreeClass'] as bool? ?? false;
           final materialId = extra?['materialId'] as int?;
           final videoUrl = extra?['videoUrl'] as String?;
+          final courseName = extra?['courseName'] as String?;
+          final initialPreviewEnded =
+              extra?['initialPreviewEnded'] as bool? ?? false;
           return VideoPlayerPage(
             title: title.toString(),
             playlist: playlist,
@@ -254,6 +257,8 @@ class AppRouter {
             isFreeClass: isFreeClass,
             materialId: materialId,
             videoUrl: videoUrl,
+            courseName: courseName,
+            initialPreviewEnded: initialPreviewEnded,
           );
         },
       ),
