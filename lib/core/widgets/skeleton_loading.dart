@@ -413,7 +413,7 @@ class BrandPartnerSkeletonList extends StatelessWidget {
   }
 }
 
-/// 6. Skeleton Kartu Kelas (Figma FeedSkeleton jenis=Kelas 50:289)
+/// 6. Skeleton Kartu Kelas (Figma FeedSkeleton jenis=Kelas · judul di atas 97:7620)
 class CourseCardSkeleton extends StatelessWidget {
   final double? width;
 
@@ -436,16 +436,8 @@ class CourseCardSkeleton extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            AspectRatio(
-              aspectRatio: 185 / 116,
-              child: SkeletonBox(
-                borderRadius: 0,
-                width: double.infinity,
-                onCardSurface: true,
-              ),
-            ),
             Padding(
-              padding: EdgeInsets.fromLTRB(10, 10, 10, 12),
+              padding: EdgeInsets.fromLTRB(10, 10, 10, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -466,7 +458,7 @@ class CourseCardSkeleton extends StatelessWidget {
                       onCardSurface: true,
                     ),
                   ),
-                  SizedBox(height: 6),
+                  SizedBox(height: 12),
                   FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: 0.55,
@@ -478,6 +470,14 @@ class CourseCardSkeleton extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+            AspectRatio(
+              aspectRatio: 185 / 116,
+              child: SkeletonBox(
+                borderRadius: 0,
+                width: double.infinity,
+                onCardSurface: true,
               ),
             ),
           ],

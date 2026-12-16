@@ -10,6 +10,7 @@ class VideoPreviewWidget extends StatefulWidget {
 
   final String videoUrl;
   final String fallbackImage;
+  final bool showPromoBadge;
 
   @visibleForTesting
   final VideoPreviewPool<VideoPlayerController>? pool;
@@ -18,6 +19,7 @@ class VideoPreviewWidget extends StatefulWidget {
     super.key,
     required this.videoUrl,
     required this.fallbackImage,
+    this.showPromoBadge = true,
     this.pool,
   });
 
@@ -204,38 +206,39 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
             ),
 
           // Video Badge Overlay
-          Positioned(
-            top: 10,
-            right: 10,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Icon(
-                    Icons.play_circle_filled_rounded,
-                    color: Colors.redAccent,
-                    size: 14,
-                  ),
-                  SizedBox(width: 4),
-                  Text(
-                    "VIDEO PROMO",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
+          if (widget.showPromoBadge)
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Icon(
+                      Icons.play_circle_filled_rounded,
+                      color: Colors.redAccent,
+                      size: 14,
                     ),
-                  ),
-                ],
+                    SizedBox(width: 4),
+                    Text(
+                      "VIDEO PROMO",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
