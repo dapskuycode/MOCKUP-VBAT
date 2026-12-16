@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -94,7 +95,11 @@ class _SponsorAdPopupDialogState extends State<SponsorAdPopupDialog> {
 
   Future<void> _openItem(BuildContext ctx, Map<String, dynamic> item) async {
     final String itemTarget = (item['target_url'] ?? '').toString().trim();
-    if (itemTarget.isEmpty) return;
+    if (itemTarget.isEmpty) {
+      Navigator.of(ctx).pop();
+      GoRouter.maybeOf(ctx)?.push('/sponsor-detail', extra: item);
+      return;
+    }
     try {
       Dio(
         BaseOptions(baseUrl: SessionManager.apiBaseUrl),
@@ -143,7 +148,7 @@ class _SponsorAdPopupDialogState extends State<SponsorAdPopupDialog> {
                       ),
                     ),
                   ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 GestureDetector(
                   onTap: () => Navigator.of(context).pop(),
                   behavior: HitTestBehavior.opaque,
@@ -284,13 +289,11 @@ class _SponsorAdPopupDialogState extends State<SponsorAdPopupDialog> {
                         color: const Color(0xB30F141C),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text(
+                      child: Text(
                         'IKLAN',
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
+                        style: SirkuitTypography.labelSm(Colors.white).copyWith(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
                           letterSpacing: 0.4,
                         ),
                       ),
@@ -325,12 +328,8 @@ class _SponsorAdPopupDialogState extends State<SponsorAdPopupDialog> {
                         sponsorName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.textPrimary,
-                        ),
+                        style: SirkuitTypography.labelLg(tokens.textPrimary)
+                            .copyWith(fontSize: 13, fontWeight: FontWeight.w700),
                       ),
                     ),
                     if (cleanTier.isNotEmpty) ...[
@@ -345,14 +344,11 @@ class _SponsorAdPopupDialogState extends State<SponsorAdPopupDialog> {
                 const SizedBox(height: 10),
                 Text(
                   title,
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: tokens.textPrimary,
-                  ),
+                  style: SirkuitTypography.titleSm(
+                    tokens.textPrimary,
+                  ).copyWith(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
                 Text(
                   subtitle,
                   style: SirkuitTypography.bodySm(tokens.textSecondary),
@@ -362,7 +358,7 @@ class _SponsorAdPopupDialogState extends State<SponsorAdPopupDialog> {
                   label: ctaLabel,
                   onPressed: () => _openItem(context, item),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
                 SirkuitButton(
                   label: 'Jangan tampilkan lagi hari ini',
                   variant: SirkuitButtonVariant.tertiary,
