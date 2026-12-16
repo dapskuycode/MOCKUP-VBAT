@@ -257,23 +257,32 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                SirkuitIcon(SirkuitIconName.flame, size: 20),
-                                SizedBox(width: 6),
-                                Text(
-                                  'FLASH SALE',
-                                  style: TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                    letterSpacing: 0.6,
+                            Expanded(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const SirkuitIcon(
+                                    SirkuitIconName.flame,
+                                    size: 20,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'FLASH SALE',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: SirkuitTypography.labelLg(
+                                        Colors.white,
+                                      ).copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -313,11 +322,11 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
                                     ),
                                     child: Text(
                                       '-$discountPct%',
-                                      style: const TextStyle(
-                                        fontFamily: 'PlusJakartaSans',
+                                      style: SirkuitTypography.labelSm(
+                                        Colors.white,
+                                      ).copyWith(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
-                                        color: Colors.white,
                                         letterSpacing: 0.4,
                                       ),
                                     ),
@@ -335,13 +344,13 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
                                     color: const Color(0xB30F141C),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     'IKLAN',
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
+                                    style: SirkuitTypography.labelSm(
+                                      Colors.white,
+                                    ).copyWith(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
-                                      color: Colors.white,
                                       letterSpacing: 0.4,
                                     ),
                                   ),
@@ -361,40 +370,34 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
                           children: [
                             Text(
                               title,
-                              style: TextStyle(
-                                fontFamily: 'PlusJakartaSans',
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: tokens.textPrimary,
-                              ),
+                              style: SirkuitTypography.titleSm(
+                                tokens.textPrimary,
+                              ).copyWith(fontSize: 15),
                             ),
                             const SizedBox(height: 8),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text(
                                   _formatRupiah(promoPrice),
-                                  style: TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
+                                  style: SirkuitTypography.priceMd(
+                                    tokens.textPrice,
+                                  ).copyWith(
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800,
-                                    color: tokens.textPrice,
                                   ),
                                 ),
-                                if (originalPrice > promoPrice) ...[
-                                  const SizedBox(width: 8),
+                                if (originalPrice > promoPrice)
                                   Text(
                                     _formatRupiah(originalPrice),
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w400,
-                                      color: tokens.textSecondary,
+                                    style: SirkuitTypography.bodySm(
+                                      tokens.textSecondary,
+                                    ).copyWith(
                                       decoration: TextDecoration.lineThrough,
                                     ),
                                   ),
-                                ],
                               ],
                             ),
                             const SizedBox(height: 8),
@@ -404,27 +407,24 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
                                 value: soldProgress,
                                 minHeight: 6,
                                 backgroundColor: tokens.bgPromoSubtle,
-                                valueColor: const AlwaysStoppedAnimation<Color>(
-                                  Color(0xFFFD761A),
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  tokens.badgePromo,
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 8),
                             Text(
                               'Tersisa $stockLeft dari $stockTotal · dijual $storeName',
-                              style: TextStyle(
-                                fontFamily: 'PlusJakartaSans',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: tokens.textSecondary,
-                              ),
+                              style: SirkuitTypography.labelSm(
+                                tokens.textSecondary,
+                              ).copyWith(fontWeight: FontWeight.w500),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 8),
                             SirkuitButton(
                               label: ctaLabel,
                               onPressed: () => _openPromo(context),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 8),
                             SirkuitButton(
                               label: 'Jangan tampilkan lagi hari ini',
                               variant: SirkuitButtonVariant.tertiary,
@@ -436,7 +436,7 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 GestureDetector(
                   onTap: () => Navigator.of(context).pop(),
                   behavior: HitTestBehavior.opaque,
@@ -476,26 +476,20 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
       ),
       child: Text(
         val,
-        style: const TextStyle(
-          fontFamily: 'PlusJakartaSans',
-          fontSize: 12,
+        style: SirkuitTypography.labelMd(const Color(0xFFC2510A)).copyWith(
           fontWeight: FontWeight.w700,
-          color: Color(0xFFC2510A),
         ),
       ),
     );
   }
 
   Widget _buildTimeColon() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 3),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
       child: Text(
         ':',
-        style: TextStyle(
-          fontFamily: 'PlusJakartaSans',
-          fontSize: 12,
+        style: SirkuitTypography.labelMd(Colors.white).copyWith(
           fontWeight: FontWeight.w700,
-          color: Colors.white,
         ),
       ),
     );
