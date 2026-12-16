@@ -292,6 +292,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     final media = MediaQuery.of(context);
     final double bottomPad = (media.padding.bottom + 16).clamp(34.0, 64.0);
     final double maxHeight = widget.isSideSheet
@@ -306,6 +307,11 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
         height: widget.isSideSheet ? media.size.height : null,
         decoration: BoxDecoration(
           color: tokens.bgSurface,
+          border: isDark
+              ? (widget.isSideSheet
+                    ? Border(left: BorderSide(color: tokens.borderDefault))
+                    : Border(top: BorderSide(color: tokens.borderDefault)))
+              : null,
           borderRadius: widget.isSideSheet
               ? const BorderRadius.horizontal(
                   left: Radius.circular(SirkuitSpacing.r24),
@@ -409,12 +415,8 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Text(
                       '–',
-                      style: TextStyle(
-                        fontFamily: SirkuitTypography.fontFamily,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: tokens.textSecondary,
-                      ),
+                      style: SirkuitTypography.bodyMd(tokens.textSecondary)
+                          .copyWith(fontWeight: FontWeight.w500),
                     ),
                   ),
                   Expanded(
@@ -520,12 +522,10 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
         textInputAction: TextInputAction.done,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         onSubmitted: (_) => _commitPriceInputs(),
-        style: TextStyle(
-          fontFamily: SirkuitTypography.fontFamily,
+        style: SirkuitTypography.bodyMd(tokens.textPrimary).copyWith(
           fontSize: 13,
           fontWeight: FontWeight.w500,
           height: 1.2,
-          color: tokens.textPrimary,
         ),
         decoration: const InputDecoration(
           isDense: true,
