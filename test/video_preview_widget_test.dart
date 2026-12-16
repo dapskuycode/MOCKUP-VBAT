@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 import 'package:vbat_ponsel/core/widgets/video_preview_pool.dart';
@@ -15,6 +16,8 @@ void main() {
   late VideoPreviewPool<VideoPlayerController> pool;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    VideoAutoplaySettings.mode.value = VideoAutoplayMode.wifiOnly;
     platform = FakeVideoPlayerPlatform();
     VideoPlayerPlatform.instance = platform;
     VisibilityDetectorController.instance.updateInterval = Duration.zero;
@@ -113,9 +116,68 @@ void main() {
 
     expect(platform.created, isEmpty);
     expect(find.byType(Image), findsOneWidget);
-    // Badge icon + centered play icon.
-    expect(find.byIcon(Icons.play_circle_filled_rounded), findsNWidgets(2));
+    // Top-right label icon (100:5934) + centered play icon.
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.play_circle_filled_rounded), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tearDownTree(tester);
+  });
+
+  testWidgets('hero_priority_wins_over_standard_preview_card', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Row(children: [
+        Expanded(
+          child: VideoPreviewWidget(
+            videoUrl: 'assets/videos/feed.mp4',
+            fallbackImage: 'assets/images/missing_0.jpg',
+            priority: 0,
+            pool: pool,
+          ),
+        ),
+        Expanded(
+          child: VideoPreviewWidget(
+            videoUrl: 'assets/videos/hero.mp4',
+            fallbackImage: 'assets/images/missing_1.jpg',
+            priority: 10,
+            pool: pool,
+          ),
+        ),
+      ]),
+    ));
+    await tester.pumpAndSettle();
+    await flushDisposals(tester);
+    await tester.pumpAndSettle();
+
+    expect(platform.created.length, 1);
+    expect(pool.activeCount, 1);
+    await tearDownTree(tester);
+  });
+
+  testWidgets('autoplay_off_and_mute_controls_work_per_spec', (tester) async {
+    await VideoAutoplaySettings.setMode(VideoAutoplayMode.off);
+    await tester.pumpWidget(MaterialApp(home: preview(0)));
+    await tester.pumpAndSettle();
+    expect(platform.created, isEmpty);
+
+    await VideoAutoplaySettings.setMode(VideoAutoplayMode.wifiOnly);
+    await tester.pumpWidget(MaterialApp(
+      home: VideoPreviewWidget(
+        videoUrl: 'assets/videos/hero_ctrl.mp4',
+        fallbackImage: 'assets/images/missing_0.jpg',
+        showMuteButton: true,
+        showProgressBar: true,
+        pool: pool,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await flushDisposals(tester);
+    await tester.pumpAndSettle();
+
+    expect(platform.created.length, 1);
+    expect(find.byIcon(Icons.volume_off_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.volume_off_rounded));
+    await tester.pump();
+    expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
     await tearDownTree(tester);
   });
 }

@@ -130,6 +130,9 @@ class _HorizontalSponsorSliderState extends State<HorizontalSponsorSlider> {
                       mediaWidget = VideoPreviewWidget(
                         videoUrl: imgPath,
                         fallbackImage: 'assets/images/banner_braderparts.png',
+                        priority: widget.figmaCleanStyle ? 10 : 5,
+                        showMuteButton: true,
+                        showProgressBar: true,
                       );
                     } else if (imgPath.startsWith('http')) {
                       mediaWidget = Image.network(

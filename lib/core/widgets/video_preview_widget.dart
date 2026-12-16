@@ -5,12 +5,24 @@ import 'package:visibility_detector/visibility_detector.dart';
 import 'video_preview_pool.dart';
 
 class VideoPreviewWidget extends StatefulWidget {
-  /// Minimum visible fraction before a preview creates and plays its video.
+  /// Fraksi visibilitas minimum sebelum preview mulai memutar video (>= 60%).
   static const double activationFraction = 0.6;
+
+  /// Fraksi histeresis minimum sebelum preview aktif dihentikan (< 30%, Figma `100:5898`).
+  static const double deactivationFraction = 0.3;
+
+  /// Batas maksimum pengulangan klip preview otomatis (maks. 3x, Figma `100:5898`).
+  static const int defaultMaxLoops = 3;
 
   final String videoUrl;
   final String fallbackImage;
   final bool showPromoBadge;
+  final bool showMuteButton;
+  final bool showProgressBar;
+  final bool initialMuted;
+  final int priority;
+  final int maxLoops;
+  final String durationLabel;
 
   @visibleForTesting
   final VideoPreviewPool<VideoPlayerController>? pool;
@@ -20,6 +32,12 @@ class VideoPreviewWidget extends StatefulWidget {
     required this.videoUrl,
     required this.fallbackImage,
     this.showPromoBadge = true,
+    this.showMuteButton = false,
+    this.showProgressBar = false,
+    this.initialMuted = true,
+    this.priority = 0,
+    this.maxLoops = defaultMaxLoops,
+    this.durationLabel = '0:10',
     this.pool,
   });
 
@@ -27,13 +45,91 @@ class VideoPreviewWidget extends StatefulWidget {
   State<VideoPreviewWidget> createState() => _VideoPreviewWidgetState();
 }
 
-class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
+class _VideoPreviewWidgetState extends State<VideoPreviewWidget>
+    with WidgetsBindingObserver {
   VideoPlayerController? _controller;
+  VideoPlayerController? _listenedController;
   bool _isInitialized = false;
   bool _hasError = false;
+  bool _canAutoplay = true;
+  bool _finishedLoops = false;
+  bool _handlingLoop = false;
+  late bool _isMuted;
+  int _completedLoops = 0;
+  double _lastVisibleFraction = 0;
+
+  final ValueNotifier<({Duration position, Duration duration})>
+      _progressNotifier = ValueNotifier(
+    (position: Duration.zero, duration: Duration.zero),
+  );
 
   VideoPreviewPool<VideoPlayerController> get _pool =>
       widget.pool ?? videoPreviewPool;
+
+  @override
+  void initState() {
+    super.initState();
+    _isMuted = widget.initialMuted;
+    WidgetsBinding.instance.addObserver(this);
+    VideoAutoplaySettings.mode.addListener(_onAutoplaySettingsChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool isRouteCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    final bool isTickerEnabled = TickerMode.valuesOf(context).enabled;
+    final bool reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final bool nextCanAutoplay =
+        isRouteCurrent &&
+        isTickerEnabled &&
+        !reduceMotion &&
+        !VideoAutoplaySettings.isDisabled;
+
+    _canAutoplay = nextCanAutoplay;
+    if (!_canAutoplay && _controller != null) {
+      _detachListener();
+      _controller = null;
+      _isInitialized = false;
+      _pool.release(this);
+    } else if (_canAutoplay &&
+        _controller == null &&
+        !_finishedLoops &&
+        _lastVisibleFraction >= VideoPreviewWidget.activationFraction) {
+      _reportCurrentVisibility();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      if (_controller != null && mounted) {
+        setState(() => _deactivate(_pool));
+      }
+    }
+  }
+
+  void _onAutoplaySettingsChanged() {
+    if (!mounted) return;
+    final bool nextCanAutoplay = !VideoAutoplaySettings.isDisabled &&
+        (ModalRoute.of(context)?.isCurrent ?? true) &&
+        TickerMode.valuesOf(context).enabled &&
+        !(MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+    if (_canAutoplay == nextCanAutoplay) return;
+    setState(() {
+      _canAutoplay = nextCanAutoplay;
+      if (!_canAutoplay) {
+        _deactivate(_pool);
+      }
+    });
+    if (_canAutoplay &&
+        _lastVisibleFraction >= VideoPreviewWidget.activationFraction) {
+      _reportCurrentVisibility();
+    }
+  }
 
   @override
   void didUpdateWidget(covariant VideoPreviewWidget oldWidget) {
@@ -42,6 +138,11 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
       // The detector key changes with the URL, so its next report re-activates.
       _deactivate(oldWidget.pool ?? videoPreviewPool);
       _hasError = false;
+      _finishedLoops = false;
+      _completedLoops = 0;
+    }
+    if (oldWidget.initialMuted != widget.initialMuted && _controller == null) {
+      _isMuted = widget.initialMuted;
     }
   }
 
@@ -58,9 +159,61 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
           );
   }
 
+  void _attachListener(VideoPlayerController controller) {
+    if (_listenedController == controller) return;
+    _detachListener();
+    _listenedController = controller;
+    controller.addListener(_onControllerTick);
+  }
+
+  void _detachListener() {
+    _listenedController?.removeListener(_onControllerTick);
+    _listenedController = null;
+  }
+
+  void _onControllerTick() {
+    final controller = _controller;
+    if (!mounted || controller == null) return;
+    final value = controller.value;
+    _progressNotifier.value = (
+      position: value.position,
+      duration: value.duration,
+    );
+
+    if (value.isInitialized &&
+        value.duration > Duration.zero &&
+        value.position >= value.duration &&
+        !value.isPlaying &&
+        !_handlingLoop) {
+      _handlingLoop = true;
+      _completedLoops++;
+      if (_completedLoops < widget.maxLoops) {
+        controller.seekTo(Duration.zero).then((_) {
+          if (!mounted || _controller != controller) return;
+          controller.play();
+          _handlingLoop = false;
+        }).catchError((_) {
+          _handlingLoop = false;
+        });
+      } else {
+        _handlingLoop = false;
+        setState(() {
+          _finishedLoops = true;
+          _deactivate(_pool);
+        });
+      }
+    }
+  }
+
   /// Called by the pool once this card wins the single playback slot.
   void _activate() {
-    if (!mounted || _controller != null || _hasError) return;
+    if (!mounted ||
+        _controller != null ||
+        _hasError ||
+        !_canAutoplay ||
+        _finishedLoops) {
+      return;
+    }
 
     try {
       final controller = _pool.acquire(
@@ -68,12 +221,19 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
         _createController,
         onEvicted: _onEvicted,
       );
+      _completedLoops = 0;
+      _handlingLoop = false;
+      _attachListener(controller);
       setState(() => _controller = controller);
       controller.initialize().then((_) {
         if (!mounted || _controller != controller) return;
-        controller.setVolume(0.0); // Muted required for browser autoplay
-        controller.setLooping(true);
+        controller.setVolume(_isMuted ? 0.0 : 1.0);
+        controller.setLooping(false);
         controller.play();
+        _progressNotifier.value = (
+          position: Duration.zero,
+          duration: controller.value.duration,
+        );
         setState(() => _isInitialized = true);
       }).catchError((e) {
         debugPrint("Video init error: $e");
@@ -90,22 +250,68 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
 
   /// Disposes the controller (not just pause) so its decoder memory is freed.
   void _deactivate(VideoPreviewPool<VideoPlayerController> pool) {
+    _detachListener();
     _controller = null;
     _isInitialized = false;
+    _handlingLoop = false;
+    _isMuted = widget.initialMuted;
+    _progressNotifier.value = (
+      position: Duration.zero,
+      duration: Duration.zero,
+    );
     pool.release(this);
   }
 
   void _onEvicted() {
     if (!mounted) return;
+    _detachListener();
     setState(() {
       _controller = null;
       _isInitialized = false;
+      _handlingLoop = false;
+      _isMuted = widget.initialMuted;
+      _progressNotifier.value = (
+        position: Duration.zero,
+        duration: Duration.zero,
+      );
     });
+  }
+
+  void _reportCurrentVisibility() {
+    final double effectiveFraction =
+        (!_canAutoplay || _finishedLoops) ? 0.0 : _lastVisibleFraction;
+    _pool.reportVisibility(
+      this,
+      effectiveFraction,
+      threshold: VideoPreviewWidget.activationFraction,
+      onSelected: _activate,
+      priority: widget.priority,
+    );
+  }
+
+  void _toggleMute() {
+    final controller = _controller;
+    if (controller == null || !_isInitialized) return;
+    setState(() {
+      _isMuted = !_isMuted;
+      controller.setVolume(_isMuted ? 0.0 : 1.0);
+    });
+  }
+
+  String _formatClock(Duration d) {
+    final int totalSeconds = d.inSeconds.clamp(0, 5999);
+    final int minutes = totalSeconds ~/ 60;
+    final int seconds = totalSeconds % 60;
+    return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    VideoAutoplaySettings.mode.removeListener(_onAutoplaySettingsChanged);
+    _detachListener();
     _deactivate(_pool);
+    _progressNotifier.dispose();
     super.dispose();
   }
 
@@ -116,17 +322,14 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
       key: ValueKey<Object>((this, widget.videoUrl)),
       onVisibilityChanged: (info) {
         if (!mounted) return;
-        // The pool picks the single most-visible card (BUG-042).
-        _pool.reportVisibility(
-          this,
-          info.visibleFraction,
-          threshold: VideoPreviewWidget.activationFraction,
-          onSelected: _activate,
-        );
-        if (info.visibleFraction < VideoPreviewWidget.activationFraction &&
-            _controller != null) {
-          setState(() => _deactivate(_pool));
+        _lastVisibleFraction = info.visibleFraction;
+        if (info.visibleFraction < VideoPreviewWidget.deactivationFraction) {
+          _finishedLoops = false;
+          if (_controller != null) {
+            setState(() => _deactivate(_pool));
+          }
         }
+        _reportCurrentVisibility();
       },
       child: Stack(
         fit: StackFit.expand,
@@ -179,7 +382,7 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
               ),
             ),
 
-          // Inactive preview: static thumbnail with a play hint
+          // Inactive preview: static thumbnail with a play hint (tanpa spinner di atas poster saat buffering)
           if (_controller == null && !_hasError)
             const Center(
               child: Icon(
@@ -189,54 +392,120 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget> {
               ),
             ),
 
-          // Loading indicator when preparing video
-          if (_controller != null && !_isInitialized && !_hasError)
-            Container(
-              color: Colors.black.withValues(alpha: 0.3),
-              child: const Center(
-                child: SizedBox(
-                  width: 30,
-                  height: 30,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: Colors.white,
+          // Label video (Figma 100:5934: play_arrow 12dp + durasi/sisa klip)
+          if (widget.showPromoBadge)
+            Positioned(
+              top: 10,
+              right: 10,
+              child: ValueListenableBuilder<
+                  ({Duration position, Duration duration})>(
+                valueListenable: _progressNotifier,
+                builder: (context, progress, _) {
+                  final String text;
+                  if (_isInitialized && progress.duration > Duration.zero) {
+                    final Duration remaining =
+                        progress.duration > progress.position
+                            ? progress.duration - progress.position
+                            : Duration.zero;
+                    text = _formatClock(remaining);
+                  } else {
+                    text = widget.durationLabel;
+                  }
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.60),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 12,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          text,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+
+          // Tombol suara 32dp dengan area sentuh 48dp di kanan bawah (Figma 100:5930)
+          if (widget.showMuteButton && _isInitialized && _controller != null)
+            Positioned(
+              right: 2,
+              bottom: 6,
+              child: Semantics(
+                button: true,
+                label: _isMuted ? 'Nyalakan suara' : 'Bisukan suara',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _toggleMute,
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          _isMuted
+                              ? Icons.volume_off_rounded
+                              : Icons.volume_up_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
 
-          // Video Badge Overlay
-          if (widget.showPromoBadge)
+          // Garis progres video 3px di bawah (Figma 100:5932)
+          if (widget.showProgressBar && _isInitialized && _controller != null)
             Positioned(
-              top: 10,
-              right: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.65),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(
-                      Icons.play_circle_filled_rounded,
-                      color: Colors.redAccent,
-                      size: 14,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 3,
+              child: ValueListenableBuilder<
+                  ({Duration position, Duration duration})>(
+                valueListenable: _progressNotifier,
+                builder: (context, progress, _) {
+                  final double ratio = progress.duration.inMilliseconds > 0
+                      ? (progress.position.inMilliseconds /
+                              progress.duration.inMilliseconds)
+                          .clamp(0.0, 1.0)
+                      : 0.0;
+                  return Container(
+                    color: const Color(0x4DFFFFFF),
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: ratio,
+                      heightFactor: 1.0,
+                      child: Container(color: Colors.white),
                     ),
-                    SizedBox(width: 4),
-                    Text(
-                      "VIDEO PROMO",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
         ],

@@ -1,7 +1,56 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
+
+/// Pilihan pemutaran video preview otomatis (`Pengaturan › Video`, Figma `100:5898`).
+enum VideoAutoplayMode {
+  wifiOnly('Wi-Fi saja'),
+  wifiAndCellular('Wi-Fi & data seluler'),
+  off('Mati');
+
+  final String label;
+  const VideoAutoplayMode(this.label);
+
+  static VideoAutoplayMode fromLabel(String? value) {
+    return VideoAutoplayMode.values.firstWhere(
+      (mode) => mode.label == value,
+      orElse: () => VideoAutoplayMode.wifiOnly,
+    );
+  }
+}
+
+/// Preferensi global video preview otomatis yang dibagikan ke `SettingsPage` & `VideoPreviewWidget`.
+class VideoAutoplaySettings {
+  static const String _prefKey = 'vbat_video_autoplay_mode';
+  static final ValueNotifier<VideoAutoplayMode> mode =
+      ValueNotifier<VideoAutoplayMode>(VideoAutoplayMode.wifiOnly);
+
+  static bool get isDisabled => mode.value == VideoAutoplayMode.off;
+
+  static Future<void> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      mode.value = fromStorage(prefs.getString(_prefKey));
+    } catch (_) {
+      // Abaikan jika plugin SharedPreferences belum tersedia di lingkungan uji.
+    }
+  }
+
+  static Future<void> setMode(VideoAutoplayMode nextMode) async {
+    mode.value = nextMode;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefKey, nextMode.label);
+    } catch (_) {
+      // Abaikan pada unit test tanpa channel platform.
+    }
+  }
+
+  static VideoAutoplayMode fromStorage(String? raw) =>
+      VideoAutoplayMode.fromLabel(raw);
+}
 
 /// Caps how many video players exist at once (BUG-002: OutOfMemoryError when
 /// every preview card created its own controller). When full, the oldest
@@ -26,7 +75,8 @@ class VideoPreviewPool<T> {
 
   // Insertion-ordered, so the first key is the oldest owner.
   final Map<Object, ({T value, VoidCallback onEvicted})> _active = {};
-  final Map<Object, ({double fraction, VoidCallback onSelected})> _candidates = {};
+  final Map<Object, ({double fraction, int priority, VoidCallback onSelected})>
+      _candidates = {};
   final Set<Object> _blocked = {};
   final Set<Future<void>> _pendingDisposals = {};
   Timer? _timer;
@@ -67,12 +117,17 @@ class VideoPreviewPool<T> {
     double fraction, {
     required double threshold,
     required VoidCallback onSelected,
+    int priority = 0,
   }) {
     if (fraction < threshold) {
       _candidates.remove(owner);
       _blocked.remove(owner);
     } else {
-      _candidates[owner] = (fraction: fraction, onSelected: onSelected);
+      _candidates[owner] = (
+        fraction: fraction,
+        priority: priority,
+        onSelected: onSelected,
+      );
     }
     _scheduleSelection();
   }
@@ -102,9 +157,12 @@ class VideoPreviewPool<T> {
   Future<void> _select() async {
     final eligible = _candidates.entries.where((e) => !_blocked.contains(e.key));
     if (eligible.isEmpty) return;
-    final winner = eligible
-        .reduce((a, b) => b.value.fraction > a.value.fraction ? b : a)
-        .key;
+    final winner = eligible.reduce((a, b) {
+      if (b.value.priority != a.value.priority) {
+        return b.value.priority > a.value.priority ? b : a;
+      }
+      return b.value.fraction > a.value.fraction ? b : a;
+    }).key;
     if (_active.containsKey(winner)) return;
 
     while (_active.length >= maxActive) {
