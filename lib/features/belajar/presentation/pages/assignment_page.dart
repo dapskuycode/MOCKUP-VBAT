@@ -769,7 +769,7 @@ class _ComposerSection extends StatelessWidget {
                   contentPadding: const EdgeInsets.all(SirkuitSpacing.s12),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                    borderSide: BorderSide(color: tokens.borderStrong),
+                    borderSide: BorderSide(color: tokens.borderInput),
                   ),
                   disabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(SirkuitSpacing.r12),

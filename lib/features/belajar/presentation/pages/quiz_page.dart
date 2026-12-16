@@ -886,9 +886,7 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
           decoration: BoxDecoration(
             color: tokens.bgSurface,
             borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-            border: Border.all(
-              color: isDark ? tokens.borderStrong : const Color(0xFF7C8AA0),
-            ),
+            border: Border.all(color: tokens.borderInput),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
