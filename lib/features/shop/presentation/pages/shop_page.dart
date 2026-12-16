@@ -42,6 +42,8 @@ class _ShopPageState extends State<ShopPage> {
 
   final ScrollController _scrollController = ScrollController();
   bool _isLoadingMore = false;
+  bool _loadMoreError = false;
+  bool _hasReachedEnd = false;
   String? _nextShopCursor;
   bool _hasMoreShopItems = true;
 
@@ -206,6 +208,8 @@ class _ShopPageState extends State<ShopPage> {
   void _selectCategory(String cat) {
     setState(() {
       _selectedCategory = cat;
+      _hasReachedEnd = false;
+      _loadMoreError = false;
       _resetAndPopulateDisplayedProducts();
     });
   }
@@ -348,9 +352,10 @@ class _ShopPageState extends State<ShopPage> {
   }
 
   void _loadMore() async {
-    if (_isLoadingMore) return;
+    if (_isLoadingMore || _hasReachedEnd) return;
     setState(() {
       _isLoadingMore = true;
+      _loadMoreError = false;
     });
 
     // Cek feed berikutnya dari backend jika cursor masih tersedia
@@ -358,7 +363,7 @@ class _ShopPageState extends State<ShopPage> {
       try {
         final feedRes = await FeedRepository.getShopFeed(
           cursor: _nextShopCursor,
-          perPage: 8,
+          perPage: 15,
         );
 
         if (mounted) {
@@ -372,17 +377,39 @@ class _ShopPageState extends State<ShopPage> {
               existingNames.add(item['name']);
             }
           }
+          if (!_hasMoreShopItems && _nextShopCursor == null) {
+            _hasReachedEnd = true;
+          }
         }
-      } catch (_) {}
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _isLoadingMore = false;
+          _loadMoreError = true;
+        });
+        return;
+      }
     }
 
-    // Delay shimmer loading halus 600ms, lalu suntikkan 8 produk acak baru (Infinity Scroll)
+    // Delay shimmer loading halus 600ms, lalu tambahkan batch produk berikutnya
     await Future.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
     setState(() {
       _appendRandomBatch(8);
+      if (!_hasMoreShopItems && _displayedProducts.length >= 30) {
+        _hasReachedEnd = true;
+      }
       _isLoadingMore = false;
     });
+  }
+
+  void _scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -406,7 +433,6 @@ class _ShopPageState extends State<ShopPage> {
     if (_displayedProducts.isEmpty && _availableFilteredProducts.isNotEmpty) {
       _resetAndPopulateDisplayedProducts();
     }
-    final double screenWidth = MediaQuery.sizeOf(context).width;
     final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
     return Scaffold(
@@ -788,28 +814,26 @@ class _ShopPageState extends State<ShopPage> {
                 ),
               ),
 
-            // Skeleton loading placeholder & FeedFooter (`50:295` & `50:313` `state_memua`)
+            // Skeleton loading placeholder & FeedFooter (`F1` `52:5557` + `50:295` + `50:313`)
             if (_isLoadingMore)
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                sliver: SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: SirkuitBreakpoints.productColumns(screenWidth),
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: largeText ? 0.48 : 0.566,
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) => const ProductCardSkeleton(),
-                    childCount: 2,
-                  ),
+              const SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                sliver: SliverToBoxAdapter(
+                  child: FeedLoadingSkeletonRow(mixedHomeFeed: false),
                 ),
               ),
-            const SliverToBoxAdapter(
-              child: SirkuitFeedFooter(
-                state: SirkuitFeedFooterState.loading,
+            if (_displayedProducts.isNotEmpty)
+              SliverToBoxAdapter(
+                child: SirkuitFeedFooter(
+                  state: _loadMoreError
+                      ? SirkuitFeedFooterState.error
+                      : (_hasReachedEnd
+                          ? SirkuitFeedFooterState.end
+                          : SirkuitFeedFooterState.loading),
+                  onRetry: _loadMore,
+                  onScrollTop: _scrollToTop,
+                ),
               ),
-            ),
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
         ),
