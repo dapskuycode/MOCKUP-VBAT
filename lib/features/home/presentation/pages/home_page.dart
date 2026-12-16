@@ -1795,86 +1795,101 @@ class _HomePageState extends State<HomePage> {
       context: context,
       barrierColor: const Color(0x9E0F141C),
       builder: (ctx) => Dialog(
-        backgroundColor: tokens.bgSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
-        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 329),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SirkuitIconTile(
-                  icon: SirkuitIconName.flame,
-                  hue: SirkuitIconHue.orange,
-                  size: SirkuitIconTileSize.s48,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  titleText,
-                  textAlign: TextAlign.center,
-                  style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(days.length, (idx) {
-                    final bool done = idx < filledCount;
-                    return Padding(
-                      padding: EdgeInsets.only(right: idx < 6 ? 6 : 0),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 30,
-                            height: 30,
-                            decoration: BoxDecoration(
-                              color: done
-                                  ? const Color(0xFFFD761A)
-                                  : (isDark
-                                        ? tokens.borderDefault
-                                        : const Color(0xFFE2E8F0)),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            days[idx],
-                            style: SirkuitTypography.labelSm(
-                              tokens.textSecondary,
-                            ).copyWith(fontSize: 10),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  bodyText,
-                  textAlign: TextAlign.center,
-                  style: SirkuitTypography.bodySm(tokens.textSecondary)
-                      .copyWith(fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                SirkuitButton(
-                  label: 'Lanjut belajar',
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    SessionManager.currentTabIndex.value = 2;
-                  },
-                ),
-                const SizedBox(height: 12),
-                SirkuitButton(
-                  label: 'Nanti saja',
-                  variant: SirkuitButtonVariant.tertiary,
-                  onPressed: () => Navigator.pop(ctx),
+          child: Container(
+            decoration: BoxDecoration(
+              color: tokens.bgSurface,
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
+              border: isDark ? Border.all(color: tokens.borderDefault) : null,
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x47000000),
+                  blurRadius: 40,
+                  offset: Offset(0, 16),
                 ),
               ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SirkuitIconTile(
+                    icon: SirkuitIconName.flame,
+                    hue: SirkuitIconHue.orange,
+                    size: SirkuitIconTileSize.s48,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    titleText,
+                    textAlign: TextAlign.center,
+                    style: SirkuitTypography.titleMd(tokens.textPrimary)
+                        .copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 12),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(days.length, (idx) {
+                        final bool done = idx < filledCount;
+                        return Padding(
+                          padding: EdgeInsets.only(right: idx < 6 ? 6 : 0),
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  color: done
+                                      ? tokens.badgePromo
+                                      : (isDark
+                                            ? tokens.borderDefault
+                                            : const Color(0xFFE2E8F0)),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                days[idx],
+                                style: SirkuitTypography.labelSm(
+                                  tokens.textSecondary,
+                                ).copyWith(fontSize: 10),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    bodyText,
+                    textAlign: TextAlign.center,
+                    style: SirkuitTypography.bodySm(tokens.textSecondary)
+                        .copyWith(fontSize: 13),
+                  ),
+                  const SizedBox(height: 12),
+                  SirkuitButton(
+                    label: 'Lanjut belajar',
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      SessionManager.currentTabIndex.value = 2;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  SirkuitButton(
+                    label: 'Nanti saja',
+                    variant: SirkuitButtonVariant.tertiary,
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
