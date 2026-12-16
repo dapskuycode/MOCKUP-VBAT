@@ -1777,21 +1777,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // P3 Dialog streak belajar (Figma 89:5317)
-  void _showStreakDialog() {
+  Future<void> _showSirkuitDialog(List<Widget> children) {
     final tokens = _tokens;
     final bool isDark = _isDark;
-    const days = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
-    final int streakDays = SessionManager.streakDaysNotifier.value;
-    final int filledCount = streakDays.clamp(0, days.length);
-    final String titleText = streakDays > 0
-        ? 'Streak $streakDays hari! 🔥'
-        : 'Mulai streak belajar! 🔥';
-    final String bodyText = streakDays > 0
-        ? 'Kamu belajar $streakDays hari berturut-turut. Tonton 1 materi hari ini agar streak tidak putus.'
-        : 'Tonton 1 materi hari ini untuk mulai membangun streak belajarmu.';
-
-    showDialog(
+    return showDialog<void>(
       context: context,
       barrierColor: const Color(0x9E0F141C),
       builder: (ctx) => Dialog(
@@ -1818,77 +1807,7 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SirkuitIconTile(
-                    icon: SirkuitIconName.flame,
-                    hue: SirkuitIconHue.orange,
-                    size: SirkuitIconTileSize.s48,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    titleText,
-                    textAlign: TextAlign.center,
-                    style: SirkuitTypography.titleMd(tokens.textPrimary)
-                        .copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 12),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(days.length, (idx) {
-                        final bool done = idx < filledCount;
-                        return Padding(
-                          padding: EdgeInsets.only(right: idx < 6 ? 6 : 0),
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 30,
-                                height: 30,
-                                decoration: BoxDecoration(
-                                  color: done
-                                      ? tokens.badgePromo
-                                      : (isDark
-                                            ? tokens.borderDefault
-                                            : const Color(0xFFE2E8F0)),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                days[idx],
-                                style: SirkuitTypography.labelSm(
-                                  tokens.textSecondary,
-                                ).copyWith(fontSize: 10),
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    bodyText,
-                    textAlign: TextAlign.center,
-                    style: SirkuitTypography.bodySm(tokens.textSecondary)
-                        .copyWith(fontSize: 13),
-                  ),
-                  const SizedBox(height: 12),
-                  SirkuitButton(
-                    label: 'Lanjut belajar',
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      SessionManager.currentTabIndex.value = 2;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  SirkuitButton(
-                    label: 'Nanti saja',
-                    variant: SirkuitButtonVariant.tertiary,
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
+                children: children,
               ),
             ),
           ),
@@ -1897,73 +1816,139 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // P3 Dialog streak belajar (Figma 89:5317)
+  void _showStreakDialog() {
+    final tokens = _tokens;
+    final bool isDark = _isDark;
+    const days = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+    final int streakDays = SessionManager.streakDaysNotifier.value;
+    final int filledCount = streakDays.clamp(0, days.length);
+    final String titleText = streakDays > 0
+        ? 'Streak $streakDays hari! 🔥'
+        : 'Mulai streak belajar! 🔥';
+    final String bodyText = streakDays > 0
+        ? 'Kamu belajar $streakDays hari berturut-turut. Tonton 1 materi hari ini agar streak tidak putus.'
+        : 'Tonton 1 materi hari ini untuk mulai membangun streak belajarmu.';
+
+    _showSirkuitDialog([
+      const SirkuitIconTile(
+        icon: SirkuitIconName.flame,
+        hue: SirkuitIconHue.orange,
+        size: SirkuitIconTileSize.s48,
+      ),
+      const SizedBox(height: 12),
+      Text(
+        titleText,
+        textAlign: TextAlign.center,
+        style: SirkuitTypography.titleMd(
+          tokens.textPrimary,
+        ).copyWith(fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 12),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(days.length, (idx) {
+            final bool done = idx < filledCount;
+            return Padding(
+              padding: EdgeInsets.only(right: idx < 6 ? 6 : 0),
+              child: Column(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: done
+                          ? tokens.badgePromo
+                          : (isDark
+                                ? tokens.borderDefault
+                                : const Color(0xFFE2E8F0)),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    days[idx],
+                    style: SirkuitTypography.labelSm(
+                      tokens.textSecondary,
+                    ).copyWith(fontSize: 10),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        bodyText,
+        textAlign: TextAlign.center,
+        style: SirkuitTypography.bodySm(
+          tokens.textSecondary,
+        ).copyWith(fontSize: 13),
+      ),
+      const SizedBox(height: 12),
+      SirkuitButton(
+        label: 'Lanjut belajar',
+        onPressed: () {
+          Navigator.of(context).pop();
+          SessionManager.currentTabIndex.value = 2;
+        },
+      ),
+      const SizedBox(height: 12),
+      SirkuitButton(
+        label: 'Nanti saja',
+        variant: SirkuitButtonVariant.tertiary,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    ]);
+  }
+
   // P4 Dialog benefit anggota KTA (Figma 89:5355)
   void _showMemberDialog() {
     final tokens = _tokens;
-    showDialog(
-      context: context,
-      barrierColor: const Color(0x9E0F141C),
-      builder: (ctx) => Dialog(
-        backgroundColor: tokens.bgSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
-        ),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 329),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SirkuitIconTile(
-                  icon: SirkuitIconName.kta,
-                  hue: SirkuitIconHue.blue,
-                  size: SirkuitIconTileSize.s48,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Keuntungan Anggota VBAT',
-                  textAlign: TextAlign.center,
-                  style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _benefitRow(
-                  SirkuitIconName.bestdeal,
-                  'Diskon 10% suku cadang di BraderParts resmi',
-                ),
-                const SizedBox(height: 10),
-                _benefitRow(
-                  SirkuitIconName.certificate,
-                  'Sertifikat terverifikasi lewat QR KTA',
-                ),
-                const SizedBox(height: 10),
-                _benefitRow(
-                  SirkuitIconName.chat,
-                  'Akses Ruang Konsultasi teknisi',
-                ),
-                const SizedBox(height: 12),
-                SirkuitButton(
-                  label: 'Lihat KTA saya',
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    context.push('/subscription');
-                  },
-                ),
-                const SizedBox(height: 12),
-                SirkuitButton(
-                  label: 'Tutup',
-                  variant: SirkuitButtonVariant.tertiary,
-                  onPressed: () => Navigator.pop(ctx),
-                ),
-              ],
-            ),
-          ),
-        ),
+    _showSirkuitDialog([
+      const SirkuitIconTile(
+        icon: SirkuitIconName.kta,
+        hue: SirkuitIconHue.blue,
+        size: SirkuitIconTileSize.s48,
       ),
-    );
+      const SizedBox(height: 12),
+      Text(
+        'Keuntungan Anggota VBAT',
+        textAlign: TextAlign.center,
+        style: SirkuitTypography.titleMd(
+          tokens.textPrimary,
+        ).copyWith(fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 12),
+      _benefitRow(
+        SirkuitIconName.bestdeal,
+        'Diskon 10% suku cadang di BraderParts resmi',
+      ),
+      const SizedBox(height: 10),
+      _benefitRow(
+        SirkuitIconName.certificate,
+        'Sertifikat terverifikasi lewat QR KTA',
+      ),
+      const SizedBox(height: 10),
+      _benefitRow(SirkuitIconName.chat, 'Akses Ruang Konsultasi teknisi'),
+      const SizedBox(height: 12),
+      SirkuitButton(
+        label: 'Lihat KTA saya',
+        onPressed: () {
+          Navigator.of(context).pop();
+          SessionManager.currentTabIndex.value = 4;
+        },
+      ),
+      const SizedBox(height: 12),
+      SirkuitButton(
+        label: 'Tutup',
+        variant: SirkuitButtonVariant.tertiary,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    ]);
   }
 
   Widget _benefitRow(SirkuitIconName icon, String text) {
