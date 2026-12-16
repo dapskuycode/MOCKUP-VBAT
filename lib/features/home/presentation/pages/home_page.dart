@@ -1777,44 +1777,8 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Future<void> _showSirkuitDialog(List<Widget> children) {
-    final tokens = _tokens;
-    final bool isDark = _isDark;
-    return showDialog<void>(
-      context: context,
-      barrierColor: const Color(0x9E0F141C),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 329),
-          child: Container(
-            decoration: BoxDecoration(
-              color: tokens.bgSurface,
-              borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
-              border: isDark ? Border.all(color: tokens.borderDefault) : null,
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x47000000),
-                  blurRadius: 40,
-                  offset: Offset(0, 16),
-                ),
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: children,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Future<void> _showSirkuitDialog(List<Widget> children) =>
+      _showVbatOverlayDialog(context, children);
 
   // P3 Dialog streak belajar (Figma 89:5317)
   void _showStreakDialog() {
@@ -2174,6 +2138,48 @@ class _SlidingBannerCardWidgetState extends State<SlidingBannerCardWidget> {
   }
 }
 
+Future<void> _showVbatOverlayDialog(
+  BuildContext context,
+  List<Widget> children,
+) {
+  final tokens = ThemeManager.tokens(context);
+  final bool isDark = ThemeManager.isDark(context);
+  return showDialog<void>(
+    context: context,
+    barrierColor: const Color(0x9E0F141C),
+    builder: (ctx) => Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 329),
+        child: Container(
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
+            border: isDark ? Border.all(color: tokens.borderDefault) : null,
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x47000000),
+                blurRadius: 40,
+                offset: Offset(0, 16),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: children,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 // --- Partner Logo Card Widget (1-cell Grid Card) ---
 class PartnerLogoCardWidget extends StatelessWidget {
   final Map<String, dynamic> partner;
@@ -2188,143 +2194,124 @@ class PartnerLogoCardWidget extends StatelessWidget {
         : SponsorTierBadge.cleanTierName(rawTier);
     final String description =
         (data['description'] ??
-                'Mitra distribusi resmi VBAT. Suku cadang asli bergaransi, tools presisi, dan pasokan rutin untuk alumni & teknisi VBAT.')
+                'Mitra distribusi resmi & terverifikasi VBAT. Suku cadang asli bergaransi, tools presisi, dan pasokan rutin untuk alumni & teknisi VBAT.')
             .toString();
     final String? logoPath = data['image'] as String?;
 
-    showDialog(
-      context: context,
-      barrierColor: const Color(0x9E0F141C),
-      builder: (ctx) => Dialog(
-        backgroundColor: tokens.bgSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
+    _showVbatOverlayDialog(context, [
+      Container(
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: tokens.bgBrandSubtle,
+          border: Border.all(color: tokens.borderDefault),
         ),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 329),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: tokens.bgBrandSubtle,
-                    border: Border.all(color: tokens.borderDefault),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: logoPath != null && logoPath.isNotEmpty
-                      ? (logoPath.startsWith('http')
-                            ? Image.network(
-                                logoPath,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => Icon(
-                                  Icons.storefront_rounded,
-                                  color: tokens.textBrand,
-                                  size: 28,
-                                ),
-                              )
-                            : Image.asset(
-                                logoPath,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => Icon(
-                                  Icons.storefront_rounded,
-                                  color: tokens.textBrand,
-                                  size: 28,
-                                ),
-                              ))
-                      : Icon(
-                          data['icon'] as IconData? ?? Icons.storefront_rounded,
-                          color: tokens.textBrand,
-                          size: 28,
-                        ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  partnerName,
-                  textAlign: TextAlign.center,
-                  style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (cleanTier.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  SponsorTierBadge(
-                    rawTier: cleanTier,
-                    fontSize: 13,
-                    iconSize: 18,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    iconSource: SponsorTierStore.iconFor(cleanTier),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Text(
-                  description,
-                  textAlign: TextAlign.center,
-                  style: SirkuitTypography.bodySm(tokens.textSecondary)
-                      .copyWith(fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildGuaranteeTile(
-                        tokens,
-                        icon: SirkuitIconName.seal,
-                        label: '100% ori',
+        clipBehavior: Clip.antiAlias,
+        child: logoPath != null && logoPath.isNotEmpty
+            ? (logoPath.startsWith('http')
+                  ? Image.network(
+                      logoPath,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.storefront_rounded,
+                        color: tokens.textBrand,
+                        size: 28,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildGuaranteeTile(
-                        tokens,
-                        icon: SirkuitIconName.refund,
-                        label: 'Garansi retur',
+                    )
+                  : Image.asset(
+                      logoPath,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.storefront_rounded,
+                        color: tokens.textBrand,
+                        size: 28,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildGuaranteeTile(
-                        tokens,
-                        icon: SirkuitIconName.truck,
-                        label: 'Kirim cepat',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                SirkuitButton(
-                  label: 'Lihat toko',
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    if (GoRouter.maybeOf(context) != null) {
-                      context.push(
-                        '/brand-detail/${Uri.encodeComponent(partnerName)}',
-                      );
-                    } else {
-                      SessionManager.currentTabIndex.value = 1;
-                    }
-                  },
-                ),
-                const SizedBox(height: 12),
-                SirkuitButton(
-                  label: 'Tutup',
-                  variant: SirkuitButtonVariant.tertiary,
-                  onPressed: () => Navigator.pop(ctx),
-                ),
-              ],
-            ),
-          ),
+                    ))
+            : Icon(
+                data['icon'] as IconData? ?? Icons.storefront_rounded,
+                color: tokens.textBrand,
+                size: 28,
+              ),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        partnerName,
+        textAlign: TextAlign.center,
+        style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
+          fontWeight: FontWeight.w700,
         ),
       ),
-    );
+      if (cleanTier.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        SponsorTierBadge(
+          rawTier: cleanTier,
+          fontSize: 13,
+          iconSize: 18,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          iconSource: SponsorTierStore.iconFor(cleanTier),
+        ),
+      ],
+      const SizedBox(height: 12),
+      Text(
+        description,
+        textAlign: TextAlign.center,
+        style: SirkuitTypography.bodySm(tokens.textSecondary).copyWith(
+          fontSize: 13,
+        ),
+      ),
+      const SizedBox(height: 12),
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _buildGuaranteeTile(
+                tokens,
+                icon: SirkuitIconName.seal,
+                label: '100% ori',
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildGuaranteeTile(
+                tokens,
+                icon: SirkuitIconName.refund,
+                label: 'Garansi retur',
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildGuaranteeTile(
+                tokens,
+                icon: SirkuitIconName.truck,
+                label: 'Kirim cepat',
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      SirkuitButton(
+        label: 'Lihat toko',
+        onPressed: () {
+          Navigator.of(context).pop();
+          if (GoRouter.maybeOf(context) != null) {
+            context.push(
+              '/brand-detail/${Uri.encodeComponent(partnerName)}',
+            );
+          } else {
+            SessionManager.currentTabIndex.value = 1;
+          }
+        },
+      ),
+      const SizedBox(height: 12),
+      SirkuitButton(
+        label: 'Tutup',
+        variant: SirkuitButtonVariant.tertiary,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    ]);
   }
 
   Widget _buildGuaranteeTile(
@@ -2339,6 +2326,7 @@ class PartnerLogoCardWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
           SirkuitIcon(icon, size: 24),
@@ -2346,14 +2334,9 @@ class PartnerLogoCardWidget extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: tokens.textPrimary,
-            ),
+            style: SirkuitTypography.labelSm(tokens.textPrimary),
           ),
         ],
       ),
