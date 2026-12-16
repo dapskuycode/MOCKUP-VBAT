@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 
 /// Halaman I3 Direktori konter alumni (`99:5893`).
 class AlumniDirectoryPage extends StatefulWidget {
@@ -121,8 +122,11 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
             backgroundColor: tokens.bgCanvas,
             appBar: AppBar(
               backgroundColor: tokens.bgSurface,
+              foregroundColor: tokens.textPrimary,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
+              scrolledUnderElevation: 0,
+              toolbarHeight: 56,
               leading: IconButton(
                 icon: Icon(
                   Icons.arrow_back_rounded,
@@ -199,71 +203,26 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
                         ),
                       ),
                       const SizedBox(height: SirkuitSpacing.s12),
-                      SizedBox(
-                        height: 30,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: _filters.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(width: SirkuitSpacing.s8),
-                          itemBuilder: (context, index) {
-                            final label = _filters[index];
-                            final selected = _selectedFilter == label;
-                            return InkWell(
-                              onTap: () =>
-                                  setState(() => _selectedFilter = label),
-                              borderRadius: BorderRadius.circular(
-                                SirkuitSpacing.r16,
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: SirkuitSpacing.s12,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? tokens.bgBrandSubtle
-                                      : tokens.bgSurface,
-                                  borderRadius: BorderRadius.circular(
-                                    SirkuitSpacing.r16,
-                                  ),
-                                ),
-                                child: Text(
-                                  label,
-                                  style: TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 12,
-                                    fontWeight: selected
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: selected
-                                        ? tokens.textBrand
-                                        : tokens.textSecondary,
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        child: Row(
+                          children: [
+                            for (int i = 0; i < _filters.length; i++) ...[
+                              if (i > 0) const SizedBox(width: SirkuitSpacing.s8),
+                              _buildFilterChip(tokens, _filters[i]),
+                            ],
+                          ],
                         ),
                       ),
                       const SizedBox(height: SirkuitSpacing.s12),
                       if (shops.isEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(SirkuitSpacing.s24),
-                          decoration: BoxDecoration(
-                            color: tokens.bgSurface,
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.r16,
-                            ),
-                          ),
-                          child: Text(
-                            'Belum ada konter alumni yang cocok dengan pencarianmu.',
-                            textAlign: TextAlign.center,
-                            style: SirkuitTypography.bodyMd(
-                              tokens.textSecondary,
-                            ),
-                          ),
+                        SirkuitStatePresets.emptySearch(
+                          _searchController.text.trim(),
+                          onReset: () {
+                            _searchController.clear();
+                            setState(() => _selectedFilter = 'Terdekat');
+                          },
                         )
                       else
                         Container(
@@ -304,6 +263,32 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
     );
   }
 
+  Widget _buildFilterChip(SirkuitColors tokens, String label) {
+    final bool selected = _selectedFilter == label;
+    return Material(
+      color: selected ? tokens.bgBrandSubtle : tokens.bgSurface,
+      borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+      child: InkWell(
+        onTap: () => setState(() => _selectedFilter = label),
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SirkuitSpacing.s12,
+            vertical: 6,
+          ),
+          child: Text(
+            label,
+            style: SirkuitTypography.labelMd(
+              selected ? tokens.textBrand : tokens.textSecondary,
+            ).copyWith(
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildShopRow(SirkuitColors tokens, _AlumniShop shop) {
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -319,11 +304,9 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
               children: [
                 Text(
                   shop.name,
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
+                  style: SirkuitTypography.labelLg(tokens.textPrimary).copyWith(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: tokens.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -371,12 +354,8 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
                       const SizedBox(width: SirkuitSpacing.s4),
                       Text(
                         'Arah',
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.textBrand,
-                        ),
+                        style: SirkuitTypography.labelMd(tokens.textBrand)
+                            .copyWith(fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
