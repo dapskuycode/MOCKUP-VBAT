@@ -199,10 +199,10 @@ class _ShopPageState extends State<ShopPage> {
     }
   }
 
-  // Reset dan muat ulang produk acak awal (misal saat buka halaman atau ganti kategori)
+  // Reset dan muat ulang produk acak awal (Figma F2 Rule 7: kelipatan 12 item per halaman)
   void _resetAndPopulateDisplayedProducts() {
     _displayedProducts.clear();
-    _appendRandomBatch(14);
+    _appendRandomBatch(12);
   }
 
   void _selectCategory(String cat) {
@@ -358,12 +358,12 @@ class _ShopPageState extends State<ShopPage> {
       _loadMoreError = false;
     });
 
-    // Cek feed berikutnya dari backend jika cursor masih tersedia
+    // Cek feed berikutnya dari backend jika cursor masih tersedia (12 item = 6 baris penuh)
     if (_hasMoreShopItems && _nextShopCursor != null) {
       try {
         final feedRes = await FeedRepository.getShopFeed(
           cursor: _nextShopCursor,
-          perPage: 15,
+          perPage: 12,
         );
 
         if (mounted) {
@@ -391,12 +391,12 @@ class _ShopPageState extends State<ShopPage> {
       }
     }
 
-    // Delay shimmer loading halus 600ms, lalu tambahkan batch produk berikutnya
+    // Delay shimmer loading halus 600ms, lalu tambahkan 12 produk (kelipatan penuh sebelum banner)
     await Future.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
     setState(() {
-      _appendRandomBatch(8);
-      if (!_hasMoreShopItems && _displayedProducts.length >= 30) {
+      _appendRandomBatch(12);
+      if (!_hasMoreShopItems && _displayedProducts.length >= 24) {
         _hasReachedEnd = true;
       }
       _isLoadingMore = false;
@@ -841,12 +841,13 @@ class _ShopPageState extends State<ShopPage> {
     );
   }
 
-  // --- Build Recommendation Slivers with sparse sponsor banners ---
+  // --- Build Recommendation Slivers with sparse sponsor banners (F2 Rule 7) ---
   List<Widget> _buildRecommendationSlivers(
     List<Map<String, String>> products,
   ) {
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
+    final int cols = SirkuitBreakpoints.productColumns(screenWidth);
     List<Widget> slivers = [];
     int groupSize = 6;
     int groupIndex = 0;
@@ -855,37 +856,48 @@ class _ShopPageState extends State<ShopPage> {
 
     while (i < totalCount) {
       final int startIndex = i;
-      final int end = (startIndex + groupSize < totalCount) ? startIndex + groupSize : totalCount;
+      final int end = (startIndex + groupSize < totalCount)
+          ? startIndex + groupSize
+          : totalCount;
       final int count = end - startIndex;
+      final bool isFinalGroup = end >= totalCount;
+      // F2 Rule 7 (58:6051): produk ganjil di ujung dipasangkan dengan kartu "Lihat produk lain".
+      final bool appendTailCard = isFinalGroup && count % cols != 0;
 
       slivers.add(
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           sliver: SliverGrid(
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: SirkuitBreakpoints.productColumns(screenWidth),
+              crossAxisCount: cols,
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: largeText ? 0.48 : 0.566,
+              childAspectRatio: largeText ? 0.48 : 0.585,
             ),
             delegate: SliverChildBuilderDelegate((context, index) {
+              if (appendTailCard && index == count) {
+                return _buildSeeMoreProductsCard(context);
+              }
               final productIndex = (startIndex + index) % products.length;
               final product = products[productIndex];
-              final int? promoDiscount = (_activeEvent != null && _activeEvent!['has_active'] == true)
-                  ? (_activeEvent!['value'] as num?)?.toInt()
-                  : null;
+              final int? promoDiscount =
+                  (_activeEvent != null && _activeEvent!['has_active'] == true)
+                      ? (_activeEvent!['value'] as num?)?.toInt()
+                      : null;
               return _buildProductCard(
                 context,
                 product,
                 promoDiscount: promoDiscount,
               );
-            }, childCount: count),
+            }, childCount: count + (appendTailCard ? 1 : 0)),
           ),
         ),
       );
 
       // Sisipkan sponsor banner setiap 2 grup (kelipatan 12 produk)
-      if (end < totalCount && groupIndex % 2 == 1 && _horizontalSponsorBanners.isNotEmpty) {
+      if (end < totalCount &&
+          groupIndex % 2 == 1 &&
+          _horizontalSponsorBanners.isNotEmpty) {
         slivers.add(SliverToBoxAdapter(child: _buildSponsorBanner(groupIndex)));
       }
 
@@ -893,6 +905,64 @@ class _ShopPageState extends State<ShopPage> {
       i = end;
     }
     return slivers;
+  }
+
+  /// Kartu penyeimbang di ujung grid ganjil (`F2 Rule 7`, `58:6051`).
+  Widget _buildSeeMoreProductsCard(BuildContext context) {
+    final bool isFiltered = _selectedCategory != 'Semua';
+    return Container(
+      decoration: BoxDecoration(
+        color: _tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        border: Border.all(color: _tokens.borderDefault),
+        boxShadow: SirkuitShadows.card(_isDark),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          onTap: () {
+            if (isFiltered) {
+              _selectCategory('Semua');
+            } else {
+              context.push('/best-deals');
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(SirkuitSpacing.s16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SirkuitIconTile(
+                  icon: SirkuitIconName.shop,
+                  hue: SirkuitIconHue.blue,
+                  size: SirkuitIconTileSize.s48,
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                Text(
+                  'Lihat produk lain',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.titleSm(_tokens.textPrimary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s4),
+                Text(
+                  isFiltered
+                      ? 'Tampilkan semua kategori'
+                      : 'Cek promo Best Deal mitra',
+                  textAlign: TextAlign.center,
+                  style: SirkuitTypography.bodySm(_tokens.textSecondary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                Text(
+                  isFiltered ? 'Lihat semua' : 'Buka Best Deal',
+                  style: SirkuitTypography.labelMd(_tokens.textBrand),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   // Backlog 2.2: Dynamic horizontal sponsor banners (1 - 6 slides)
