@@ -790,9 +790,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  Color get _inputBorderColor =>
-      _isDark ? const Color(0xFF64748B) : const Color(0xFF7C8AA0);
-
   Widget _buildTextField({
     required String label,
     required TextEditingController controller,
@@ -829,11 +826,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-              borderSide: BorderSide(color: _inputBorderColor),
+              borderSide: BorderSide(color: tokens.borderInput),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-              borderSide: BorderSide(color: _inputBorderColor),
+              borderSide: BorderSide(color: tokens.borderInput),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
@@ -872,7 +869,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                border: Border.all(color: _inputBorderColor),
+                border: Border.all(color: tokens.borderInput),
               ),
               alignment: Alignment.centerLeft,
               child: Text(
@@ -916,7 +913,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           decoration: BoxDecoration(
             color: tokens.bgSurface,
             borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-            border: Border.all(color: _inputBorderColor),
+            border: Border.all(color: tokens.borderInput),
           ),
           alignment: Alignment.center,
           child: DropdownButtonHideUnderline(
