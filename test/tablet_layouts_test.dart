@@ -29,6 +29,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_header_sliver.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
+import 'package:vbat_ponsel/features/profile/presentation/pages/about_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/guest_profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/help_center_page.dart';
@@ -1691,6 +1692,57 @@ void main() {
       find.text('Bagaimana cara klaim garansi baterai/LCD?'),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('A8 Tentang VBAT Ponsel Compact Dark (153:16631) renders dark version, bordered card, and sheet', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const AboutPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Tentang'), findsOneWidget);
+    expect(find.textContaining('Versi '), findsOneWidget);
+    expect(
+      find.textContaining('PT Quantum Telematika Nusantara'),
+      findsOneWidget,
+    );
+    expect(find.text('Profil perusahaan'), findsOneWidget);
+    expect(find.text('Syarat & ketentuan layanan'), findsOneWidget);
+    expect(find.text('Kebijakan privasi'), findsOneWidget);
+    expect(find.text('Lisensi perangkat lunak'), findsOneWidget);
+
+    final Container menuCard = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('Profil perusahaan'),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration! as BoxDecoration).borderRadius ==
+                      BorderRadius.circular(SirkuitSpacing.r16),
+            ),
+          )
+          .first,
+    );
+    final BoxDecoration menuDeco = menuCard.decoration! as BoxDecoration;
+    expect(menuDeco.color, SirkuitColors.dark.bgSurface);
+    expect(menuDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    await tester.tap(find.text('Profil perusahaan'));
+    await tester.pumpAndSettle();
+    expect(find.text('PT Quantum Telematika Nusantara'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
