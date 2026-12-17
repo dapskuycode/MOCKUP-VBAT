@@ -27,12 +27,14 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/quiz_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
+import 'package:vbat_ponsel/features/home/presentation/pages/home_header_sliver.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/subscription_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/best_deals_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/product_detail_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/shop_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/wishlist_page.dart';
 
 import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
@@ -816,6 +818,43 @@ void main() {
     final BoxDecoration deco = skeletonCard.decoration! as BoxDecoration;
     expect(deco.color, SirkuitColors.dark.bgSurface);
     expect(deco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('B1 Belanja Compact Dark (153:15823) renders dark canvas, sections, and product grid', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const ShopPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.byType(HomeHeaderSliver), findsOneWidget);
+    expect(find.text('Toko Resmi VBAT'), findsOneWidget);
+    expect(find.text('Best Deal'), findsNWidgets(2));
+
+    await tester.scrollUntilVisible(
+      find.byType(SirkuitProductCard).first,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(SirkuitProductCard), findsWidgets);
+
+    await tester.scrollUntilVisible(
+      find.byType(SirkuitFeedFooter),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(SirkuitFeedFooter), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
