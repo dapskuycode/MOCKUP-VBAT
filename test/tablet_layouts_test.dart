@@ -28,6 +28,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/subscription_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/best_deals_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/product_detail_page.dart';
@@ -732,6 +733,40 @@ void main() {
     expect(find.text('Free Premium alumni'), findsOneWidget);
     expect(find.text('Rp100.000'), findsOneWidget);
     expect(find.text('Perpanjang sekarang'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('08 Belanja Best Deal + outbound sheet Compact Dark (153:15713) renders dark borders and sheet', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: const BestDealsPage(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Best Deal'), findsOneWidget);
+
+    final BuildContext pageContext = tester.element(find.byType(BestDealsPage));
+    WishlistHelper.showMarketplaceSheet(
+      pageContext,
+      'Solder Station Digital 75W',
+      'https://shopee.co.id/brader_parts',
+      storeName: 'BraderParts',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kamu akan dibuka di Shopee'), findsOneWidget);
+    expect(find.text('Buka Shopee'), findsOneWidget);
+    expect(find.text('Simpan ke wishlist'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
