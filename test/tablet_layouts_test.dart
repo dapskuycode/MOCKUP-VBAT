@@ -11,6 +11,7 @@ import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
+import 'package:vbat_ponsel/core/widgets/vbat_navigation.dart';
 import 'package:vbat_ponsel/features/auth/presentation/pages/login_page.dart';
 import 'package:vbat_ponsel/features/auth/presentation/pages/register_page.dart';
 import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_tablet_hero.dart';
@@ -1743,6 +1744,51 @@ void main() {
     await tester.tap(find.text('Profil perusahaan'));
     await tester.pumpAndSettle();
     expect(find.text('PT Quantum Telematika Nusantara'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('A1 Akun Dark v1.5.4 (153:18859) renders ProfilePage with dark VbatBottomNav cleanly', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: Scaffold(
+          backgroundColor: SirkuitColors.dark.bgCanvas,
+          body: const ProfilePage(),
+          bottomNavigationBar: VbatBottomNav(
+            activeLogicalIndex: 4,
+            tokens: SirkuitColors.dark,
+            onSelectLogicalIndex: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Container navBox = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(VbatBottomNav),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final BoxDecoration navDeco = navBox.decoration! as BoxDecoration;
+    expect(navDeco.color, SirkuitColors.dark.bgSurface);
+    expect(
+      navDeco.border,
+      Border(top: BorderSide(color: SirkuitColors.dark.borderDefault)),
+    );
+    expect(find.byType(ProfilePage), findsOneWidget);
+    expect(find.text('Akun'), findsNWidgets(2));
+    expect(find.text('KtaCard'), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
