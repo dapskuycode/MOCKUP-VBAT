@@ -32,6 +32,7 @@ import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/guest_profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/profile_page.dart';
+import 'package:vbat_ponsel/features/profile/presentation/pages/settings_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/subscription_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/widgets/kta_digital_card.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/best_deals_page.dart';
@@ -1519,6 +1520,64 @@ void main() {
     expect(find.text('Kamera'), findsOneWidget);
     expect(find.text('Galeri'), findsOneWidget);
     expect(find.text('Hapus foto'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('A5 Pengaturan Compact Dark (153:16475) renders dark theme cards, switches, and section dividers', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const SettingsPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Pengaturan'), findsOneWidget);
+    expect(find.text('TEMA TAMPILAN'), findsOneWidget);
+    expect(find.text('Terang'), findsOneWidget);
+    expect(find.text('Gelap'), findsOneWidget);
+    expect(find.text('Sistem'), findsOneWidget);
+    expect(find.text('NOTIFIKASI'), findsOneWidget);
+    expect(find.text('Pengingat belajar harian'), findsOneWidget);
+    expect(find.text('BAHASA'), findsOneWidget);
+    expect(find.text('VIDEO'), findsOneWidget);
+
+    final Container notifCard = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('Pengingat belajar harian'),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration! as BoxDecoration).borderRadius ==
+                      BorderRadius.circular(SirkuitSpacing.r16),
+            ),
+          )
+          .first,
+    );
+    final BoxDecoration notifDeco = notifCard.decoration! as BoxDecoration;
+    expect(notifDeco.color, SirkuitColors.dark.bgSurface);
+    expect(notifDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    await tester.scrollUntilVisible(
+      find.text('VBAT Ponsel v1.0.0'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('INFORMASI'), findsOneWidget);
+    expect(find.text('Hubungi bantuan'), findsOneWidget);
+    expect(find.text('Kebijakan privasi'), findsOneWidget);
+    expect(find.text('Syarat & ketentuan'), findsOneWidget);
+    expect(find.text('Tentang VBAT Ponsel'), findsOneWidget);
+    expect(find.text('VBAT Ponsel v1.0.0'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
