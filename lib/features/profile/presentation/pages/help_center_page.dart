@@ -142,6 +142,9 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -168,6 +171,9 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                     decoration: BoxDecoration(
                       color: tokens.bgSurface,
                       borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                      border: isDark
+                          ? Border.all(color: tokens.borderDefault)
+                          : null,
                       boxShadow: SirkuitShadows.card(isDark),
                     ),
                     child: TextField(
@@ -216,8 +222,13 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                         children: [
                           Material(
                             color: tokens.bgBrand,
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.r16,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                SirkuitSpacing.r16,
+                              ),
+                              side: isDark
+                                  ? BorderSide(color: tokens.borderDefault)
+                                  : BorderSide.none,
                             ),
                             child: InkWell(
                               onTap: () => _openWhatsAppSupport(isPremium),
@@ -274,6 +285,9 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                                 borderRadius: BorderRadius.circular(
                                   SirkuitSpacing.r12,
                                 ),
+                                border: isDark
+                                    ? Border.all(color: tokens.borderDefault)
+                                    : null,
                               ),
                               child: Row(
                                 children: [
@@ -306,6 +320,9 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                     decoration: BoxDecoration(
                       color: tokens.bgSurface,
                       borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                      border: isDark
+                          ? Border.all(color: tokens.borderDefault)
+                          : null,
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Material(
@@ -376,16 +393,26 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                       decoration: BoxDecoration(
                         color: tokens.bgSurface,
                         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                        border: isDark
+                            ? Border.all(color: tokens.borderDefault)
+                            : null,
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Column(
                         children: [
-                          for (final entry in visibleFaqs)
+                          for (int i = 0; i < visibleFaqs.length; i++) ...[
+                            if (i > 0)
+                              Divider(
+                                height: 1,
+                                thickness: 1,
+                                color: tokens.borderDefault,
+                              ),
                             _buildFaqItem(
                               tokens,
-                              index: entry.key,
-                              faq: entry.value,
+                              index: visibleFaqs[i].key,
+                              faq: visibleFaqs[i].value,
                             ),
+                          ],
                         ],
                       ),
                     ),
