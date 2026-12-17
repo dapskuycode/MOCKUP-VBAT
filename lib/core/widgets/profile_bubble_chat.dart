@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 
 /// Bubble chat tooltip "Lengkapi profile anda" dengan ekor penunjuk ke simbol pensil
 class ProfileBubbleChat extends StatefulWidget {
@@ -39,6 +40,24 @@ class _ProfileBubbleChatState extends State<ProfileBubbleChat>
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = ThemeManager.isDark(context);
+    final tokens = ThemeManager.tokens(context);
+    final List<Color> gradientColors = isDark
+        ? const [Color(0xFF3A250A), Color(0xFF2B1B07)]
+        : const [Color(0xFFFFFBEB), Color(0xFFFEF3C7)];
+    final Color borderColor = isDark
+        ? tokens.statusWarning
+        : const Color(0xFFF59E0B);
+    final Color dotColor = isDark
+        ? tokens.textWarning
+        : const Color(0xFFD97706);
+    final Color textColor = isDark
+        ? const Color(0xFFFDE68A)
+        : const Color(0xFF92400E);
+    final Color tailColor = isDark
+        ? const Color(0xFF2B1B07)
+        : const Color(0xFFFEF3C7);
+
     return AnimatedBuilder(
       animation: _floatAnimation,
       builder: (context, child) {
@@ -58,19 +77,19 @@ class _ProfileBubbleChatState extends State<ProfileBubbleChat>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFFFBEB), Color(0xFFFEF3C7)],
+                gradient: LinearGradient(
+                  colors: gradientColors,
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: const Color(0xFFF59E0B),
+                  color: borderColor,
                   width: 1.2,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.25),
+                    color: borderColor.withValues(alpha: 0.25),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -82,19 +101,19 @@ class _ProfileBubbleChatState extends State<ProfileBubbleChat>
                   Container(
                     width: 7,
                     height: 7,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Color(0xFFD97706),
+                      color: dotColor,
                     ),
                   ),
                   const SizedBox(width: 6),
-                  const Text(
+                  Text(
                     "Lengkapi profile anda",
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF92400E),
+                      color: textColor,
                       decoration: TextDecoration.none,
                     ),
                   ),
@@ -105,8 +124,8 @@ class _ProfileBubbleChatState extends State<ProfileBubbleChat>
             CustomPaint(
               size: const Size(6, 10),
               painter: _BubbleTailPainter(
-                color: const Color(0xFFFEF3C7),
-                borderColor: const Color(0xFFF59E0B),
+                color: tailColor,
+                borderColor: borderColor,
               ),
             ),
           ],

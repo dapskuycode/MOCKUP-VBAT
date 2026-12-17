@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
 /// Dialog transisi saat mengalihkan ke marketplace eksternal (Figma P6 `89:5443`).
@@ -122,10 +123,9 @@ class _MarketplaceRedirectDialogState extends State<MarketplaceRedirectDialog>
                               height: 36,
                               color: tokens.bgBrandSubtle,
                               alignment: Alignment.center,
-                              child: Icon(
-                                Icons.handyman_rounded,
+                              child: const SirkuitIcon(
+                                SirkuitIconName.tools,
                                 size: 20,
-                                color: tokens.textBrand,
                               ),
                             ),
                           ),
@@ -148,22 +148,23 @@ class _MarketplaceRedirectDialogState extends State<MarketplaceRedirectDialog>
                           }),
                         ),
                         const SizedBox(width: 10),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
+                        Container(
+                          width: 36,
+                          height: 36,
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                           child: Image.asset(
                             marketLogo,
-                            width: 36,
-                            height: 36,
                             fit: BoxFit.contain,
                             errorBuilder: (_, _, _) => Container(
-                              width: 36,
-                              height: 36,
                               color: trackColor,
                               alignment: Alignment.center,
-                              child: Icon(
-                                Icons.shopping_bag_rounded,
+                              child: const SirkuitIcon(
+                                SirkuitIconName.shop,
                                 size: 20,
-                                color: brandColor,
                               ),
                             ),
                           ),

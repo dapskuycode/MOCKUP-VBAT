@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 /// Helper untuk mengelola bookmark materi belajar teknisi (terpisah dari Wishlist sparepart toko)
 /// Menyimpan data secara persisten ke SharedPreferences ('learning_bookmarks')
@@ -255,11 +256,13 @@ class BookmarkHelper {
                                             SirkuitSpacing.r12,
                                           ),
                                         ),
-                                        child: Icon(
-                                          isVideo
-                                              ? Icons.play_circle_fill_rounded
-                                              : Icons.menu_book_rounded,
-                                          color: tokens.textBrand,
+                                        child: Center(
+                                          child: SirkuitIcon(
+                                            isVideo
+                                                ? SirkuitIconName.course
+                                                : SirkuitIconName.ebook,
+                                            size: 22,
+                                          ),
                                         ),
                                       ),
                                       title: Text(

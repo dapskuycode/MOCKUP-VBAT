@@ -3,8 +3,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class LmsDeepLinkResolution {
   final bool allowed;
@@ -543,10 +546,11 @@ class PushNotificationService {
 
   /// Dialog riwayat notifikasi untuk pengguna
   static void showNotificationHistoryDialog(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: tokens.bgSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -567,27 +571,21 @@ class PushNotificationService {
                     height: 4,
                     margin: const EdgeInsets.only(top: 12, bottom: 20),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: tokens.borderStrong,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(
-                            Icons.notifications_active_rounded,
-                            color: Color(0xFF1B4F9B),
-                          ),
-                          SizedBox(width: 8),
+                          const SirkuitIcon(SirkuitIconName.bell, size: 22),
+                          const SizedBox(width: 8),
                           Text(
                             "Pemberitahuan",
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF001944),
-                              fontFamily: 'Inter',
+                            style: SirkuitTypography.titleMd(
+                              tokens.textPrimary,
                             ),
                           ),
                         ],
@@ -597,9 +595,9 @@ class PushNotificationService {
                           Navigator.pop(ctx);
                           await markAllAsRead();
                         },
-                        child: const Text(
+                        child: Text(
                           "Tandai Semua Dibaca",
-                          style: TextStyle(fontSize: 12),
+                          style: SirkuitTypography.labelSm(tokens.textBrand),
                         ),
                       ),
                     ],
@@ -607,7 +605,14 @@ class PushNotificationService {
                   const SizedBox(height: 12),
                   Expanded(
                     child: notifs.isEmpty
-                        ? const Center(child: Text("Tidak ada notifikasi"))
+                        ? Center(
+                            child: Text(
+                              "Tidak ada notifikasi",
+                              style: SirkuitTypography.bodyMd(
+                                tokens.textSecondary,
+                              ),
+                            ),
+                          )
                         : ListView.builder(
                             controller: scrollController,
                             itemCount: notifs.length,
@@ -615,33 +620,39 @@ class PushNotificationService {
                               final notif = notifs[index];
                               return Card(
                                 margin: const EdgeInsets.only(bottom: 8),
+                                elevation: 0,
                                 color: notif.isRead
-                                    ? Colors.white
-                                    : const Color(0xFFEFF6FF),
+                                    ? tokens.bgSurfaceRaised
+                                    : tokens.bgBrandSubtle,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  side: BorderSide(color: tokens.borderDefault),
+                                ),
                                 child: ListTile(
-                                  leading: Icon(
+                                  leading: SirkuitIcon(
                                     notif.targetRoute != null
-                                        ? Icons.lock_open_rounded
-                                        : Icons.campaign_rounded,
-                                    color: const Color(0xFF1B4F9B),
+                                        ? SirkuitIconName.bell
+                                        : SirkuitIconName.megaphone,
+                                    size: 22,
                                   ),
                                   title: Text(
                                     notif.title,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                      color: Color(0xFF001944),
-                                    ),
+                                    style: SirkuitTypography.labelLg(
+                                      tokens.textPrimary,
+                                    ).copyWith(fontSize: 13),
                                   ),
                                   subtitle: Text(
                                     notif.body,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11),
+                                    style: SirkuitTypography.bodySm(
+                                      tokens.textSecondary,
+                                    ).copyWith(fontSize: 11),
                                   ),
-                                  trailing: const Icon(
+                                  trailing: Icon(
                                     Icons.chevron_right_rounded,
                                     size: 18,
+                                    color: tokens.textTertiary,
                                   ),
                                   onTap: () async {
                                     Navigator.pop(ctx);

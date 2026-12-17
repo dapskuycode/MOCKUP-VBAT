@@ -10,6 +10,7 @@ import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/marketplace_redirect_dialog.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 
 class WishlistHelper {
@@ -224,10 +225,11 @@ class WishlistHelper {
       return;
     }
 
+    final tokens = ThemeManager.tokens(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: tokens.bgSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -247,38 +249,29 @@ class WishlistHelper {
                     height: 4,
                     margin: const EdgeInsets.only(top: 12, bottom: 20),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: tokens.borderStrong,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(
-                            Icons.favorite_rounded,
-                            color: Colors.red,
-                            size: 24,
-                          ),
-                          SizedBox(width: 8),
+                          const SirkuitIcon(SirkuitIconName.heart, size: 24),
+                          const SizedBox(width: 8),
                           Text(
                             "Wishlist Saya",
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF001944),
-                              fontFamily: 'Inter',
+                            style: SirkuitTypography.titleMd(
+                              tokens.textPrimary,
                             ),
                           ),
                         ],
                       ),
                       Text(
                         "${items.length} Barang",
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey.shade500,
-                          fontWeight: FontWeight.w600,
+                        style: SirkuitTypography.labelMd(
+                          tokens.textSecondary,
                         ),
                       ),
                     ],
@@ -293,14 +286,13 @@ class WishlistHelper {
                                 Icon(
                                   Icons.favorite_border_rounded,
                                   size: 64,
-                                  color: Colors.grey.shade300,
+                                  color: tokens.textDisabled,
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
                                   "Belum ada barang di wishlist",
-                                  style: TextStyle(
-                                    color: Colors.grey.shade500,
-                                    fontSize: 14,
+                                  style: SirkuitTypography.bodyMd(
+                                    tokens.textSecondary,
                                   ),
                                 ),
                               ],
@@ -312,11 +304,12 @@ class WishlistHelper {
                             itemBuilder: (context, index) {
                               final item = items[index];
                               return Card(
+                                color: tokens.bgSurfaceRaised,
                                 margin: const EdgeInsets.only(bottom: 12),
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
-                                  side: BorderSide(color: Colors.grey.shade200),
+                                  side: BorderSide(color: tokens.borderDefault),
                                 ),
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
@@ -326,7 +319,7 @@ class WishlistHelper {
                                         width: 60,
                                         height: 60,
                                         decoration: BoxDecoration(
-                                          color: Colors.grey.shade100,
+                                          color: tokens.bgMuted,
                                           borderRadius: BorderRadius.circular(12),
                                         ),
                                         padding: const EdgeInsets.all(4),
@@ -348,22 +341,16 @@ class WishlistHelper {
                                               item["name"]!,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.bold,
-                                                color: Color(0xFF001944),
-                                                fontFamily: 'Inter',
+                                              style: SirkuitTypography.labelLg(
+                                                tokens.textPrimary,
                                               ),
                                             ),
                                             const SizedBox(height: 4),
                                             Text(
                                               item["price"]!,
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w600,
-                                                color: Color(0xFFFD761A),
-                                                fontFamily: 'Inter',
-                                              ),
+                                              style: SirkuitTypography.priceMd(
+                                                tokens.textPrice,
+                                              ).copyWith(fontSize: 13),
                                             ),
                                           ],
                                         ),
@@ -379,10 +366,9 @@ class WishlistHelper {
                                           );
                                         },
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(
-                                            0xFF1B4F9B,
-                                          ),
-                                          foregroundColor: Colors.white,
+                                          backgroundColor: tokens.actionPrimary,
+                                          foregroundColor:
+                                              tokens.actionOnPrimary,
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 12,
                                             vertical: 8,
@@ -632,11 +618,11 @@ class WishlistHelper {
                           child: const Icon(Icons.shopping_bag_outlined, color: Colors.white, size: 18),
                         ),
                         const SizedBox(width: 14),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              const Text(
                                 "Beli di Shopee",
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
@@ -646,7 +632,9 @@ class WishlistHelper {
                               ),
                               Text(
                                 "Toko resmi mitra terverifikasi",
-                                style: TextStyle(fontSize: 11, color: Color(0xFF737782)),
+                                style: SirkuitTypography.bodySm(
+                                  tokens.textSecondary,
+                                ).copyWith(fontSize: 11),
                               ),
                             ],
                           ),
@@ -690,11 +678,11 @@ class WishlistHelper {
                           child: const Icon(Icons.storefront_outlined, color: Colors.white, size: 18),
                         ),
                         const SizedBox(width: 14),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              const Text(
                                 "Beli di Tokopedia",
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
@@ -704,7 +692,9 @@ class WishlistHelper {
                               ),
                               Text(
                                 "Toko resmi mitra terverifikasi",
-                                style: TextStyle(fontSize: 11, color: Color(0xFF737782)),
+                                style: SirkuitTypography.bodySm(
+                                  tokens.textSecondary,
+                                ).copyWith(fontSize: 11),
                               ),
                             ],
                           ),
