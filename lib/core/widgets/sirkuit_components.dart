@@ -951,7 +951,11 @@ class SirkuitAdaptiveBody extends StatelessWidget {
     if (padding != null) {
       body = Padding(padding: padding!, child: body);
     }
-    return Align(alignment: Alignment.topCenter, child: body);
+    return Align(
+      alignment: Alignment.topCenter,
+      heightFactor: 1.0,
+      child: body,
+    );
   }
 }
 
