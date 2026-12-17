@@ -116,8 +116,9 @@ class KtaDigitalCard extends StatelessWidget {
                     Navigator.of(ctx).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: const Text(
+                        content: Text(
                           'Link verifikasi publik berhasil disalin!',
+                          style: SirkuitTypography.bodySm(tokens.textOnBrand),
                         ),
                         backgroundColor: tokens.bgBrand,
                         behavior: SnackBarBehavior.floating,
@@ -422,47 +423,64 @@ class KtaDigitalCard extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'NO. ANGGOTA',
-                                  style: SirkuitTypography.labelSm(secondaryText)
-                                      .copyWith(
-                                        fontSize: 9,
-                                        letterSpacing: 1.2,
-                                      ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  isPermanent ? memberId : 'VBAT-XXXX-XXXX',
-                                  style: SirkuitTypography.titleSm(primaryText)
-                                      .copyWith(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 1,
-                                      ),
-                                ),
-                              ],
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'NO. ANGGOTA',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        SirkuitTypography.labelSm(secondaryText)
+                                            .copyWith(
+                                              fontSize: 9,
+                                              letterSpacing: 1.2,
+                                            ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    isPermanent ? memberId : 'VBAT-XXXX-XXXX',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        SirkuitTypography.titleSm(primaryText)
+                                            .copyWith(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 1,
+                                            ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  'BERLAKU',
-                                  style: SirkuitTypography.labelSm(secondaryText)
-                                      .copyWith(
-                                        fontSize: 9,
-                                        letterSpacing: 1.2,
-                                      ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  isPermanent ? 'Seumur hidup' : 'Belum aktif',
-                                  style: SirkuitTypography.labelLg(primaryText)
-                                      .copyWith(fontSize: 13),
-                                ),
-                              ],
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    'BERLAKU',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        SirkuitTypography.labelSm(secondaryText)
+                                            .copyWith(
+                                              fontSize: 9,
+                                              letterSpacing: 1.2,
+                                            ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    isPermanent ? 'Seumur hidup' : 'Belum aktif',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        SirkuitTypography.labelLg(primaryText)
+                                            .copyWith(fontSize: 13),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
