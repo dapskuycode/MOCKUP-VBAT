@@ -31,6 +31,7 @@ import 'package:vbat_ponsel/features/home/presentation/pages/home_header_sliver.
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/guest_profile_page.dart';
+import 'package:vbat_ponsel/features/profile/presentation/pages/help_center_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/settings_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/subscription_page.dart';
@@ -1630,6 +1631,66 @@ void main() {
     await tester.pump();
     expect(find.text('TRX-001180'), findsOneWidget);
     expect(find.text('TRX-001234'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('A7 Pusat Bantuan Compact Dark (153:16584) renders dark cards, Pak Tomi banner, and FAQ accordion', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const HelpCenterPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Pusat Bantuan'), findsOneWidget);
+    expect(find.text('Cari topik bantuan…'), findsOneWidget);
+    expect(find.text('Chat Pak Tomi (WhatsApp)'), findsOneWidget);
+    expect(find.text('Email bantuan'), findsOneWidget);
+    expect(find.text('Tanya jawab populer'), findsOneWidget);
+    expect(find.text('Kenapa video tidak bisa dipercepat?'), findsOneWidget);
+
+    Container findBorderedCard(String text) {
+      return tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.text(text),
+              matching: find.byWidgetPredicate(
+                (w) =>
+                    w is Container &&
+                    w.decoration is BoxDecoration &&
+                    (w.decoration! as BoxDecoration).borderRadius ==
+                        BorderRadius.circular(SirkuitSpacing.r16) &&
+                    (w.decoration! as BoxDecoration).color ==
+                        SirkuitColors.dark.bgSurface,
+              ),
+            )
+            .first,
+      );
+    }
+
+    final BoxDecoration emailDeco =
+        findBorderedCard('Email bantuan').decoration! as BoxDecoration;
+    expect(emailDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    final BoxDecoration faqDeco =
+        findBorderedCard('Kenapa video tidak bisa dipercepat?').decoration!
+            as BoxDecoration;
+    expect(faqDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    await tester.enterText(find.byType(TextField), 'garansi');
+    await tester.pump();
+    expect(
+      find.text('Bagaimana cara klaim garansi baterai/LCD?'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
