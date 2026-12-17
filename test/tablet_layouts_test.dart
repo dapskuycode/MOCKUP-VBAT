@@ -23,6 +23,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/offline_download
 import 'package:vbat_ponsel/features/belajar/presentation/pages/pricelist_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
+import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/product_detail_page.dart';
@@ -464,5 +465,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SirkuitSplitLayout), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('01 Beranda Compact Dark (153:18635) uses #0F141C canvas and dark card borders', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const HomePage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Cari kursus atau sparepart...'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // SirkuitProductCard in dark mode renders borderDefault
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: const Scaffold(
+          body: SizedBox(
+            width: 185,
+            height: 308,
+            child: SirkuitProductCard(
+              title: 'LCD iPhone 13 Pro',
+              price: 'Rp1.250.000',
+              image: SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final Container cardContainer = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(SirkuitProductCard),
+        matching: find.byType(Container),
+      ).first,
+    );
+    final BoxDecoration deco = cardContainer.decoration! as BoxDecoration;
+    expect(deco.color, SirkuitColors.dark.bgSurface);
+    expect(deco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 600));
   });
 }
