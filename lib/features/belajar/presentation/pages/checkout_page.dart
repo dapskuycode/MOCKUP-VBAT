@@ -127,267 +127,297 @@ class _CheckoutPageState extends State<CheckoutPage> {
             style: SirkuitTypography.titleSm(tokens.textPrimary),
           ),
         ),
-        body: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
-                  SirkuitSpacing.s16,
-                  SirkuitSpacing.s16,
-                  SirkuitSpacing.s16,
-                  SirkuitSpacing.s24,
-                ),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final bool isSplit =
+                constraints.maxWidth >= SirkuitBreakpoints.mediumMax;
+            final bool isDark = ThemeManager.isDark(context);
+
+            final Widget packageSummaryCard = Container(
+              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+              decoration: BoxDecoration(
+                color: tokens.bgSurface,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                border: isDark ? Border.all(color: tokens.borderDefault) : null,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SirkuitAdaptiveBody(
-                    maxWidth: 640,
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                  Text(
+                    widget.packageTitle,
+                    style: SirkuitTypography.titleSm(tokens.textPrimary),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _effectiveSummary,
+                    style: SirkuitTypography.bodySm(tokens.textSecondary),
+                  ),
+                  if (isSplit) ...[
+                    const SizedBox(height: SirkuitSpacing.s16),
+                    Divider(height: 1, color: tokens.borderDefault),
+                    const SizedBox(height: SirkuitSpacing.s16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            _StepBadge(
-                              number: '1',
-                              label: 'Paket',
-                              active: true,
-                              tokens: tokens,
-                            ),
-                            _StepBadge(
-                              number: '2',
-                              label: 'Data sertifikat',
-                              active: true,
-                              tokens: tokens,
-                            ),
-                            _StepBadge(
-                              number: '3',
-                              label: 'Bayar',
-                              active: false,
-                              tokens: tokens,
-                            ),
-                          ],
+                        Text(
+                          'Total',
+                          style: SirkuitTypography.bodyMd(tokens.textSecondary),
                         ),
-                        const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                          decoration: BoxDecoration(
-                            color: tokens.bgSurface,
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.r16,
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.packageTitle,
-                                style: SirkuitTypography.titleSm(
-                                  tokens.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                _effectiveSummary,
-                                style: SirkuitTypography.bodySm(
-                                  tokens.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                          decoration: BoxDecoration(
-                            color: tokens.bgSurface,
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.r16,
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Konfirmasi data sertifikat',
-                                style: SirkuitTypography.titleSm(
-                                  tokens.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              SirkuitTextField(
-                                controller: _nameController,
-                                label: 'Nama lengkap (untuk sertifikat)',
-                                hintText: 'Masukkan nama lengkap',
-                                helperText:
-                                    'Nama dicetak permanen di sertifikat & KTA',
-                                textInputAction: TextInputAction.done,
-                                onChanged: (_) => setState(() {}),
-                              ),
-                              const SizedBox(height: 10),
-                              InkWell(
-                                onTap: () => setState(
-                                  () => _confirmedPermanentName =
-                                      !_confirmedPermanentName,
-                                ),
-                                borderRadius: BorderRadius.circular(
-                                  SirkuitSpacing.r8,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 2,
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Icon(
-                                        _confirmedPermanentName
-                                            ? Icons.check_box_rounded
-                                            : Icons
-                                                  .check_box_outline_blank_rounded,
-                                        size: 22,
-                                        color: _confirmedPermanentName
-                                            ? tokens.textBrand
-                                            : tokens.textTertiary,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          'Saya paham nama ini dicetak permanen di sertifikat & KTA.',
-                                          style: SirkuitTypography.bodySm(
-                                            tokens.textPrimary,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                          decoration: BoxDecoration(
-                            color: tokens.bgSurface,
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.r16,
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Metode pembayaran',
-                                style: SirkuitTypography.titleSm(
-                                  tokens.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: SirkuitSpacing.s8),
-                              for (
-                                var i = 0;
-                                i < _paymentMethods.length;
-                                i++
-                              ) ...[
-                                InkWell(
-                                  onTap: () =>
-                                      setState(() => _selectedMethodIndex = i),
-                                  borderRadius: BorderRadius.circular(
-                                    SirkuitSpacing.r8,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 2,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          _selectedMethodIndex == i
-                                              ? Icons.radio_button_checked_rounded
-                                              : Icons
-                                                    .radio_button_unchecked_rounded,
-                                          size: 20,
-                                          color: _selectedMethodIndex == i
-                                              ? tokens.textBrand
-                                              : tokens.textTertiary,
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Text(
-                                            _paymentMethods[i],
-                                            style: SirkuitTypography.bodyMd(
-                                              tokens.textPrimary,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: SirkuitSpacing.s8),
-                              ],
-                              Text(
-                                'Diproses aman oleh Midtrans',
-                                style: SirkuitTypography.bodySm(
-                                  tokens.textTertiary,
-                                ),
-                              ),
-                            ],
-                          ),
+                        Text(
+                          widget.packagePrice,
+                          style: SirkuitTypography.priceLg(tokens.textPrimary),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: SirkuitSpacing.s12),
+                    SirkuitButton(
+                      label: 'Bayar sekarang',
+                      onPressed: canSubmit ? _submitPayment : null,
+                    ),
+                  ],
                 ],
               ),
-            ),
-            Container(
-              width: double.infinity,
+            );
+
+            final Widget certificateFormCard = Container(
+              padding: const EdgeInsets.all(SirkuitSpacing.s16),
               decoration: BoxDecoration(
                 color: tokens.bgSurface,
-                border: Border(top: BorderSide(color: tokens.borderDefault)),
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                border: isDark ? Border.all(color: tokens.borderDefault) : null,
               ),
-              child: SafeArea(
-                top: false,
-                minimum: const EdgeInsets.all(SirkuitSpacing.s16),
-                child: SirkuitAdaptiveBody(
-                  maxWidth: 640,
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Konfirmasi data sertifikat',
+                    style: SirkuitTypography.titleSm(tokens.textPrimary),
+                  ),
+                  const SizedBox(height: 10),
+                  SirkuitTextField(
+                    controller: _nameController,
+                    label: 'Nama lengkap (untuk sertifikat)',
+                    hintText: 'Masukkan nama lengkap',
+                    helperText: 'Nama dicetak permanen di sertifikat & KTA',
+                    textInputAction: TextInputAction.done,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    onTap: () => setState(
+                      () =>
+                          _confirmedPermanentName = !_confirmedPermanentName,
+                    ),
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Total',
-                            style: SirkuitTypography.bodyMd(
-                              tokens.textSecondary,
-                            ),
+                          Icon(
+                            _confirmedPermanentName
+                                ? Icons.check_box_rounded
+                                : Icons.check_box_outline_blank_rounded,
+                            size: 22,
+                            color: _confirmedPermanentName
+                                ? tokens.textBrand
+                                : tokens.textTertiary,
                           ),
-                          Text(
-                            widget.packagePrice,
-                            style: SirkuitTypography.priceLg(
-                              tokens.textPrimary,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Saya paham nama ini dicetak permanen di sertifikat & KTA.',
+                              style: SirkuitTypography.bodySm(
+                                tokens.textPrimary,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: SirkuitSpacing.s8),
-                      SirkuitButton(
-                        label: 'Bayar sekarang',
-                        onPressed: canSubmit ? _submitPayment : null,
+                    ),
+                  ),
+                ],
+              ),
+            );
+
+            final Widget paymentMethodsCard = Container(
+              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+              decoration: BoxDecoration(
+                color: tokens.bgSurface,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                border: isDark ? Border.all(color: tokens.borderDefault) : null,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Metode pembayaran',
+                    style: SirkuitTypography.titleSm(tokens.textPrimary),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s8),
+                  for (var i = 0; i < _paymentMethods.length; i++) ...[
+                    InkWell(
+                      onTap: () => setState(() => _selectedMethodIndex = i),
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Icon(
+                              _selectedMethodIndex == i
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              size: 20,
+                              color: _selectedMethodIndex == i
+                                  ? tokens.textBrand
+                                  : tokens.textTertiary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                _paymentMethods[i],
+                                style: SirkuitTypography.bodyMd(
+                                  tokens.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s8),
+                  ],
+                  Text(
+                    'Diproses aman oleh Midtrans',
+                    style: SirkuitTypography.bodySm(tokens.textTertiary),
+                  ),
+                ],
+              ),
+            );
+
+            final Widget stepBadgesRow = Wrap(
+              spacing: 6,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _StepBadge(
+                  number: '1',
+                  label: 'Paket',
+                  active: true,
+                  tokens: tokens,
+                ),
+                _StepBadge(
+                  number: '2',
+                  label: 'Data sertifikat',
+                  active: true,
+                  tokens: tokens,
+                ),
+                _StepBadge(
+                  number: '3',
+                  label: 'Bayar',
+                  active: false,
+                  tokens: tokens,
+                ),
+              ],
+            );
+
+            return Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      isSplit ? SirkuitSpacing.s24 : SirkuitSpacing.s16,
+                      isSplit ? SirkuitSpacing.s24 : SirkuitSpacing.s16,
+                      isSplit ? SirkuitSpacing.s24 : SirkuitSpacing.s16,
+                      SirkuitSpacing.s24,
+                    ),
+                    children: [
+                      SirkuitAdaptiveBody(
+                        maxWidth: isSplit ? 1120 : 640,
+                        padding: EdgeInsets.zero,
+                        child: isSplit
+                            ? SirkuitSplitLayout(
+                                primaryFlex: 6,
+                                secondaryFlex: 4,
+                                spacing: SirkuitSpacing.s24,
+                                primary: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    stepBadgesRow,
+                                    const SizedBox(height: 14),
+                                    certificateFormCard,
+                                    const SizedBox(height: 14),
+                                    paymentMethodsCard,
+                                  ],
+                                ),
+                                secondary: packageSummaryCard,
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  stepBadgesRow,
+                                  const SizedBox(height: 14),
+                                  packageSummaryCard,
+                                  const SizedBox(height: 14),
+                                  certificateFormCard,
+                                  const SizedBox(height: 14),
+                                  paymentMethodsCard,
+                                ],
+                              ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ),
-          ],
+                if (!isSplit)
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      border: Border(
+                        top: BorderSide(color: tokens.borderDefault),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.all(SirkuitSpacing.s16),
+                      child: SirkuitAdaptiveBody(
+                        maxWidth: 640,
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Total',
+                                  style: SirkuitTypography.bodyMd(
+                                    tokens.textSecondary,
+                                  ),
+                                ),
+                                Text(
+                                  widget.packagePrice,
+                                  style: SirkuitTypography.priceLg(
+                                    tokens.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: SirkuitSpacing.s8),
+                            SirkuitButton(
+                              label: 'Bayar sekarang',
+                              onPressed: canSubmit ? _submitPayment : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );

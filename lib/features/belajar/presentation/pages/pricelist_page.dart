@@ -106,83 +106,166 @@ class _PricelistPageState extends State<PricelistPage> {
             style: SirkuitTypography.titleSm(tokens.textPrimary),
           ),
         ),
-        body: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
-                  SirkuitSpacing.s16,
-                  SirkuitSpacing.s16,
-                  SirkuitSpacing.s16,
-                  SirkuitSpacing.s24,
-                ),
-                children: [
-                  SirkuitAdaptiveBody(
-                    maxWidth: 640,
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(SirkuitSpacing.s12),
-                          decoration: BoxDecoration(
-                            color: tokens.bgBrandSubtle,
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.r12,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const SirkuitIcon(
-                                SirkuitIconName.crown,
-                                size: 20,
-                              ),
-                              const SizedBox(width: SirkuitSpacing.s8),
-                              Expanded(
-                                child: Text(
-                                  'Alumni: akses gratis sampai Januari 2027. Paket di bawah untuk pembelian baru.',
-                                  style: SirkuitTypography.bodySm(
-                                    tokens.textBrand,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: SirkuitSpacing.s12),
-                        for (var i = 0; i < _packages.length; i++) ...[
-                          _buildPackageCard(tokens, i),
-                          if (i < _packages.length - 1)
-                            const SizedBox(height: SirkuitSpacing.s12),
-                        ],
-                      ],
-                    ),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final bool isSplit =
+                constraints.maxWidth >= SirkuitBreakpoints.mediumMax;
+            final Widget packagesList = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(SirkuitSpacing.s12),
+                  decoration: BoxDecoration(
+                    color: tokens.bgBrandSubtle,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
                   ),
+                  child: Row(
+                    children: [
+                      const SirkuitIcon(SirkuitIconName.crown, size: 20),
+                      const SizedBox(width: SirkuitSpacing.s8),
+                      Expanded(
+                        child: Text(
+                          'Alumni: akses gratis sampai Januari 2027. Paket di bawah untuk pembelian baru.',
+                          style: SirkuitTypography.bodySm(tokens.textBrand),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: SirkuitSpacing.s12),
+                for (var i = 0; i < _packages.length; i++) ...[
+                  _buildPackageCard(tokens, i),
+                  if (i < _packages.length - 1)
+                    const SizedBox(height: SirkuitSpacing.s12),
                 ],
-              ),
-            ),
-            Container(
-              width: double.infinity,
+              ],
+            );
+
+            final Widget summaryPanel = Container(
+              padding: const EdgeInsets.all(SirkuitSpacing.s20),
               decoration: BoxDecoration(
                 color: tokens.bgSurface,
-                border: Border(top: BorderSide(color: tokens.borderDefault)),
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                border: Border.all(color: tokens.borderDefault),
+                boxShadow: SirkuitShadows.card(isDark),
               ),
-              child: SafeArea(
-                top: false,
-                minimum: const EdgeInsets.all(SirkuitSpacing.s16),
-                child: SirkuitAdaptiveBody(
-                  maxWidth: 640,
-                  padding: EdgeInsets.zero,
-                  child: SirkuitButton(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Ringkasan paket',
+                    style: SirkuitTypography.titleSm(tokens.textPrimary),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s12),
+                  Text(
+                    selected.title,
+                    style: SirkuitTypography.titleMd(tokens.textPrimary),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    selected.subtitle,
+                    style: SirkuitTypography.bodySm(tokens.textSecondary),
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s16),
+                  Divider(height: 1, color: tokens.borderDefault),
+                  const SizedBox(height: SirkuitSpacing.s16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Harga normal',
+                        style: SirkuitTypography.bodySm(tokens.textTertiary),
+                      ),
+                      Text(
+                        selected.normalPrice,
+                        style: SirkuitTypography.bodySm(
+                          tokens.textTertiary,
+                        ).copyWith(decoration: TextDecoration.lineThrough),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Harga promo',
+                        style: SirkuitTypography.labelLg(tokens.textPrimary),
+                      ),
+                      Text(
+                        selected.promoPrice,
+                        style: SirkuitTypography.priceLg(tokens.textBrand),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s16),
+                  SirkuitButton(
                     label: 'Lanjut ke pembayaran · ${selected.promoPrice}',
                     onPressed: () =>
                         _goToCheckout(selected.title, selected.promoPrice),
                   ),
-                ),
+                ],
               ),
-            ),
-          ],
+            );
+
+            return Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      isSplit ? SirkuitSpacing.s24 : SirkuitSpacing.s16,
+                      isSplit ? SirkuitSpacing.s24 : SirkuitSpacing.s16,
+                      isSplit ? SirkuitSpacing.s24 : SirkuitSpacing.s16,
+                      SirkuitSpacing.s24,
+                    ),
+                    children: [
+                      SirkuitAdaptiveBody(
+                        maxWidth: isSplit ? 1120 : 640,
+                        padding: EdgeInsets.zero,
+                        child: isSplit
+                            ? SirkuitSplitLayout(
+                                primaryFlex: 6,
+                                secondaryFlex: 4,
+                                spacing: SirkuitSpacing.s24,
+                                primary: packagesList,
+                                secondary: summaryPanel,
+                              )
+                            : packagesList,
+                      ),
+                    ],
+                  ),
+                ),
+                if (!isSplit)
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      border: Border(
+                        top: BorderSide(color: tokens.borderDefault),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.all(SirkuitSpacing.s16),
+                      child: SirkuitAdaptiveBody(
+                        maxWidth: 640,
+                        padding: EdgeInsets.zero,
+                        child: SirkuitButton(
+                          label:
+                              'Lanjut ke pembayaran · ${selected.promoPrice}',
+                          onPressed: () => _goToCheckout(
+                            selected.title,
+                            selected.promoPrice,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
