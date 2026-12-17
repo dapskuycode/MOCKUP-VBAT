@@ -93,6 +93,9 @@ void showVbatBadgeDialog(
     builder: (ctx) => Dialog(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
+        side: ThemeManager.isDark(ctx)
+            ? BorderSide(color: tokens.borderDefault)
+            : BorderSide.none,
       ),
       backgroundColor: tokens.bgSurface,
       child: Padding(
@@ -218,17 +221,24 @@ class GamificationBadgesSection extends StatelessWidget {
               decoration: BoxDecoration(
                 color: tokens.bgSurface,
                 borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                border: effectiveDark
+                    ? Border.all(color: tokens.borderDefault)
+                    : null,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Badge & pencapaian',
-                        style: SirkuitTypography.titleSm(tokens.textPrimary),
+                      Expanded(
+                        child: Text(
+                          'Badge & pencapaian',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SirkuitTypography.titleSm(tokens.textPrimary),
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       InkWell(
                         onTap: () => _openAllBadges(context),
                         borderRadius: BorderRadius.circular(SirkuitSpacing.r4),

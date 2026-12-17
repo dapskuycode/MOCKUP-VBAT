@@ -34,11 +34,14 @@ class KtaDigitalCard extends StatelessWidget {
 
     showDialog(
       context: context,
-      barrierColor: const Color(0x8C0F172A),
+      barrierColor: const Color(0x8C0F141C),
       builder: (ctx) => Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(SirkuitSpacing.r24),
+          side: ThemeManager.isDark(ctx)
+              ? BorderSide(color: tokens.borderDefault)
+              : BorderSide.none,
         ),
         backgroundColor: tokens.bgSurface,
         child: ConstrainedBox(
@@ -235,6 +238,7 @@ class KtaDigitalCard extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
                                   width: 28,
@@ -252,6 +256,8 @@ class KtaDigitalCard extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 Text(
                                   'VBAT PONSEL',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: SirkuitTypography.labelMd(primaryText)
                                       .copyWith(
                                         fontWeight: FontWeight.w700,
@@ -260,23 +266,32 @@ class KtaDigitalCard extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  'KARTU TANDA ANGGOTA',
-                                  style: SirkuitTypography.labelSm(primaryText)
-                                      .copyWith(
-                                        fontSize: 9,
-                                        letterSpacing: 1.4,
-                                      ),
-                                ),
-                                Text(
-                                  'VBAT Academy · Member',
-                                  style: SirkuitTypography.bodySm(secondaryText)
-                                      .copyWith(fontSize: 10),
-                                ),
-                              ],
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    'KARTU TANDA ANGGOTA',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: SirkuitTypography.labelSm(
+                                      primaryText,
+                                    ).copyWith(
+                                      fontSize: 9,
+                                      letterSpacing: 1.4,
+                                    ),
+                                  ),
+                                  Text(
+                                    'VBAT Academy · Member',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: SirkuitTypography.bodySm(
+                                      secondaryText,
+                                    ).copyWith(fontSize: 10),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
