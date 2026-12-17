@@ -27,6 +27,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_pag
 import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
+import 'package:vbat_ponsel/features/profile/presentation/pages/subscription_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/product_detail_page.dart';
@@ -707,6 +708,30 @@ void main() {
     expect(find.text('SERTIFIKAT KOMPETENSI'), findsOneWidget);
     expect(find.text('Sertifikat valid · tercatat resmi'), findsOneWidget);
     expect(find.text('Salin tautan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('07 Langganan Compact Dark (153:15666) renders dark canvas, KTA card, and plan benefits', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: const SubscriptionPage(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Langganan & Akses'), findsOneWidget);
+    expect(find.text('KTA VBAT'), findsOneWidget);
+    expect(find.text('Free Premium alumni'), findsOneWidget);
+    expect(find.text('Rp100.000'), findsOneWidget);
+    expect(find.text('Perpanjang sekarang'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
