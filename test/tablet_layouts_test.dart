@@ -1,0 +1,374 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/features/belajar/data/repositories/course_repository_impl.dart';
+import 'package:vbat_ponsel/features/belajar/data/repositories/results_repository.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/checkout_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/course_syllabus_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_results_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/offline_downloads_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/pricelist_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets.dart';
+import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/product_detail_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/wishlist_page.dart';
+
+import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
+import 'results_test.dart' show courseResult, credential;
+import 'student_courses_test.dart' show courseJson, pageJson, syllabusJson;
+
+void _setLogicalSize(WidgetTester tester, Size size) {
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = size;
+  addTearDown(() {
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+}
+
+Widget _wrapRouter({
+  required Widget home,
+  ThemeMode themeMode = ThemeMode.light,
+}) {
+  ThemeManager.themeModeNotifier.value = themeMode;
+  final router = GoRouter(
+    initialLocation: '/test',
+    routes: [
+      GoRoute(path: '/test', builder: (_, _) => home),
+      GoRoute(
+        path: '/offline-downloads',
+        builder: (_, _) => const Scaffold(body: Text('offline_downloads')),
+      ),
+      GoRoute(
+        path: '/learning-search',
+        builder: (_, _) => const Scaffold(body: Text('learning_search')),
+      ),
+      GoRoute(
+        path: '/checkout',
+        builder: (_, _) => const Scaffold(body: Text('checkout_route')),
+      ),
+      GoRoute(
+        path: '/brand-detail/:name',
+        builder: (_, s) => Scaffold(body: Text('brand_${s.pathParameters['name']}')),
+      ),
+      GoRoute(
+        path: '/forum-detail',
+        builder: (_, _) => const Scaffold(body: Text('forum_detail')),
+      ),
+      GoRoute(
+        path: '/product-detail',
+        builder: (_, _) => const Scaffold(body: Text('product_detail')),
+      ),
+      GoRoute(
+        path: '/best-deals',
+        builder: (_, _) => const Scaffold(body: Text('best_deals')),
+      ),
+    ],
+  );
+  return MaterialApp.router(
+    theme: ThemeManager.lightTheme,
+    darkTheme: ThemeManager.darkTheme,
+    themeMode: themeMode,
+    routerConfig: router,
+  );
+}
+
+Future<void> _seedSession() async {
+  SessionManager.dioFactoryOverride = (o) => Dio(o)
+    ..httpClientAdapter = FixtureAdapter(
+      (r) => jsonBody(
+        r.path == '/auth/me' ? profile(1) : {'success': true, 'data': {}},
+      ),
+    );
+  await SessionManager.saveSession(
+    token: 'fixture-token',
+    name: '',
+    email: '',
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    FlutterSecureStorage.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({});
+    WishlistHelper.items.clear();
+    WishlistHelper.itemsCountNotifier.value = 0;
+    ThemeManager.themeModeNotifier.value = ThemeMode.light;
+    await _seedSession();
+  });
+
+  tearDown(() async {
+    WishlistHelper.items.clear();
+    WishlistHelper.itemsCountNotifier.value = 0;
+    await SessionManager.logout(revoke: false);
+    SessionManager.dioFactoryOverride = null;
+  });
+
+  testWidgets('TB02: Belajar tablet header exposes Unduhan CTA on landscape', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(1194, 834));
+
+    final dio = Dio()
+      ..httpClientAdapter = FixtureAdapter(
+        (r) => jsonBody(pageJson([courseJson(id: 1)], scope: 'catalog')),
+      );
+    final repo = CourseRepositoryImpl(apiClient: ApiClient(dio: dio));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: LearningPage(repository: repo, initialScope: 'catalog')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Unduhan'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TB03: CourseSyllabusPage renders split layout on 1194x834', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(1194, 834));
+
+    final dio = Dio()
+      ..httpClientAdapter = FixtureAdapter((r) => jsonBody(syllabusJson()));
+    final repo = CourseRepositoryImpl(apiClient: ApiClient(dio: dio));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: CourseSyllabusPage(courseId: 1, repository: repo)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
+    expect(find.text('Silabus'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TB06, TB12, TB13: Shop tablet split and grid render cleanly', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(1194, 834));
+
+    // TB06 ProductDetailPage
+    await tester.pumpWidget(
+      _wrapRouter(
+        home: const ProductDetailPage(
+          productData: {
+            'name': 'Solder Uap 858D',
+            'price': 'Rp450.000',
+            'store': 'BraderParts',
+            'marketplace': 'Shopee',
+            'link': 'https://shopee.co.id/test',
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // TB12 BrandPage + BrandDetailPage
+    await tester.pumpWidget(_wrapRouter(home: const BrandPage()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const BrandDetailPage(brandName: 'Samsung')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Partner resmi sparepart Samsung'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // TB13 WishlistPage in 834x1194 portrait dark mode
+    _setLogicalSize(tester, const Size(834, 1194));
+    WishlistHelper.items.addAll([
+      {
+        'name': 'Baterai iPhone 13',
+        'price': 'Rp320.000',
+        'store': 'BraderParts Official',
+        'link': 'https://shopee.co.id/a',
+      },
+      {
+        'name': 'IC Power PM8150',
+        'price': 'Rp95.000',
+        'store': 'BraderParts Official',
+        'link': 'https://tokopedia.com/b',
+      },
+      {
+        'name': 'Kawat Jumper 0.02mm',
+        'price': 'Rp45.000',
+        'store': 'BraderParts Official',
+        'link': 'https://shopee.co.id/c',
+      },
+    ]);
+    await tester.pumpWidget(
+      _wrapRouter(home: const WishlistPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Baterai iPhone 13'), findsOneWidget);
+    expect(find.text('IC Power PM8150'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TB17 & TB26: Results hardware & credentials use split layout', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(1194, 834));
+
+    final dio = Dio()
+      ..httpClientAdapter = FixtureAdapter((r) {
+        if (r.path.contains('credentials')) {
+          return jsonBody({
+            'success': true,
+            'data': {
+              'items': [credential()],
+              'page': 1,
+              'last_page': 1,
+            },
+          });
+        }
+        return jsonBody({
+          'success': true,
+          'data': {
+            'courses': [courseResult()],
+            'page': 1,
+            'last_page': 1,
+          },
+        });
+      });
+    final repo = ResultsRepository(ApiClient(dio: dio));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        home: LearningResultsPage(section: 'hardware', repository: repo),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        home: LearningResultsPage(section: 'credentials', repository: repo),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TB18, TB19, TB23: Pricelist, Checkout, Forum, Downloads split', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(1194, 834));
+
+    await tester.pumpWidget(_wrapRouter(home: const PricelistPage()));
+    await tester.pumpAndSettle();
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
+    expect(find.text('Ringkasan paket'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(_wrapRouter(home: const CheckoutPage()));
+    await tester.pumpAndSettle();
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
+    expect(find.text('Bayar sekarang'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(_wrapRouter(home: const ForumPage()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Bagikan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(_wrapRouter(home: const OfflineDownloadsPage()));
+    await tester.pumpAndSettle();
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TB25: HardwareLockedSheet shows Dialog on tablet and Sheet on phone', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(834, 1194));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () => HardwareLockedSheet.show(
+                  context,
+                  prerequisiteTitle: 'Kelas Android',
+                  description: 'Tuntaskan materi.',
+                  ctaLabel: 'Lanjutkan',
+                  onCta: () {},
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.text('Nanti saja'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Nanti saja'));
+    await tester.pumpAndSettle();
+
+    // Phone (< 600 dp) keeps modal bottom sheet without Dialog
+    _setLogicalSize(tester, const Size(393, 852));
+    await tester.pumpWidget(
+      _wrapRouter(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () => HardwareLockedSheet.show(
+                  context,
+                  prerequisiteTitle: 'Kelas Android',
+                  description: 'Tuntaskan materi.',
+                  ctaLabel: 'Lanjutkan',
+                  onCta: () {},
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('Nanti saja'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
