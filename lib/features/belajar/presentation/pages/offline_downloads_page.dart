@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
 import '../../../../core/utils/native_security_service.dart';
@@ -10,23 +11,100 @@ import '../../../../core/utils/session_manager.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../../../core/widgets/sirkuit_state_view.dart';
+import '../../../../core/widgets/vbat_navigation.dart';
+
+/// Item antrean unduhan aktif yang dapat ditampilkan di seksi `Sedang diunduh` (Figma `114:6234`).
+class OfflineDownloadTask {
+  final String id;
+  final String title;
+  final double progress;
+  final int downloadedMb;
+  final int totalMb;
+  final String thumbnail;
+  final bool paused;
+
+  const OfflineDownloadTask({
+    required this.id,
+    required this.title,
+    required this.progress,
+    required this.downloadedMb,
+    required this.totalMb,
+    this.thumbnail = 'assets/images/course_soldering.png',
+    this.paused = false,
+  });
+
+  OfflineDownloadTask copyWith({bool? paused}) {
+    return OfflineDownloadTask(
+      id: id,
+      title: title,
+      progress: progress,
+      downloadedMb: downloadedMb,
+      totalMb: totalMb,
+      thumbnail: thumbnail,
+      paused: paused ?? this.paused,
+    );
+  }
+}
 
 class OfflineDownloadsPage extends StatefulWidget {
-  const OfflineDownloadsPage({super.key});
+  final List<OfflineDownloadTask> initialDownloads;
+
+  const OfflineDownloadsPage({
+    super.key,
+    this.initialDownloads = const [],
+  });
 
   @override
   State<OfflineDownloadsPage> createState() => _OfflineDownloadsPageState();
 }
 
 class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
+  static const String _prefWifiOnlyKey = 'vbat_offline_wifi_only';
+  static const String _prefQualityKey = 'vbat_offline_quality';
+
   bool _syncing = false;
   int? _renewingMaterialId;
   bool _groupExpanded = true;
+  bool _wifiOnly = true;
+  bool _manageMode = false;
+  String _downloadQuality = '480p (hemat)';
+  late List<OfflineDownloadTask> _activeDownloads;
 
   @override
   void initState() {
     super.initState();
+    _activeDownloads = List<OfflineDownloadTask>.from(widget.initialDownloads);
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _wifiOnly = prefs.getBool(_prefWifiOnlyKey) ?? true;
+        _downloadQuality = prefs.getString(_prefQualityKey) ?? '480p (hemat)';
+      });
+    } catch (_) {
+      // Abaikan jika plugin SharedPreferences belum siap di lingkungan uji.
+    }
+  }
+
+  Future<void> _setWifiOnly(bool value) async {
+    setState(() => _wifiOnly = value);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefWifiOnlyKey, value);
+    } catch (_) {}
+  }
+
+  Future<void> _setDownloadQuality(String quality) async {
+    setState(() => _downloadQuality = quality);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefQualityKey, quality);
+    } catch (_) {}
   }
 
   void _onThemeChanged() {
@@ -170,26 +248,135 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
     );
     if (confirmed == true) {
       await OfflineMediaManager.clearForSession();
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {
+          _activeDownloads.clear();
+          _manageMode = false;
+        });
+      }
     }
+  }
+
+  void _toggleAllDownloads() {
+    if (_activeDownloads.isEmpty) return;
+    final bool hasRunning = _activeDownloads.any((d) => !d.paused);
+    setState(() {
+      _activeDownloads = _activeDownloads
+          .map((d) => d.copyWith(paused: hasRunning))
+          .toList();
+    });
+  }
+
+  void _toggleDownloadAt(int index) {
+    setState(() {
+      final task = _activeDownloads[index];
+      _activeDownloads[index] = task.copyWith(paused: !task.paused);
+    });
+  }
+
+  Future<void> _showQualityPicker(SirkuitColors tokens) async {
+    const qualities = ['360p (super hemat)', '480p (hemat)', '720p (HD)'];
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Material(
+        color: tokens.bgSurface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(SirkuitSpacing.r24),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: tokens.borderDefault,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Text(
+                  'Kualitas unduhan video',
+                  style: SirkuitTypography.titleSm(tokens.textPrimary),
+                ),
+                const SizedBox(height: SirkuitSpacing.s8),
+                for (final q in qualities)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      q,
+                      style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                    ),
+                    trailing: _downloadQuality == q
+                        ? Icon(Icons.check_rounded, color: tokens.textBrand)
+                        : null,
+                    onTap: () {
+                      _setDownloadQuality(q);
+                      Navigator.of(ctx).pop();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
     final isDark = ThemeManager.isDark(context);
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final bool isCompact = !SirkuitBreakpoints.useNavRail(screenWidth);
     final licenses = OfflineMediaManager.activeLicensesForCurrentUser;
     final pendingEvents = OfflineMediaManager.pendingEventsForCurrentUser;
-    final int totalBytes = licenses.fold<int>(0, (sum, l) => sum + l.sizeBytes);
+    final int ebookBytes = licenses.fold<int>(0, (sum, l) => sum + l.sizeBytes);
+    final int videoQueuedMb = _activeDownloads.fold<int>(
+      0,
+      (sum, d) => sum + d.downloadedMb,
+    );
+    final int totalBytes = ebookBytes + (videoQueuedMb * 1024 * 1024);
     final String totalFormatted = _formatBytes(totalBytes);
-    final double barFraction = licenses.isEmpty
+    final String ebookFormatted = _formatBytes(ebookBytes);
+    final double totalBarRatio = totalBytes == 0
         ? 0.0
         : (totalBytes / (500 * 1024 * 1024)).clamp(0.06, 1.0);
+    final double videoPortion = totalBytes == 0
+        ? 0.0
+        : ((videoQueuedMb * 1024 * 1024) / totalBytes) * totalBarRatio;
+    final double ebookPortion = totalBytes == 0
+        ? 0.0
+        : (ebookBytes / totalBytes) * totalBarRatio;
+    final bool hasAnyItem = licenses.isNotEmpty || _activeDownloads.isNotEmpty;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: tokens.bgCanvas,
+        bottomNavigationBar: isCompact
+            ? VbatBottomNav(
+                activeLogicalIndex: 2,
+                tokens: tokens,
+                onSelectLogicalIndex: (index) {
+                  SessionManager.currentTabIndex.value = index;
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/main');
+                  }
+                },
+              )
+            : null,
         appBar: AppBar(
           backgroundColor: tokens.bgSurface,
           foregroundColor: tokens.textPrimary,
@@ -206,7 +393,10 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
           ),
           title: Text(
             'Unduhan',
-            style: SirkuitTypography.titleSm(tokens.textPrimary),
+            style: SirkuitTypography.titleLg(tokens.textPrimary).copyWith(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
         body: SafeArea(
@@ -220,30 +410,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(SirkuitSpacing.s12),
-                      decoration: BoxDecoration(
-                        color: tokens.bgBrandSubtle,
-                        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.lock_rounded,
-                            size: 20,
-                            color: tokens.textBrand,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'File terenkripsi dan hanya bisa dibuka di aplikasi ini. Terpakai $totalFormatted.',
-                              style: SirkuitTypography.bodySm(tokens.textBrand),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s16),
+                    // --- KARTU PENYIMPANAN (Figma 114:6207) ---
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
@@ -263,7 +430,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                                   'Penyimpanan',
                                   style: SirkuitTypography.labelLg(
                                     tokens.textPrimary,
-                                  ),
+                                  ).copyWith(fontWeight: FontWeight.w700),
                                 ),
                               ),
                               Text(
@@ -277,11 +444,30 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                           const SizedBox(height: 10),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: barFraction,
-                              minHeight: 8,
-                              color: tokens.actionPrimary,
-                              backgroundColor: tokens.bgMuted,
+                            child: Container(
+                              height: 8,
+                              color: tokens.bgMuted,
+                              child: LayoutBuilder(
+                                builder: (_, c) {
+                                  final w = c.maxWidth;
+                                  return Row(
+                                    children: [
+                                      if (videoPortion > 0)
+                                        Container(
+                                          width: w * videoPortion,
+                                          height: 8,
+                                          color: tokens.actionPrimary,
+                                        ),
+                                      if (ebookPortion > 0)
+                                        Container(
+                                          width: w * ebookPortion,
+                                          height: 8,
+                                          color: tokens.badgePromo,
+                                        ),
+                                    ],
+                                  );
+                                },
+                              ),
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -291,19 +477,63 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                             children: [
                               _LegendDot(
                                 color: tokens.actionPrimary,
-                                label: 'E-book (${licenses.length} file)',
+                                label: videoQueuedMb > 0
+                                    ? 'Video $videoQueuedMb MB'
+                                    : 'Video 0 MB',
                                 tokens: tokens,
                               ),
                               _LegendDot(
                                 color: tokens.badgePromo,
-                                label:
-                                    'Antrean sinkron (${pendingEvents.length})',
+                                label: 'E-book $ebookFormatted',
+                                tokens: tokens,
+                              ),
+                              _LegendDot(
+                                color: tokens.borderStrong,
+                                label: 'Antrean sinkron ${pendingEvents.length}',
                                 tokens: tokens,
                               ),
                             ],
                           ),
+                          const SizedBox(height: 10),
+                          Divider(height: 1, color: tokens.borderDefault),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Unduh hanya lewat Wi-Fi',
+                                      style: SirkuitTypography.labelLg(
+                                        tokens.textPrimary,
+                                      ).copyWith(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    GestureDetector(
+                                      onTap: () => _showQualityPicker(tokens),
+                                      child: Text(
+                                        'Kualitas unduhan $_downloadQuality ›',
+                                        style: SirkuitTypography.bodySm(
+                                          tokens.textBrand,
+                                        ).copyWith(fontSize: 11),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch.adaptive(
+                                value: _wifiOnly,
+                                activeTrackColor: tokens.actionPrimary,
+                                onChanged: _setWifiOnly,
+                              ),
+                            ],
+                          ),
                           if (pendingEvents.isNotEmpty) ...[
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 10),
                             Divider(height: 1, color: tokens.borderDefault),
                             const SizedBox(height: 10),
                             Row(
@@ -332,6 +562,51 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                         ],
                       ),
                     ),
+                    // --- SEDANG DIUNDUH (Figma 114:6231) ---
+                    if (_activeDownloads.isNotEmpty) ...[
+                      const SizedBox(height: SirkuitSpacing.s16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Sedang diunduh (${_activeDownloads.length})',
+                              style: SirkuitTypography.titleSm(
+                                tokens.textPrimary,
+                              ).copyWith(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: _toggleAllDownloads,
+                            child: Text(
+                              _activeDownloads.any((d) => !d.paused)
+                                  ? 'Jeda semua'
+                                  : 'Lanjutkan semua',
+                              style: SirkuitTypography.labelMd(
+                                tokens.textBrand,
+                              ).copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      for (int i = 0; i < _activeDownloads.length; i++) ...[
+                        _ActiveDownloadCard(
+                          task: _activeDownloads[i],
+                          wifiOnly: _wifiOnly,
+                          tokens: tokens,
+                          isDark: isDark,
+                          onToggle: () => _toggleDownloadAt(i),
+                        ),
+                        if (i < _activeDownloads.length - 1)
+                          const SizedBox(height: 10),
+                      ],
+                    ],
                     const SizedBox(height: SirkuitSpacing.s16),
                     if (licenses.isEmpty)
                       const SirkuitStateView(
@@ -346,16 +621,26 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Siap dibaca offline',
+                              'Siap ditonton offline',
                               style: SirkuitTypography.titleSm(
                                 tokens.textPrimary,
+                              ).copyWith(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
-                          Text(
-                            '${licenses.length} berkas',
-                            style: SirkuitTypography.labelMd(
-                              tokens.textSecondary,
+                          GestureDetector(
+                            onTap: () =>
+                                setState(() => _manageMode = !_manageMode),
+                            child: Text(
+                              _manageMode ? 'Selesai' : 'Kelola',
+                              style: SirkuitTypography.labelMd(
+                                tokens.textBrand,
+                              ).copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],
@@ -396,7 +681,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            '${licenses.length} file · $totalFormatted',
+                                            '${licenses.length} file · $ebookFormatted',
                                             style: SirkuitTypography.bodySm(
                                               tokens.textTertiary,
                                             ),
@@ -423,6 +708,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                                   usable: _isLicenseUsable(lic),
                                   formattedSize: _formatBytes(lic.sizeBytes),
                                   busy: _renewingMaterialId == lic.materialId,
+                                  manageMode: _manageMode,
                                   tokens: tokens,
                                   onAction: _isLicenseUsable(lic)
                                       ? () => _openOfflinePdf(lic)
@@ -435,7 +721,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                     ],
                     const SizedBox(height: SirkuitSpacing.s16),
                     Text(
-                      'Unduhan terenkripsi dan hanya bisa dibuka di aplikasi VBAT. Sambungkan internet minimal 1× per 30 hari agar lisensi offline tetap aktif. Akses berakhir = unduhan ikut terkunci.',
+                      'Unduhan terenkripsi dan hanya bisa diputar di aplikasi VBAT. Sambungkan internet minimal 1× per 30 hari agar lisensi offline tetap aktif. Akses berakhir = unduhan ikut terkunci.',
                       style: SirkuitTypography.bodySm(tokens.textTertiary),
                     ),
                     const SizedBox(height: 6),
@@ -444,7 +730,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                       textAlign: TextAlign.center,
                       style: SirkuitTypography.bodySm(tokens.textTertiary),
                     ),
-                    if (licenses.isNotEmpty) ...[
+                    if (hasAnyItem) ...[
                       const SizedBox(height: SirkuitSpacing.s12),
                       Align(
                         alignment: Alignment.centerLeft,
@@ -472,6 +758,102 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
   }
 }
 
+class _ActiveDownloadCard extends StatelessWidget {
+  final OfflineDownloadTask task;
+  final bool wifiOnly;
+  final SirkuitColors tokens;
+  final bool isDark;
+  final VoidCallback onToggle;
+
+  const _ActiveDownloadCard({
+    required this.task,
+    required this.wifiOnly,
+    required this.tokens,
+    required this.isDark,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final int pct = (task.progress.clamp(0.0, 1.0) * 100).round();
+    final String networkNote = wifiOnly ? 'Wi-Fi' : 'Wi-Fi / Seluler';
+    final String statusText = task.paused
+        ? 'Dijeda · ${task.downloadedMb} dari ${task.totalMb} MB'
+        : '$pct% · ${task.downloadedMb} dari ${task.totalMb} MB · $networkNote';
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Image.asset(
+              task.thumbnail,
+              width: 72,
+              height: 40,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(
+                width: 72,
+                height: 40,
+                color: tokens.bgMuted,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  task.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SirkuitTypography.labelLg(tokens.textPrimary).copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: task.progress.clamp(0.0, 1.0),
+                    minHeight: 8,
+                    color: tokens.actionPrimary,
+                    backgroundColor: tokens.bgMuted,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  statusText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SirkuitTypography.bodySm(
+                    tokens.textTertiary,
+                  ).copyWith(fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onToggle,
+            tooltip: task.paused ? 'Lanjutkan unduhan' : 'Jeda unduhan',
+            icon: Icon(
+              task.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+              color: tokens.textBrand,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _LegendDot extends StatelessWidget {
   final Color color;
   final String label;
@@ -494,11 +876,13 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(
-          label,
-          style: SirkuitTypography.bodySm(
-            tokens.textSecondary,
-          ).copyWith(fontSize: 11),
+        Flexible(
+          child: Text(
+            label,
+            style: SirkuitTypography.bodySm(
+              tokens.textSecondary,
+            ).copyWith(fontSize: 11),
+          ),
         ),
       ],
     );
@@ -510,6 +894,7 @@ class _OfflineLicenseRow extends StatelessWidget {
   final bool usable;
   final String formattedSize;
   final bool busy;
+  final bool manageMode;
   final SirkuitColors tokens;
   final VoidCallback onAction;
 
@@ -518,6 +903,7 @@ class _OfflineLicenseRow extends StatelessWidget {
     required this.usable,
     required this.formattedSize,
     required this.busy,
+    required this.manageMode,
     required this.tokens,
     required this.onAction,
   });
@@ -525,47 +911,56 @@ class _OfflineLicenseRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(SirkuitSpacing.s12),
+      padding: const EdgeInsets.fromLTRB(26, 8, 14, 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const SirkuitIcon(SirkuitIconName.ebook, size: 32),
-          const SizedBox(width: SirkuitSpacing.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Materi #${license.materialId}',
-                  style: SirkuitTypography.titleSm(tokens.textPrimary),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  usable
-                      ? 'PDF · Revisi ${license.contentRevision} · $formattedSize'
-                      : 'PDF · lisensi berakhir',
-                  style: SirkuitTypography.bodySm(tokens.textSecondary),
-                ),
-                const SizedBox(height: 6),
-                SirkuitStatusPill(
-                  status: usable
-                      ? SirkuitStatusKind.success
-                      : SirkuitStatusKind.pending,
-                  customLabel: usable
-                      ? 'Siap dibaca'
-                      : 'Perbarui lisensi saat online',
-                ),
-              ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: tokens.bgMuted,
+              borderRadius: BorderRadius.circular(4),
             ),
-          ),
-          const SizedBox(width: SirkuitSpacing.s8),
-          TextButton(
-            onPressed: busy ? null : onAction,
             child: Text(
-              busy ? '...' : (usable ? 'Buka' : 'Perbarui'),
-              style: SirkuitTypography.labelMd(tokens.textBrand),
+              usable ? '✓ Offline' : 'Terkunci',
+              style: SirkuitTypography.labelSm(
+                usable ? tokens.textSuccess : tokens.textWarning,
+              ).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
             ),
           ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Materi #${license.materialId} · Rev ${license.contentRevision}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: SirkuitTypography.bodySm(tokens.textPrimary).copyWith(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            formattedSize,
+            style: SirkuitTypography.bodySm(tokens.textTertiary).copyWith(
+              fontSize: 11,
+            ),
+          ),
+          if (manageMode || !usable) ...[
+            const SizedBox(width: 6),
+            TextButton(
+              onPressed: busy ? null : onAction,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: Text(
+                busy ? '...' : (usable ? 'Buka' : 'Perbarui'),
+                style: SirkuitTypography.labelMd(tokens.textBrand),
+              ),
+            ),
+          ],
         ],
       ),
     );
