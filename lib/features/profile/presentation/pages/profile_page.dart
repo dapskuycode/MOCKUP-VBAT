@@ -241,8 +241,13 @@ class _ProfilePageState extends State<ProfilePage> {
                         children: [
                           Material(
                             color: tokens.bgMuted,
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.r16,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                SirkuitSpacing.r16,
+                              ),
+                              side: isDark
+                                  ? BorderSide(color: tokens.borderDefault)
+                                  : BorderSide.none,
                             ),
                             child: InkWell(
                               onTap: _openEditProfile,
@@ -313,6 +318,9 @@ class _ProfilePageState extends State<ProfilePage> {
                             borderRadius: BorderRadius.circular(
                               SirkuitSpacing.r16,
                             ),
+                            border: isDark
+                                ? Border.all(color: tokens.borderDefault)
+                                : null,
                           ),
                           child: ValueListenableBuilder<int>(
                             valueListenable: SessionManager.streakDaysNotifier,
@@ -551,9 +559,17 @@ class _ProfilePageState extends State<ProfilePage> {
             decoration: BoxDecoration(
               color: tokens.bgSurface,
               borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+              border: _isDark ? Border.all(color: tokens.borderDefault) : null,
             ),
             clipBehavior: Clip.antiAlias,
-            child: Column(children: items),
+            child: Column(
+              children: [
+                for (int i = 0; i < items.length; i++) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, color: tokens.borderDefault),
+                  items[i],
+                ],
+              ],
+            ),
           ),
         ],
       ),
