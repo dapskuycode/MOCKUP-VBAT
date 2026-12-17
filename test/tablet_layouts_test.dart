@@ -542,4 +542,49 @@ void main() {
     expect(find.text('Fixture B05: kelas 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('03 Detail Kelas Compact Dark (153:15486) renders dark surface, share action, and certificate card', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    final fixture = syllabusJson();
+    final data = fixture['data'] as Map<String, dynamic>;
+    data['next_unit'] = {
+      'kind': 'material',
+      'id': 7,
+      'course_id': 1,
+      'module_id': 10,
+      'title': 'Video pengukuran',
+      'material_type': 'youtube_video',
+      'can_open': true,
+      'reason': 'accessible',
+      'is_required': true,
+    };
+    final dio = Dio()
+      ..httpClientAdapter = FixtureAdapter((r) => jsonBody(fixture));
+    final repo = CourseRepositoryImpl(apiClient: ApiClient(dio: dio));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        home: CourseSyllabusPage(courseId: 1, repository: repo),
+        themeMode: ThemeMode.dark,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.byIcon(Icons.share_rounded), findsOneWidget);
+    expect(find.text('Syarat e-sertifikat'), findsOneWidget);
+    expect(find.text('Silabus'), findsOneWidget);
+    expect(find.text('Lanjutkan belajar'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.share_rounded));
+    await tester.pump();
+    expect(find.text('Tautan kelas disalin'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
