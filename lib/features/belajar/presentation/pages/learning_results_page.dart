@@ -1414,23 +1414,29 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
     final Widget detailsColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Status tanda tangan (Figma 153:15649 / 150:6263)
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: tokens.bgSurface,
             borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-            border: isDark ? Border.all(color: tokens.borderDefault) : null,
+            border: Border.all(color: tokens.borderDefault),
+            boxShadow: SirkuitShadows.card(isDark),
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              SirkuitIcon(
-                item['type'] == 'kta'
-                    ? SirkuitIconName.kta
-                    : SirkuitIconName.certificate,
-                size: 28,
-              ),
+              if (item['type'] == 'kta')
+                const SirkuitIcon(SirkuitIconName.kta, size: 28)
+              else if (isValid)
+                const SirkuitIcon(SirkuitIconName.shieldCheck, size: 28)
+              else
+                Icon(
+                  Icons.gpp_bad_rounded,
+                  size: 28,
+                  color: tokens.textDanger,
+                ),
               const SizedBox(width: SirkuitSpacing.s12),
               Expanded(
                 child: Column(
