@@ -10,6 +10,7 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 import 'package:vbat_ponsel/features/auth/presentation/pages/login_page.dart';
 import 'package:vbat_ponsel/features/auth/presentation/pages/register_page.dart';
 import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_tablet_hero.dart';
@@ -768,5 +769,56 @@ void main() {
     expect(find.text('Buka Shopee'), findsOneWidget);
     expect(find.text('Simpan ke wishlist'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('01 Beranda full scroll Dark (153:18398) scrolls through mosaic blocks and FeedSkeleton cleanly', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const HomePage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.scrollUntilVisible(
+      find.text('Rekomendasi Untukmu'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Rekomendasi Untukmu'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byType(SirkuitFeedFooter),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(SirkuitFeedFooter), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // FeedLoadingSkeletonRow cards in dark mode render borderDefault
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: const Scaffold(
+          body: FeedLoadingSkeletonRow(mixedHomeFeed: true),
+        ),
+      ),
+    );
+    await tester.pump();
+    final Container skeletonCard = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(ProductCardSkeleton),
+        matching: find.byType(Container),
+      ).first,
+    );
+    final BoxDecoration deco = skeletonCard.decoration! as BoxDecoration;
+    expect(deco.color, SirkuitColors.dark.bgSurface);
+    expect(deco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
   });
 }
