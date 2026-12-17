@@ -667,6 +667,12 @@ class _ShopPageState extends State<ShopPage> {
                                   decoration: BoxDecoration(
                                     color: _tokens.bgPromoSubtle,
                                     borderRadius: BorderRadius.circular(6),
+                                    border: _isDark
+                                        ? Border.all(
+                                            color: _tokens.statusWarning
+                                                .withValues(alpha: 0.3),
+                                          )
+                                        : null,
                                   ),
                                   child: Text(
                                     _formatDuration(_flashSaleTime),
@@ -774,6 +780,13 @@ class _ShopPageState extends State<ShopPage> {
                             borderRadius: BorderRadius.circular(
                               SirkuitSpacing.rFull,
                             ),
+                            border: _isDark
+                                ? Border.all(
+                                    color: _tokens.textBrand.withValues(
+                                      alpha: 0.25,
+                                    ),
+                                  )
+                                : null,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -872,7 +885,7 @@ class _ShopPageState extends State<ShopPage> {
               crossAxisCount: cols,
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: largeText ? 0.48 : 0.585,
+              childAspectRatio: largeText ? 0.46 : 0.55,
             ),
             delegate: SliverChildBuilderDelegate((context, index) {
               if (appendTailCard && index == count) {
@@ -1069,7 +1082,14 @@ class _ShopPageState extends State<ShopPage> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Material(
         color: _tokens.bgPromoSubtle,
-        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          side: _isDark
+              ? BorderSide(
+                  color: _tokens.statusWarning.withValues(alpha: 0.3),
+                )
+              : BorderSide.none,
+        ),
         child: InkWell(
           onTap: () => context.push('/discount-event', extra: event),
           borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
