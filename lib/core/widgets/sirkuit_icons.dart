@@ -46,7 +46,10 @@ enum SirkuitIconName {
   truck('truck'),
   refund('refund'),
   globe('globe'),
-  users('users');
+  users('users'),
+  quiz('quiz'),
+  unduhGaris('unduh_garis'),
+  shieldCheck('shield_check');
 
   final String fileBase;
   const SirkuitIconName(this.fileBase);
@@ -74,6 +77,9 @@ class _DarkSirkuitColorMapper extends ColorMapper {
       0xFF0A7A55 => const Color(0xFF0F9A6C), // icon/green/line
       0xFF9A6A00 => const Color(0xFFC08A12), // icon/amber/line
       0xFF0B6F9E => const Color(0xFF1590C8), // icon/sky/line
+      0xFF0F172A => const Color(0xFFF1F5F9), // icon/monochrome/ink
+      0xFF1B4F9B => const Color(0xFF7BA6E2), // icon/brand/quiz
+      0xFF0E7F4D => const Color(0xFF34D399), // icon/emerald/shield-check
       _ => color,
     };
   }
