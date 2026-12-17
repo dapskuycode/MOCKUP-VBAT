@@ -19,6 +19,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/hardware_solutio
 import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_dashboard_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/certificate_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/certificate_verification_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_completed_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/ebook_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/free_course_page.dart';
@@ -303,6 +304,17 @@ class AppRouter {
           );
         },
       ),
+      GoRoute(
+        path: '/verify-certificate',
+        builder: (context, state) => _buildVerifyPage(state),
+      ),
+      GoRoute(
+        path: '/verify/:code',
+        builder: (context, state) => _buildVerifyPage(
+          state,
+          codeOverride: state.pathParameters['code'],
+        ),
+      ),
       GoRoute(path: '/quiz', builder: (context, state) => const QuizPage()),
       GoRoute(
         path: '/free-course',
@@ -429,4 +441,42 @@ class AppRouter {
       ),
     ],
   );
+
+  static CertificateVerificationPage _buildVerifyPage(
+    GoRouterState state, {
+    String? codeOverride,
+  }) {
+    final extra = state.extra is Map<String, dynamic>
+        ? state.extra as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final String code =
+        codeOverride ?? (extra['code'] as String? ?? 'AND-2026-00418');
+    return CertificateVerificationPage(
+      code: code,
+      learnerName: extra['learnerName'] as String? ?? 'Andi Pratama Wijaya',
+      courseTitle:
+          extra['courseTitle'] as String? ?? 'Teknisi Android Tingkat Dasar',
+      certificateNumber:
+          extra['certificateNumber'] as String? ?? 'VBAT/AND/2026/00418',
+      issuedDateShort:
+          extra['issuedDateShort'] as String? ?? '12 Desember 2026',
+      issuedPlaceDate:
+          extra['issuedPlaceDate'] as String? ?? 'Jakarta, 12 Desember 2026',
+      issuedTimestamp:
+          extra['issuedTimestamp'] as String? ?? '12 Desember 2026, 10.42 WIB',
+      signedAtStamp:
+          extra['signedAtStamp'] as String? ??
+          'Ditandatangani secara elektronik · 12/12/2026 10.42 WIB',
+      documentHash:
+          extra['documentHash'] as String? ??
+          '9f2c7a41 b3d0e85c 61fa2c97 e08b4d13',
+      predicateLabel: extra['predicateLabel'] as String? ?? 'Sangat Baik (86)',
+      competencySummary:
+          extra['competencySummary'] as String? ??
+          '30 materi pokok dan 14 jam pelatihan, serta lulus ujian pilihan ganda, uraian, dan studi kasus dengan predikat Sangat Baik (nilai 86). Kompetensi: membaca skema, analisis jalur power, diagnosa HP mati total, dan penggantian komponen SMD.',
+      verificationUrl:
+          extra['verificationUrl'] as String? ?? 'https://vbat.id/verify/$code',
+      isValid: extra['isValid'] as bool? ?? true,
+    );
+  }
 }

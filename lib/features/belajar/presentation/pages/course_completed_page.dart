@@ -134,6 +134,21 @@ class CourseCompletedPage extends StatelessWidget {
                           signedAtStamp: signedAtStamp,
                           documentHash: documentHash,
                           verificationUrl: verificationUrl,
+                          onTapVerificationUrl: () => context.push(
+                            '/verify-certificate',
+                            extra: {
+                              'learnerName': learnerName,
+                              'courseTitle': certificateCourseTitle,
+                              'certificateNumber': certificateNumber,
+                              'issuedPlaceDate': issuedPlaceDate,
+                              'issuedTimestamp': issuedTimestamp,
+                              'signedAtStamp': signedAtStamp,
+                              'documentHash': documentHash,
+                              'predicateLabel': '$predicate ($score)',
+                              'competencySummary': competencySummary,
+                              'verificationUrl': verificationUrl,
+                            },
+                          ),
                         ),
                         const SizedBox(height: 18),
                         _buildHardwareUnlockedBanner(context, tokens),
@@ -278,6 +293,7 @@ class CertificateA4PreviewCard extends StatelessWidget {
   final String signedAtStamp;
   final String documentHash;
   final String verificationUrl;
+  final VoidCallback? onTapVerificationUrl;
 
   const CertificateA4PreviewCard({
     super.key,
@@ -290,6 +306,7 @@ class CertificateA4PreviewCard extends StatelessWidget {
     required this.signedAtStamp,
     required this.documentHash,
     required this.verificationUrl,
+    this.onTapVerificationUrl,
   });
 
   @override
@@ -661,6 +678,7 @@ class CertificateA4PreviewCard extends StatelessWidget {
                   label: 'Tautan verifikasi',
                   value: verificationUrl,
                   isLink: true,
+                  onTap: onTapVerificationUrl,
                 ),
                 // Catatan legal kanan
                 const Positioned(
@@ -690,7 +708,20 @@ class CertificateA4PreviewCard extends StatelessWidget {
     required String label,
     required String value,
     bool isLink = false,
+    VoidCallback? onTap,
   }) {
+    final Widget valueText = Text(
+      value,
+      style: TextStyle(
+        fontFamily: 'PlusJakartaSans',
+        fontSize: 3.072,
+        fontWeight: isLink ? FontWeight.w600 : FontWeight.w500,
+        color: isLink
+            ? const Color(0xFF1C4FD9)
+            : const Color(0xFF0F1729),
+        decoration: isLink ? TextDecoration.underline : null,
+      ),
+    );
     return Positioned(
       left: 60.21,
       top: top,
@@ -711,18 +742,9 @@ class CertificateA4PreviewCard extends StatelessWidget {
           const SizedBox(width: 0.622),
           SizedBox(
             width: 101.38,
-            child: Text(
-              value,
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 3.072,
-                fontWeight: isLink ? FontWeight.w600 : FontWeight.w500,
-                color: isLink
-                    ? const Color(0xFF1C4FD9)
-                    : const Color(0xFF0F1729),
-                decoration: isLink ? TextDecoration.underline : null,
-              ),
-            ),
+            child: onTap != null
+                ? GestureDetector(onTap: onTap, child: valueText)
+                : valueText,
           ),
         ],
       ),
