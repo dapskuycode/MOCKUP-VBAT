@@ -76,6 +76,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('SERTIFIKAT KOMPETENSI'), findsOneWidget);
+    final Text certHeading = tester.widget<Text>(
+      find.text('SERTIFIKAT KOMPETENSI'),
+    );
+    expect(certHeading.style?.fontFamily, 'Cinzel');
+    final Text recipientText = tester.widget<Text>(
+      find.text('Andi Pratama Wijaya'),
+    );
+    expect(recipientText.style?.fontFamily, 'PlayfairDisplay');
     expect(find.text('Nomor  VBAT/AND/2026/00418'), findsOneWidget);
     expect(find.text('Andi Pratama Wijaya'), findsOneWidget);
     expect(find.text('Teknisi Android Tingkat Dasar'), findsOneWidget);
