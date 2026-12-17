@@ -514,4 +514,32 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 600));
   });
+
+  testWidgets('02 Kelas Saya Compact Dark (153:15743) shows Unduhan button and dark card borders', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    final dio = Dio()
+      ..httpClientAdapter = FixtureAdapter(
+        (r) => jsonBody(pageJson([courseJson(id: 1)], scope: 'mine')),
+      );
+    final repo = CourseRepositoryImpl(apiClient: ApiClient(dio: dio));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        home: LearningPage(repository: repo, initialScope: 'mine'),
+        themeMode: ThemeMode.dark,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Unduhan'), findsNWidgets(2));
+    expect(find.text('Cari materi di semua kelas'), findsOneWidget);
+    expect(find.text('Fixture B05: kelas 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

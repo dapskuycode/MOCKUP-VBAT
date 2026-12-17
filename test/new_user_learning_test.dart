@@ -128,7 +128,7 @@ void main() {
     expect(find.text('Kelas Saya'), findsOneWidget);
     expect(find.text('Jelajahi'), findsOneWidget);
     expect(find.text('Gratis'), findsOneWidget);
-    expect(find.text('Unduhan'), findsOneWidget);
+    expect(find.text('Unduhan'), findsNWidgets(2));
 
     await tester.tap(find.text('Hardware Solution'));
     await tester.pumpAndSettle();
