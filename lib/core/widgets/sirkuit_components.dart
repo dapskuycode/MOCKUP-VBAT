@@ -213,8 +213,21 @@ class SirkuitChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
+    final Color fillColor = selected
+        ? (isDark ? tokens.bgBrandSubtle : tokens.actionPrimary)
+        : tokens.bgSurface;
+    final Color labelColor = selected
+        ? (isDark ? tokens.textBrand : tokens.actionOnPrimary)
+        : tokens.textSecondary;
+    final Border? chipBorder = selected
+        ? (isDark
+            ? Border.all(color: tokens.textBrand.withValues(alpha: 0.35))
+            : null)
+        : Border.all(color: isDark ? tokens.borderDefault : tokens.borderStrong);
+
     return Material(
-      color: selected ? tokens.actionPrimary : tokens.bgSurface,
+      color: fillColor,
       borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
       child: InkWell(
         onTap: onTap,
@@ -224,18 +237,14 @@ class SirkuitChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
-            border: selected
-                ? null
-                : Border.all(color: tokens.borderStrong),
+            border: chipBorder,
           ),
           alignment: Alignment.center,
           child: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: SirkuitTypography.labelMd(
-              selected ? tokens.actionOnPrimary : tokens.textSecondary,
-            ),
+            style: SirkuitTypography.labelMd(labelColor),
           ),
         ),
       ),

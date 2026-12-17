@@ -310,7 +310,7 @@ class VbatNavRail extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-              border: Border.all(color: tokens.borderDefault),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
             clipBehavior: Clip.antiAlias,
             padding: const EdgeInsets.all(6),
