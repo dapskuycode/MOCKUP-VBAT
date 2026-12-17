@@ -1653,6 +1653,7 @@ class _HomePageState extends State<HomePage> {
         decoration: BoxDecoration(
           color: _tokens.bgMuted,
           borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          border: _isDark ? Border.all(color: _tokens.borderDefault) : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
