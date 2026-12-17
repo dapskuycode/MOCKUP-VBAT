@@ -78,60 +78,76 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Widget _buildModalSheetFrame(
+    BuildContext ctx,
+    SirkuitColors tokens, {
+    required EdgeInsetsGeometry padding,
+    required Widget child,
+  }) {
+    final bool isDark = ThemeManager.isDark(ctx);
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        border: isDark
+            ? Border(top: BorderSide(color: tokens.borderDefault))
+            : null,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(SirkuitSpacing.r24),
+        ),
+      ),
+      padding: padding,
+      child: SafeArea(top: false, child: child),
+    );
+  }
+
   void _showAutoplaySheet(SirkuitColors tokens) {
     const options = VideoAutoplayMode.values;
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
+      barrierColor: const Color(0x8C0F141C),
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        return Container(
-          decoration: BoxDecoration(
-            color: tokens.bgSurface,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(SirkuitSpacing.r24),
-            ),
-          ),
+        return _buildModalSheetFrame(
+          ctx,
+          tokens,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: tokens.borderDefault,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: tokens.borderDefault,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                Text(
-                  'Putar video preview otomatis',
-                  style: SirkuitTypography.titleSm(tokens.textPrimary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s12),
-                for (final opt in options)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      opt.label,
-                      style: SirkuitTypography.bodyMd(tokens.textPrimary),
-                    ),
-                    trailing: _autoplayVideo == opt
-                        ? Icon(Icons.check_rounded, color: tokens.textBrand)
-                        : null,
-                    onTap: () {
-                      setState(() => _autoplayVideo = opt);
-                      VideoAutoplaySettings.setMode(opt);
-                      Navigator.of(ctx).pop();
-                    },
+              ),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Text(
+                'Putar video preview otomatis',
+                style: SirkuitTypography.titleSm(tokens.textPrimary),
+              ),
+              const SizedBox(height: SirkuitSpacing.s12),
+              for (final opt in options)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    opt.label,
+                    style: SirkuitTypography.bodyMd(tokens.textPrimary),
                   ),
-              ],
-            ),
+                  trailing: _autoplayVideo == opt
+                      ? Icon(Icons.check_rounded, color: tokens.textBrand)
+                      : null,
+                  onTap: () {
+                    setState(() => _autoplayVideo = opt);
+                    VideoAutoplaySettings.setMode(opt);
+                    Navigator.of(ctx).pop();
+                  },
+                ),
+            ],
           ),
         );
       },
@@ -143,49 +159,43 @@ class _SettingsPageState extends State<SettingsPage> {
     required String title,
     required String content,
   }) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
+      barrierColor: const Color(0x8C0F141C),
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        return Container(
-          decoration: BoxDecoration(
-            color: tokens.bgSurface,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(SirkuitSpacing.r24),
-            ),
-          ),
+        return _buildModalSheetFrame(
+          ctx,
+          tokens,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: tokens.borderDefault,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: tokens.borderDefault,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                Text(title, style: SirkuitTypography.titleMd(tokens.textPrimary)),
-                const SizedBox(height: SirkuitSpacing.s12),
-                Text(
-                  content,
-                  style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s20),
-                SirkuitButton(
-                  label: 'Tutup',
-                  variant: SirkuitButtonVariant.secondary,
-                  onPressed: () => Navigator.of(ctx).pop(),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: SirkuitSpacing.s16),
+              Text(title, style: SirkuitTypography.titleMd(tokens.textPrimary)),
+              const SizedBox(height: SirkuitSpacing.s12),
+              Text(
+                content,
+                style: SirkuitTypography.bodyMd(tokens.textSecondary),
+              ),
+              const SizedBox(height: SirkuitSpacing.s20),
+              SirkuitButton(
+                label: 'Tutup',
+                variant: SirkuitButtonVariant.secondary,
+                onPressed: () => Navigator.of(ctx).pop(),
+              ),
+            ],
           ),
         );
       },
@@ -210,6 +220,9 @@ class _SettingsPageState extends State<SettingsPage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -332,8 +345,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       _buildLinkRow(
                         tokens,
-                        icon: SirkuitIconName.globe,
-                        hue: SirkuitIconHue.sky,
+                        icon: SirkuitIconName.course,
+                        hue: SirkuitIconHue.blue,
                         title: 'Putar video preview otomatis',
                         trailingText: _autoplayVideo.label,
                         onTap: () => _showAutoplaySheet(tokens),
@@ -453,13 +466,23 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _buildCard(SirkuitColors tokens, {required List<Widget> children}) {
+    final bool isDark = ThemeManager.isDark(context);
     return Container(
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(children: children),
+      child: Column(
+        children: [
+          for (int i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Divider(height: 1, thickness: 1, color: tokens.borderDefault),
+            children[i],
+          ],
+        ],
+      ),
     );
   }
 
@@ -495,6 +518,15 @@ class _SettingsPageState extends State<SettingsPage> {
             value: value,
             activeThumbColor: tokens.actionOnPrimary,
             activeTrackColor: tokens.actionPrimary,
+            inactiveThumbColor: tokens.textTertiary,
+            inactiveTrackColor: ThemeManager.isDark(context)
+                ? tokens.bgSurfaceRaised
+                : null,
+            trackOutlineColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? Colors.transparent
+                  : tokens.borderStrong,
+            ),
             onChanged: onChanged,
           ),
         ],
