@@ -588,8 +588,47 @@ class _LearningPageState extends State<LearningPage> {
             ),
           ),
           const SizedBox(width: 14),
-          _buildHeaderSearchButton(context, tokens, isTablet: true),
+          _buildTabletDownloadsButton(context, tokens),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTabletDownloadsButton(
+    BuildContext context,
+    SirkuitColors tokens,
+  ) {
+    return Semantics(
+      button: true,
+      label: 'Unduhan offline',
+      child: Material(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          onTap: () => context.push('/offline-downloads'),
+          borderRadius: BorderRadius.circular(22),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: tokens.borderDefault),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SirkuitIcon(SirkuitIconName.unduhGaris, size: 18),
+                const SizedBox(width: 6),
+                Text(
+                  'Unduhan',
+                  style: SirkuitTypography.labelSm(tokens.textPrimary).copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

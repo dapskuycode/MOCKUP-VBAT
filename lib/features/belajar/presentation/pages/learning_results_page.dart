@@ -162,7 +162,10 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
           child: RefreshIndicator(
             onRefresh: _load,
             child: SirkuitAdaptiveBody(
-              maxWidth: 720,
+              maxWidth: (widget.section == 'hardware' ||
+                      widget.section == 'credentials')
+                  ? 1120
+                  : 840,
               padding: EdgeInsets.zero,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -441,7 +444,10 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
       'Audio',
     ];
 
-    return [
+    final bool isSplit =
+        MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
+
+    final leftControls = <Widget>[
       // Search bar (Figma 134:6410 dengan borderInput)
       Container(
         constraints: const BoxConstraints(minHeight: 46),
@@ -642,6 +648,9 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
         ],
       ),
       const SizedBox(height: SirkuitSpacing.s16),
+    ];
+
+    final rightResults = <Widget>[
       Text(
         _selectedBrand != null
             ? '$_selectedBrand · ${hsEntries.length} kasus'
@@ -780,6 +789,25 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
             ),
           ),
     ];
+
+    if (isSplit) {
+      return [
+        SirkuitSplitLayout(
+          primaryFlex: 4,
+          secondaryFlex: 6,
+          spacing: SirkuitSpacing.s24,
+          primary: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: leftControls,
+          ),
+          secondary: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: rightResults,
+          ),
+        ),
+      ];
+    }
+    return [...leftControls, ...rightResults];
   }
 
   Widget _course(
@@ -1076,11 +1104,11 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
       ),
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: double.infinity,
+    final bool isSplit =
+        MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
+
+    final Widget previewCard = Container(
+      width: double.infinity,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(8),
@@ -1335,8 +1363,11 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
               ),
             ],
           ),
-        ),
-        const SizedBox(height: SirkuitSpacing.s16),
+        );
+
+    final Widget detailsColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(14),
@@ -1496,6 +1527,25 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
             ),
           ),
         ],
+      ],
+    );
+
+    if (isSplit) {
+      return SirkuitSplitLayout(
+        primaryFlex: 6,
+        secondaryFlex: 4,
+        spacing: SirkuitSpacing.s24,
+        primary: previewCard,
+        secondary: detailsColumn,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        previewCard,
+        const SizedBox(height: SirkuitSpacing.s16),
+        detailsColumn,
       ],
     );
   }

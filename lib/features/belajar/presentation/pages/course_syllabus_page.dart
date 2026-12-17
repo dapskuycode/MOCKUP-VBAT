@@ -221,106 +221,119 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
 
             body = RefreshIndicator(
               onRefresh: _cubit.retry,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
-                children: [
-                  if (widget.moduleId == null)
-                    _buildHeroTrailer(data.course, tokens),
-                  SirkuitAdaptiveBody(
-                    maxWidth: 960,
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (widget.moduleId == null) ...[
-                          // Intro badges + Title + Description (Figma 5:174)
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: tokens.bgBrand,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  isFreeClass ? 'GRATIS' : 'PREMIUM',
-                                  style: SirkuitTypography.labelSm(
-                                    tokens.textOnBrand,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                data.course.type.isNotEmpty
-                                    ? 'Kelas ${data.course.type.replaceAll('_', ' ')}'
-                                    : 'E-sertifikat VBAT',
-                                style: SirkuitTypography.labelMd(
-                                  tokens.textBrand,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            data.course.title,
-                            style: SirkuitTypography.titleLg(tokens.textPrimary)
-                                .copyWith(fontSize: 22, height: 28 / 22),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            data.course.description.isNotEmpty
-                                ? data.course.description
-                                : '${modules.length} modul · ${data.course.totalMaterials} materi pokok',
-                            style: SirkuitTypography.bodyMd(
-                              tokens.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-
-                        // Progres Bar + Persentase (Figma 2:52)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final bool isSplit =
+                      constraints.maxWidth >= SirkuitBreakpoints.mediumMax;
+                  final Widget introColumn = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (isSplit && widget.moduleId == null) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                          child: _buildHeroTrailer(data.course, tokens),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      if (widget.moduleId == null) ...[
+                        // Intro badges + Title + Description (Figma 5:174)
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Text(
-                              'Progres',
-                              style: SirkuitTypography.labelMd(
-                                tokens.textSecondary,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
                               ),
-                            ),
-                            if (data.course.progressAvailable)
-                              Text(
-                                '${progressPct.toStringAsFixed(0)}%',
-                                style: SirkuitTypography.labelMd(
-                                  tokens.textBrand,
+                              decoration: BoxDecoration(
+                                color: tokens.bgBrand,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                isFreeClass ? 'GRATIS' : 'PREMIUM',
+                                style: SirkuitTypography.labelSm(
+                                  tokens.textOnBrand,
                                 ),
                               ),
+                            ),
+                            Text(
+                              data.course.type.isNotEmpty
+                                  ? 'Kelas ${data.course.type.replaceAll('_', ' ')}'
+                                  : 'E-sertifikat VBAT',
+                              style: SirkuitTypography.labelMd(
+                                tokens.textBrand,
+                              ),
+                            ),
                           ],
                         ),
+                        const SizedBox(height: 8),
+                        Text(
+                          data.course.title,
+                          style: SirkuitTypography.titleLg(tokens.textPrimary)
+                              .copyWith(fontSize: 22, height: 28 / 22),
+                        ),
                         const SizedBox(height: 6),
-                        if (data.course.progressAvailable) ...[
-                          SirkuitProgressBar(
-                            progress: (progressPct / 100).clamp(0.0, 1.0),
+                        Text(
+                          data.course.description.isNotEmpty
+                              ? data.course.description
+                              : '${modules.length} modul · ${data.course.totalMaterials} materi pokok',
+                          style: SirkuitTypography.bodyMd(
+                            tokens.textSecondary,
                           ),
-                          if (widget.moduleId == null) const SizedBox(height: 8),
-                        ],
-                        if (widget.moduleId == null ||
-                            !data.course.progressAvailable)
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+
+                      // Progres Bar + Persentase (Figma 2:52)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
                           Text(
-                            data.course.progressAvailable
-                                ? 'Progres kelas: ${data.course.progressPercent!.toStringAsFixed(0)}% aktivitas wajib selesai.'
-                                : 'Progres terverifikasi belum tersedia.',
-                            style: SirkuitTypography.bodySm(
+                            'Progres',
+                            style: SirkuitTypography.labelMd(
                               tokens.textSecondary,
                             ),
                           ),
-                        SizedBox(height: widget.moduleId == null ? 16 : 12),
+                          if (data.course.progressAvailable)
+                            Text(
+                              '${progressPct.toStringAsFixed(0)}%',
+                              style: SirkuitTypography.labelMd(
+                                tokens.textBrand,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      if (data.course.progressAvailable) ...[
+                        SirkuitProgressBar(
+                          progress: (progressPct / 100).clamp(0.0, 1.0),
+                        ),
+                        if (widget.moduleId == null) const SizedBox(height: 8),
+                      ],
+                      if (widget.moduleId == null ||
+                          !data.course.progressAvailable)
+                        Text(
+                          data.course.progressAvailable
+                              ? 'Progres kelas: ${data.course.progressPercent!.toStringAsFixed(0)}% aktivitas wajib selesai.'
+                              : 'Progres terverifikasi belum tersedia.',
+                          style: SirkuitTypography.bodySm(
+                            tokens.textSecondary,
+                          ),
+                        ),
+                      if (isSplit &&
+                          (widget.moduleId == null ||
+                              !data.course.access.hasAccess)) ...[
+                        const SizedBox(height: 16),
+                        CourseAccessBanner(course: data.course),
+                      ],
+                    ],
+                  );
+
+                  final Widget syllabusColumn = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
 
                         // Syarat e-sertifikat Card (Figma 5:187)
                         if (widget.moduleId == null) ...[
@@ -429,8 +442,9 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                           const SizedBox(height: 16),
                         ],
 
-                        if (widget.moduleId == null ||
-                            !data.course.access.hasAccess) ...[
+                        if (!isSplit &&
+                            (widget.moduleId == null ||
+                                !data.course.access.hasAccess)) ...[
                           // Access / Hardware Lock Banner (Figma 5:214)
                           CourseAccessBanner(course: data.course),
                           SizedBox(
@@ -633,9 +647,44 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                             ),
                           ],
                       ],
-                    ),
-                  ),
-                ],
+                  );
+
+                  return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    children: [
+                      if (!isSplit && widget.moduleId == null)
+                        _buildHeroTrailer(data.course, tokens),
+                      SirkuitAdaptiveBody(
+                        maxWidth: isSplit ? 1120 : 960,
+                        padding: EdgeInsets.fromLTRB(
+                          isSplit ? 24 : 16,
+                          isSplit ? 24 : 16,
+                          isSplit ? 24 : 16,
+                          32,
+                        ),
+                        child: isSplit
+                            ? SirkuitSplitLayout(
+                                primaryFlex: 5,
+                                secondaryFlex: 5,
+                                spacing: SirkuitSpacing.s24,
+                                primary: introColumn,
+                                secondary: syllabusColumn,
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  introColumn,
+                                  SizedBox(
+                                    height: widget.moduleId == null ? 16 : 12,
+                                  ),
+                                  syllabusColumn,
+                                ],
+                              ),
+                      ),
+                    ],
+                  );
+                },
               ),
             );
           }
@@ -676,7 +725,7 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                       top: false,
                       minimum: const EdgeInsets.all(SirkuitSpacing.s16),
                       child: SirkuitAdaptiveBody(
-                        maxWidth: 960,
+                        maxWidth: 1120,
                         padding: EdgeInsets.zero,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,

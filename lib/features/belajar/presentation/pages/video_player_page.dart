@@ -459,12 +459,14 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
         ],
       ),
       body: SafeArea(
-        child: SirkuitAdaptiveBody(
-          maxWidth: 840,
-          padding: EdgeInsets.zero,
-          child: ListView(
-            padding: const EdgeInsets.all(SirkuitSpacing.s16),
-            children: [
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final bool isSplit =
+                constraints.maxWidth >= SirkuitBreakpoints.mediumMax &&
+                widget.playlist.isNotEmpty;
+            final Widget playerAndInfo = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               if (_loading)
                 AspectRatio(
                   aspectRatio: 16 / 9,
@@ -897,8 +899,39 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                       style: SirkuitTypography.bodyMd(tokens.textSecondary),
                     ),
                   ),
+                ],
+                const SizedBox(height: SirkuitSpacing.s16),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.bgMuted,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SirkuitIcon(SirkuitIconName.info, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Video memerlukan internet. Progres disimpan setiap 5 detik; bagian terakhir yang belum tersimpan mungkin perlu diulang.',
+                          style: SirkuitTypography.bodySm(tokens.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+
+            final Widget playlistColumn = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 if (widget.playlist.isNotEmpty) ...[
-                  const SizedBox(height: SirkuitSpacing.s20),
+                  if (!isSplit) const SizedBox(height: SirkuitSpacing.s20),
                   Text(
                     'Berikutnya di modul ini',
                     style: SirkuitTypography.titleSm(tokens.textPrimary),
@@ -972,32 +1005,32 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                   ],
                 ],
               ],
-              const SizedBox(height: SirkuitSpacing.s16),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
+            );
+
+            return SirkuitAdaptiveBody(
+              maxWidth: isSplit ? 1160 : 840,
+              padding: EdgeInsets.zero,
+              child: ListView(
+                padding: EdgeInsets.all(
+                  isSplit ? SirkuitSpacing.s24 : SirkuitSpacing.s16,
                 ),
-                decoration: BoxDecoration(
-                  color: tokens.bgMuted,
-                  borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SirkuitIcon(SirkuitIconName.info, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Video memerlukan internet. Progres disimpan setiap 5 detik; bagian terakhir yang belum tersimpan mungkin perlu diulang.',
-                        style: SirkuitTypography.bodySm(tokens.textSecondary),
-                      ),
-                    ),
+                children: [
+                  if (isSplit)
+                    SirkuitSplitLayout(
+                      primaryFlex: 6,
+                      secondaryFlex: 4,
+                      spacing: SirkuitSpacing.s24,
+                      primary: playerAndInfo,
+                      secondary: playlistColumn,
+                    )
+                  else ...[
+                    playerAndInfo,
+                    playlistColumn,
                   ],
-                ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
       bottomNavigationBar: widget.isPreview

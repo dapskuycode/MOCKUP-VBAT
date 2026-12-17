@@ -173,6 +173,7 @@ class HardwareLockedSheet extends StatelessWidget {
   final double? progressRatio;
   final String ctaLabel;
   final VoidCallback onCta;
+  final bool isDialog;
 
   const HardwareLockedSheet({
     super.key,
@@ -182,6 +183,7 @@ class HardwareLockedSheet extends StatelessWidget {
     this.progressRatio,
     required this.ctaLabel,
     required this.onCta,
+    this.isDialog = false,
   });
 
   static Future<void> show(
@@ -193,6 +195,30 @@ class HardwareLockedSheet extends StatelessWidget {
     required String ctaLabel,
     required VoidCallback onCta,
   }) {
+    final bool isTablet =
+        MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.compactMax;
+    if (isTablet) {
+      return showDialog<void>(
+        context: context,
+        barrierColor: const Color(0x9E0F141C),
+        builder: (_) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: HardwareLockedSheet(
+              prerequisiteTitle: prerequisiteTitle,
+              description: description,
+              progressLabel: progressLabel,
+              progressRatio: progressRatio,
+              ctaLabel: ctaLabel,
+              onCta: onCta,
+              isDialog: true,
+            ),
+          ),
+        ),
+      );
+    }
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -212,29 +238,93 @@ class HardwareLockedSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool stackActions =
+        !isDialog || MediaQuery.textScalerOf(context).scale(1) > 1.35;
+    final Widget primaryCta = SizedBox(
+      width: stackActions ? double.infinity : null,
+      height: 48,
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: tokens.actionPrimary,
+          foregroundColor: tokens.actionOnPrimary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          ),
+        ),
+        onPressed: () {
+          Navigator.of(context).pop();
+          onCta();
+        },
+        child: Text(
+          ctaLabel,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: SirkuitTypography.labelLg(tokens.actionOnPrimary)
+              .copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+    final Widget dismissBtn = SizedBox(
+      width: stackActions ? double.infinity : null,
+      height: 48,
+      child: isDialog
+          ? OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: tokens.textBrand,
+                side: BorderSide(color: tokens.borderDefault),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                ),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                'Nanti saja',
+                style: SirkuitTypography.labelLg(tokens.textBrand)
+                    .copyWith(fontWeight: FontWeight.w700),
+              ),
+            )
+          : TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                'Nanti saja',
+                style: SirkuitTypography.labelLg(tokens.textBrand)
+                    .copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+    );
+
     return Material(
       color: tokens.bgSurface,
-      borderRadius: const BorderRadius.vertical(
-        top: Radius.circular(SirkuitSpacing.r24),
-      ),
+      borderRadius: isDialog
+          ? BorderRadius.circular(SirkuitSpacing.r24)
+          : const BorderRadius.vertical(
+              top: Radius.circular(SirkuitSpacing.r24),
+            ),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          padding: EdgeInsets.fromLTRB(
+            isDialog ? 24 : 20,
+            isDialog ? 24 : 14,
+            isDialog ? 24 : 20,
+            24,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: tokens.borderDefault,
-                  borderRadius: BorderRadius.circular(2),
+              if (!isDialog) ...[
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: tokens.borderDefault,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
+              ],
               Container(
                 width: 80,
                 height: 80,
@@ -328,42 +418,18 @@ class HardwareLockedSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: tokens.actionPrimary,
-                    foregroundColor: tokens.actionOnPrimary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                    ),
-                  ),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    onCta();
-                  },
-                  child: Text(
-                    ctaLabel,
-                    style: SirkuitTypography.labelLg(tokens.actionOnPrimary)
-                        .copyWith(fontWeight: FontWeight.w700),
-                  ),
+              if (stackActions) ...[
+                primaryCta,
+                const SizedBox(height: 6),
+                dismissBtn,
+              ] else
+                Row(
+                  children: [
+                    Expanded(child: dismissBtn),
+                    const SizedBox(width: 12),
+                    Expanded(child: primaryCta),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 6),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    'Nanti saja',
-                    style: SirkuitTypography.labelLg(tokens.textBrand).copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ),

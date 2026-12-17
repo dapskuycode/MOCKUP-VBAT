@@ -400,17 +400,14 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
           ),
         ),
         body: SafeArea(
-          child: ListView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(SirkuitSpacing.s16),
-            children: [
-              SirkuitAdaptiveBody(
-                maxWidth: 720,
-                padding: EdgeInsets.zero,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // --- KARTU PENYIMPANAN (Figma 114:6207) ---
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final bool isSplit =
+                  constraints.maxWidth >= SirkuitBreakpoints.mediumMax;
+              final Widget storageAndActive = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // --- KARTU PENYIMPANAN (Figma 114:6207) ---
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
@@ -607,16 +604,21 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                           const SizedBox(height: 10),
                       ],
                     ],
-                    const SizedBox(height: SirkuitSpacing.s16),
-                    if (licenses.isEmpty)
-                      const SirkuitStateView(
-                        icon: SirkuitIconName.ebook,
-                        hue: SirkuitIconHue.blue,
-                        title: 'Belum ada unduhan offline',
-                        description:
-                            'Materi PDF/E-Book berlisensi yang diunduh untuk dibaca offline akan muncul di sini.',
-                      )
-                    else ...[
+                ],
+              );
+
+              final Widget readySection = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (licenses.isEmpty)
+                    const SirkuitStateView(
+                      icon: SirkuitIconName.ebook,
+                      hue: SirkuitIconHue.blue,
+                      title: 'Belum ada unduhan offline',
+                      description:
+                          'Materi PDF/E-Book berlisensi yang diunduh untuk dibaca offline akan muncul di sini.',
+                    )
+                  else ...[
                       Row(
                         children: [
                           Expanded(
@@ -748,9 +750,35 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                       ),
                     ],
                   ],
-                ),
-              ),
-            ],
+              );
+
+              return ListView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.all(isSplit ? SirkuitSpacing.s24 : SirkuitSpacing.s16),
+                children: [
+                  SirkuitAdaptiveBody(
+                    maxWidth: isSplit ? 1120 : 720,
+                    padding: EdgeInsets.zero,
+                    child: isSplit
+                        ? SirkuitSplitLayout(
+                            primaryFlex: 4,
+                            secondaryFlex: 6,
+                            spacing: SirkuitSpacing.s24,
+                            primary: storageAndActive,
+                            secondary: readySection,
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              storageAndActive,
+                              const SizedBox(height: SirkuitSpacing.s16),
+                              readySection,
+                            ],
+                          ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
