@@ -283,7 +283,7 @@ void main() {
     );
     adapter.respond = (_) =>
         jsonBody(pageJson([courseJson()], scope: 'catalog'));
-    await tester.tap(find.text('Katalog'));
+    await tester.tap(find.text('Jelajahi'));
     await tester.pumpAndSettle();
     expect(find.text('Fixture B05: kelas 1'), findsOneWidget);
     adapter.respond = (_) => jsonBody({'message': 'Unavailable'}, 503);

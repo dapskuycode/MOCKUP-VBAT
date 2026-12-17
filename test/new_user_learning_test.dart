@@ -125,6 +125,10 @@ void main() {
       find.text('Selesaikan Kelas Android atau iPhone dulu'),
       findsOneWidget,
     );
+    expect(find.text('Kelas Saya'), findsOneWidget);
+    expect(find.text('Jelajahi'), findsOneWidget);
+    expect(find.text('Gratis'), findsOneWidget);
+    expect(find.text('Unduhan'), findsOneWidget);
 
     await tester.tap(find.text('Hardware Solution'));
     await tester.pumpAndSettle();

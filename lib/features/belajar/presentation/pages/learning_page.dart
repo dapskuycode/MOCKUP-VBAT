@@ -31,6 +31,7 @@ class LearningPage extends StatefulWidget {
 class _LearningPageState extends State<LearningPage> {
   late final CourseCubit _cubit;
   String _scope = 'mine';
+  String _catalogFilter = 'Semua';
 
   @override
   void initState() {
@@ -55,8 +56,38 @@ class _LearningPageState extends State<LearningPage> {
   }
 
   void _selectScope(String nextScope) {
-    setState(() => _scope = nextScope);
+    setState(() {
+      _scope = nextScope;
+      _catalogFilter = 'Semua';
+    });
     _cubit.fetchCourses(scope: _scope);
+  }
+
+  List<CourseEntity> _applyCatalogFilter(List<CourseEntity> courses) {
+    if (_scope != 'catalog' || _catalogFilter == 'Semua') return courses;
+    return courses.where((c) {
+      final type = c.type.toLowerCase();
+      final title = c.title.toLowerCase();
+      switch (_catalogFilter) {
+        case 'Android':
+          return type.contains('android') || title.contains('android');
+        case 'iPhone':
+          return type.contains('iphone') ||
+              type.contains('ios') ||
+              title.contains('iphone');
+        case 'Bundling':
+          return type.contains('bundl') ||
+              type.contains('paket') ||
+              title.contains('bundl');
+        case 'E-book':
+          return type.contains('ebook') ||
+              type.contains('e-book') ||
+              type.contains('pdf') ||
+              title.contains('e-book');
+        default:
+          return true;
+      }
+    }).toList();
   }
 
   @override
@@ -129,6 +160,7 @@ class _LearningPageState extends State<LearningPage> {
                     );
                   }
 
+                  final filteredCourses = _applyCatalogFilter(result.courses);
                   final CourseEntity activeCourse = result.courses.firstWhere(
                     (c) => c.access.hasAccess,
                     orElse: () => result.courses.first,
@@ -144,11 +176,11 @@ class _LearningPageState extends State<LearningPage> {
                         final double hPad = isTabletWide ? 32 : 16;
                         final double gap = isTabletWide ? 16 : 13;
                         final rows = <List<CourseEntity>>[];
-                        for (int i = 0; i < result.courses.length; i += columns) {
+                        for (int i = 0; i < filteredCourses.length; i += columns) {
                           rows.add(
-                            result.courses.sublist(
+                            filteredCourses.sublist(
                               i,
-                              (i + columns).clamp(0, result.courses.length),
+                              (i + columns).clamp(0, filteredCourses.length),
                             ),
                           );
                         }
@@ -157,43 +189,55 @@ class _LearningPageState extends State<LearningPage> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 96),
                           children: [
-                            _buildProgressDashboardCard(
-                              context,
-                              tokens,
-                              isDark,
-                              isTabletWide,
-                              activeCourse,
-                              result.courses.length,
-                            ),
-                            const SizedBox(height: 18),
-                            _buildScopeRow(tokens),
-                            const SizedBox(height: 14),
-                            for (int r = 0; r < rows.length; r++) ...[
-                              IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    for (int c = 0; c < columns; c++) ...[
-                                      if (c > 0) SizedBox(width: gap),
-                                      Expanded(
-                                        child: c < rows[r].length
-                                            ? _SirkuitCourseCard(
-                                                course: rows[r][c],
-                                                tokens: tokens,
-                                                isDark: isDark,
-                                                isTablet: isTabletWide,
-                                                onTap: () => context.push(
-                                                  '/courses/${rows[r][c].id}',
-                                                ),
-                                              )
-                                            : const SizedBox.shrink(),
-                                      ),
-                                    ],
-                                  ],
-                                ),
+                            if (_scope == 'mine') ...[
+                              _buildProgressDashboardCard(
+                                context,
+                                tokens,
+                                isDark,
+                                isTabletWide,
+                                activeCourse,
+                                result.courses.length,
                               ),
-                              if (r < rows.length - 1) SizedBox(height: gap),
+                              const SizedBox(height: 18),
                             ],
+                            _buildScopeRow(tokens),
+                            if (_scope == 'catalog') ...[
+                              const SizedBox(height: 12),
+                              _buildCatalogFilterChips(tokens),
+                              const SizedBox(height: 12),
+                              _buildPackagePromoBanner(tokens, isDark),
+                            ],
+                            const SizedBox(height: 14),
+                            if (filteredCourses.isEmpty && _scope == 'catalog')
+                              _buildCatalogFilterEmptyCard(tokens, isDark)
+                            else
+                              for (int r = 0; r < rows.length; r++) ...[
+                                IntrinsicHeight(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (int c = 0; c < columns; c++) ...[
+                                        if (c > 0) SizedBox(width: gap),
+                                        Expanded(
+                                          child: c < rows[r].length
+                                              ? _SirkuitCourseCard(
+                                                  course: rows[r][c],
+                                                  tokens: tokens,
+                                                  isDark: isDark,
+                                                  isTablet: isTabletWide,
+                                                  onTap: () => context.push(
+                                                    '/courses/${rows[r][c].id}',
+                                                  ),
+                                                )
+                                              : const SizedBox.shrink(),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                if (r < rows.length - 1) SizedBox(height: gap),
+                              ],
                             const SizedBox(height: 16),
                             Wrap(
                               spacing: SirkuitSpacing.s12,
@@ -227,6 +271,10 @@ class _LearningPageState extends State<LearningPage> {
                                 ),
                               ],
                             ),
+                            if (_scope == 'mine') ...[
+                              const SizedBox(height: 18),
+                              _buildEbookShelfCard(tokens, isDark),
+                            ],
                           ],
                         );
                       },
@@ -575,7 +623,7 @@ class _LearningPageState extends State<LearningPage> {
                   ),
                 ),
               ),
-              _buildDownloadsButton(context, tokens),
+              _buildHeaderSearchButton(context, tokens),
             ],
           ),
           const SizedBox(height: 12),
@@ -612,49 +660,49 @@ class _LearningPageState extends State<LearningPage> {
             ),
           ),
           const SizedBox(width: 14),
-          _buildDownloadsButton(context, tokens, isTablet: true),
+          _buildHeaderSearchButton(context, tokens, isTablet: true),
         ],
       ),
     );
   }
 
-  Widget _buildDownloadsButton(
+  Widget _buildHeaderSearchButton(
     BuildContext context,
     SirkuitColors tokens, {
     bool isTablet = false,
   }) {
-    return Material(
-      color: tokens.bgSurface,
-      borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
-      child: InkWell(
-        onTap: () => context.push('/offline-downloads'),
+    return Semantics(
+      button: true,
+      label: 'Cari materi',
+      child: Material(
+        color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: isTablet ? 14 : 12,
-            vertical: isTablet ? 10 : 7,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
-            border: Border.all(color: tokens.borderDefault),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.file_download_outlined,
-                size: 16,
-                color: tokens.textPrimary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Unduhan',
-                style: SirkuitTypography.labelSm(tokens.textPrimary).copyWith(
-                  fontSize: isTablet ? 13 : 12,
-                  fontWeight: FontWeight.w700,
+        child: InkWell(
+          onTap: () => context.push('/global-search'),
+          borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: isTablet ? 14 : 12,
+              vertical: isTablet ? 10 : 7,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
+              border: Border.all(color: tokens.borderDefault),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SirkuitIcon(SirkuitIconName.search, size: 16),
+                const SizedBox(width: 6),
+                Text(
+                  'Cari',
+                  style: SirkuitTypography.labelSm(tokens.textPrimary).copyWith(
+                    fontSize: isTablet ? 13 : 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -677,11 +725,7 @@ class _LearningPageState extends State<LearningPage> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-            border: Border.all(
-              color: isDark
-                  ? const Color(0xFF64748B)
-                  : const Color(0xFF7C8AA0),
-            ),
+            border: Border.all(color: tokens.borderInput),
           ),
           child: Row(
             children: [
@@ -702,64 +746,251 @@ class _LearningPageState extends State<LearningPage> {
     );
   }
 
+  // 4 tab Belajar v1.7 (Figma 114:6608): Kelas Saya · Jelajahi · Gratis · Unduhan
   Widget _buildScopeRow(SirkuitColors tokens) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 8,
+      children: [
+        ChoiceChip(
+          label: const Text('Kelas Saya'),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          selected: _scope == 'mine',
+          selectedColor: tokens.bgBrandSubtle,
+          backgroundColor: tokens.bgSurface,
+          side: BorderSide(
+            color: _scope == 'mine'
+                ? tokens.actionPrimary
+                : tokens.borderDefault,
+          ),
+          labelStyle: SirkuitTypography.labelMd(
+            _scope == 'mine' ? tokens.textBrand : tokens.textSecondary,
+          ).copyWith(fontSize: 12),
+          onSelected: (_) => _selectScope('mine'),
+        ),
+        ChoiceChip(
+          label: const Text('Jelajahi'),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          selected: _scope == 'catalog',
+          selectedColor: tokens.bgBrandSubtle,
+          backgroundColor: tokens.bgSurface,
+          side: BorderSide(
+            color: _scope == 'catalog'
+                ? tokens.actionPrimary
+                : tokens.borderDefault,
+          ),
+          labelStyle: SirkuitTypography.labelMd(
+            _scope == 'catalog' ? tokens.textBrand : tokens.textSecondary,
+          ).copyWith(fontSize: 12),
+          onSelected: (_) => _selectScope('catalog'),
+        ),
+        ActionChip(
+          label: const Text('Gratis'),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          backgroundColor: tokens.bgSurface,
+          side: BorderSide(color: tokens.borderDefault),
+          labelStyle: SirkuitTypography.labelMd(
+            tokens.textSuccess,
+          ).copyWith(fontSize: 12),
+          onPressed: () => context.push('/free-course'),
+        ),
+        ActionChip(
+          label: const Text('Unduhan'),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          backgroundColor: tokens.bgSurface,
+          side: BorderSide(color: tokens.borderDefault),
+          labelStyle: SirkuitTypography.labelMd(
+            tokens.textSecondary,
+          ).copyWith(fontSize: 12),
+          onPressed: () => context.push('/offline-downloads'),
+        ),
+      ],
+    );
+  }
+
+  // Filter jalur pada tab Jelajahi (Figma 114:6621): Semua · Android · iPhone · Bundling · E-book
+  Widget _buildCatalogFilterChips(SirkuitColors tokens) {
+    const filters = ['Semua', 'Android', 'iPhone', 'Bundling', 'E-book'];
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      alignment: WrapAlignment.spaceBetween,
       children: [
-        Text(
-          'Kelas',
-          style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
+        for (final label in filters)
+          ChoiceChip(
+            label: Text(label),
+            selected: _catalogFilter == label,
+            selectedColor: tokens.bgBrandSubtle,
+            backgroundColor: tokens.bgSurface,
+            side: BorderSide(
+              color: _catalogFilter == label
+                  ? tokens.actionPrimary
+                  : tokens.borderDefault,
+            ),
+            labelStyle: SirkuitTypography.labelSm(
+              _catalogFilter == label ? tokens.textBrand : tokens.textSecondary,
+            ).copyWith(fontSize: 12),
+            onSelected: (_) => setState(() => _catalogFilter = label),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildPackagePromoBanner(SirkuitColors tokens, bool isDark) {
+    return Material(
+      color: tokens.bgBrandSubtle,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: () => context.push('/pricelist'),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: isDark ? Border.all(color: tokens.borderDefault) : null,
+          ),
+          child: Row(
+            children: [
+              const SirkuitIcon(SirkuitIconName.crown, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Paket kelas Rp800rb / Rp2jt / Rp2,5jt',
+                  style: SirkuitTypography.labelMd(tokens.textBrand).copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Lihat ›',
+                style: SirkuitTypography.labelMd(tokens.textBrand).copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
           ),
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ChoiceChip(
-              label: const Text('Kelas Saya'),
-              selected: _scope == 'mine',
-              selectedColor: tokens.bgBrandSubtle,
-              backgroundColor: tokens.bgSurface,
-              side: BorderSide(
-                color: _scope == 'mine'
-                    ? tokens.actionPrimary
-                    : tokens.borderDefault,
+      ),
+    );
+  }
+
+  Widget _buildCatalogFilterEmptyCard(SirkuitColors tokens, bool isDark) {
+    final bool isEbook = _catalogFilter == 'E-book';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: tokens.borderDefault),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              SirkuitIcon(
+                isEbook ? SirkuitIconName.ebook : SirkuitIconName.course,
+                size: 28,
               ),
-              labelStyle: SirkuitTypography.labelMd(
-                _scope == 'mine' ? tokens.textBrand : tokens.textSecondary,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isEbook
+                          ? 'E-book Resmi VBAT Ponsel'
+                          : 'Belum ada kelas jalur $_catalogFilter',
+                      style: SirkuitTypography.labelLg(tokens.textPrimary),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isEbook
+                          ? 'Jelajahi koleksi E-book di Toko Resmi atau baca rak E-book kamu.'
+                          : 'Lihat jalur kelas lain atau cek paket berlangganan.',
+                      style: SirkuitTypography.bodySm(tokens.textSecondary),
+                    ),
+                  ],
+                ),
               ),
-              onSelected: (_) => _selectScope('mine'),
-            ),
-            ChoiceChip(
-              label: const Text('Katalog'),
-              selected: _scope == 'catalog',
-              selectedColor: tokens.bgBrandSubtle,
-              backgroundColor: tokens.bgSurface,
-              side: BorderSide(
-                color: _scope == 'catalog'
-                    ? tokens.actionPrimary
-                    : tokens.borderDefault,
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (isEbook)
+                SirkuitButton(
+                  label: 'Buka E-book',
+                  onPressed: () => context.push('/ebooks'),
+                ),
+              TextButton(
+                onPressed: () => setState(() => _catalogFilter = 'Semua'),
+                child: const Text('Tampilkan Semua'),
               ),
-              labelStyle: SirkuitTypography.labelMd(
-                _scope == 'catalog' ? tokens.textBrand : tokens.textSecondary,
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Rak E-book saya di tab Kelas Saya (Figma 114:6616)
+  Widget _buildEbookShelfCard(SirkuitColors tokens, bool isDark) {
+    return Material(
+      color: tokens.bgSurface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: () => context.push('/ebooks'),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: isDark ? Border.all(color: tokens.borderDefault) : null,
+            boxShadow: SirkuitShadows.card(isDark),
+          ),
+          child: Row(
+            children: [
+              SirkuitIconTile(
+                icon: SirkuitIconName.ebook,
+                hue: SirkuitIconHue.sky,
+                size: SirkuitIconTileSize.s48,
               ),
-              onSelected: (_) => _selectScope('catalog'),
-            ),
-            ActionChip(
-              label: const Text('Free Course'),
-              backgroundColor: tokens.bgSurface,
-              side: BorderSide(color: tokens.borderDefault),
-              labelStyle: SirkuitTypography.labelMd(tokens.textSuccess),
-              onPressed: () => context.push('/free-course'),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Rak E-book saya',
+                      style: SirkuitTypography.labelLg(tokens.textPrimary)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'E-book yang dibeli dari Toko Resmi',
+                      style: SirkuitTypography.bodySm(tokens.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Buka ›',
+                style: SirkuitTypography.labelMd(tokens.textBrand).copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
-      ],
+      ),
     );
   }
 
@@ -1164,6 +1395,32 @@ class _SirkuitCourseCard extends StatelessWidget {
                       ),
                     ),
                     Center(child: illustrationCenter),
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.bgSurface.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          isFree
+                              ? 'Kelas · Gratis'
+                              : isIphone
+                                  ? 'iPhone'
+                                  : isHardware
+                                      ? 'Hardware'
+                                      : 'Android',
+                          style: SirkuitTypography.labelSm(
+                            isFree ? tokens.textSuccess : tokens.textBrand,
+                          ).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
                     if (isHardLocked) ...[
                       // Lapisan terkunci 55% + Lencana Kunci 44dp (Figma 139:7960)
                       Container(color: const Color(0x8C050812)),
