@@ -29,6 +29,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_header_sliver.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
+import 'package:vbat_ponsel/features/profile/presentation/pages/profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/subscription_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/best_deals_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.dart';
@@ -1277,5 +1278,70 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('A1 Akun Profil + KTA Compact Dark (153:16304) renders dark header, stats, badges, and menu groups', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const ProfilePage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Akun'), findsOneWidget);
+    expect(find.text('Ubah'), findsOneWidget);
+    expect(find.text('Video'), findsOneWidget);
+    expect(find.text('Badge & pencapaian'), findsOneWidget);
+    expect(find.text('PEMBELAJARAN'), findsOneWidget);
+
+    Container findBorderedSurfaceCard(String descendantText) {
+      return tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.text(descendantText),
+              matching: find.byWidgetPredicate(
+                (w) =>
+                    w is Container &&
+                    w.decoration is BoxDecoration &&
+                    (w.decoration! as BoxDecoration).borderRadius ==
+                        BorderRadius.circular(SirkuitSpacing.r16) &&
+                    (w.decoration! as BoxDecoration).color ==
+                        SirkuitColors.dark.bgSurface,
+              ),
+            )
+            .first,
+      );
+    }
+
+    final BoxDecoration statsDeco =
+        findBorderedSurfaceCard('Video').decoration! as BoxDecoration;
+    expect(statsDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    final BoxDecoration badgesDeco =
+        findBorderedSurfaceCard('Badge & pencapaian').decoration! as BoxDecoration;
+    expect(badgesDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    final BoxDecoration menuDeco =
+        findBorderedSurfaceCard('Kelas & hasil belajar').decoration!
+            as BoxDecoration;
+    expect(menuDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    await tester.scrollUntilVisible(
+      find.text('Keluar dari akun'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('AKUN & LANGGANAN'), findsOneWidget);
+    expect(find.text('PENGATURAN & LAINNYA'), findsOneWidget);
+    expect(find.text('Keluar dari akun'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
   });
 }
