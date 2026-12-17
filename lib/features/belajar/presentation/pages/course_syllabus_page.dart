@@ -77,8 +77,20 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
   @override
   Widget build(BuildContext context) {
     if (widget.courseId == null || widget.courseId! < 1) {
+      final tokens = ThemeManager.tokens(context);
       return Scaffold(
-        appBar: AppBar(title: const Text('Silabus')),
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: Text(
+            'Silabus',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+        ),
         body: const CourseNotice(
           message:
               'Tautan kelas belum memiliki ID yang valid. Pilih kelas dari Katalog atau Kelas Saya.',
@@ -236,9 +248,9 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                         const SizedBox(height: 16),
                       ],
                       if (widget.moduleId == null) ...[
-                        // Intro badges + Title + Description (Figma 5:174)
+                        // Intro badges + Title + Description (Figma 153:15503 / 5:174)
                         Wrap(
-                          spacing: 8,
+                          spacing: 6,
                           runSpacing: 6,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
@@ -250,6 +262,9 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                               decoration: BoxDecoration(
                                 color: tokens.bgBrand,
                                 borderRadius: BorderRadius.circular(4),
+                                border: isDark
+                                    ? Border.all(color: tokens.borderDefault)
+                                    : null,
                               ),
                               child: Text(
                                 isFreeClass ? 'GRATIS' : 'PREMIUM',
@@ -300,7 +315,9 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                             Text(
                               '${progressPct.toStringAsFixed(0)}%',
                               style: SirkuitTypography.labelMd(
-                                tokens.textBrand,
+                                progressPct >= 100
+                                    ? tokens.textSuccess
+                                    : tokens.textBrand,
                               ),
                             ),
                         ],
@@ -710,6 +727,30 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                 title,
                 style: SirkuitTypography.titleSm(tokens.textPrimary),
               ),
+              actions: [
+                if (widget.moduleId == null && state is CourseSyllabusLoaded)
+                  IconButton(
+                    tooltip: 'Bagikan kelas',
+                    icon: Icon(
+                      Icons.share_rounded,
+                      color: tokens.textPrimary,
+                    ),
+                    onPressed: () {
+                      Clipboard.setData(
+                        ClipboardData(
+                          text:
+                              'https://vbatponsel.com/courses/${widget.courseId}',
+                        ),
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Tautan kelas disalin'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                  ),
+              ],
             ),
             body: body ?? const SizedBox.shrink(),
             bottomNavigationBar: stickyNextUnit == null
@@ -762,12 +803,24 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
     CourseSyllabus data,
     CourseActivity activity,
   ) {
+    final bool isDark = ThemeManager.isDark(context);
     final bool isCurrent =
         data.nextUnit?.kind == activity.kind &&
         data.nextUnit?.id == activity.id;
     return Material(
-      color: isCurrent ? tokens.bgBrandSubtle : tokens.bgSurface,
-      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      color: isCurrent
+          ? tokens.bgBrandSubtle
+          : (isDark ? tokens.bgSurfaceRaised : tokens.bgSurface),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        side: isDark
+            ? BorderSide(
+                color: isCurrent
+                    ? tokens.textBrand.withValues(alpha: 0.35)
+                    : tokens.borderDefault,
+              )
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(

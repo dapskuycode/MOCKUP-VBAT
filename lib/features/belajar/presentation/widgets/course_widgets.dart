@@ -114,6 +114,7 @@ class CourseAccessBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     final bool hasAccess = course.access.hasAccess;
     return Container(
       width: double.infinity,
@@ -121,9 +122,16 @@ class CourseAccessBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: hasAccess ? tokens.bgBrandSubtle : tokens.bgPromoSubtle,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: isDark
+            ? Border.all(
+                color: hasAccess
+                    ? tokens.textBrand.withValues(alpha: 0.25)
+                    : tokens.statusWarning.withValues(alpha: 0.3),
+              )
+            : null,
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (hasAccess)
             const SirkuitIcon(SirkuitIconName.shieldCheck, size: 28)
