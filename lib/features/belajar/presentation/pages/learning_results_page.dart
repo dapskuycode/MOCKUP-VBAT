@@ -12,6 +12,7 @@ import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../data/repositories/results_repository.dart';
 import '../widgets/course_widgets.dart';
+import 'course_completed_page.dart';
 
 class LearningResultsPage extends StatefulWidget {
   final String section;
@@ -1106,9 +1107,52 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
 
     final bool isSplit =
         MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
+    final double singleColCertMaxW =
+        MediaQuery.sizeOf(context).height < 700 ? 390 : 560;
+    final String competencySummary =
+        (item['competency_summary'] as String?)?.trim().isNotEmpty == true
+        ? item['competency_summary'] as String
+        : 'Materi pelatihan dan uji kompetensi VBAT Ponsel telah diselesaikan sesuai standar kurikulum resmi.';
+    final String documentHash =
+        (item['document_hash'] as String?)?.trim().isNotEmpty == true
+        ? item['document_hash'] as String
+        : 'Tercatat terenkripsi · ID #${item['id']}';
 
-    final Widget previewCard = Container(
-      width: double.infinity,
+    final Widget certCard = CertificateA4PreviewCard(
+      learnerName: learnerName,
+      courseTitle: title,
+      certificateNumber: number,
+      competencySummary: competencySummary,
+      issuedPlaceDate:
+          issuedLabel.isEmpty ? 'Jakarta' : 'Jakarta, $issuedLabel',
+      issuedTimestamp:
+          issuedLabel.isEmpty ? 'Dokumen tercatat resmi' : issuedLabel,
+      signedAtStamp: issuedLabel.isEmpty
+          ? 'Ditandatangani secara elektronik'
+          : 'Ditandatangani secara elektronik · $issuedLabel',
+      documentHash: documentHash,
+      verificationUrl:
+          isPublic && verificationUrl != null ? verificationUrl : null,
+      onTapVerificationUrl:
+          isPublic && verificationUrl != null
+          ? () => _copyText(
+              verificationUrl,
+              'Tautan verifikasi disalin.',
+            )
+          : null,
+    );
+
+    final Widget previewCard = item['type'] == 'course_completion'
+        ? (isSplit
+            ? certCard
+            : Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: singleColCertMaxW),
+                  child: certCard,
+                ),
+              ))
+        : Container(
+            width: double.infinity,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(8),
@@ -1199,8 +1243,9 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
                       docHeading,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
+                        fontFamily: 'Cinzel',
                         fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 1.0,
                         color: Color(0xFF173373),
                       ),
@@ -1243,6 +1288,7 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
                       learnerName,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
+                        fontFamily: 'PlayfairDisplay',
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF0F1729),

@@ -292,7 +292,7 @@ class CertificateA4PreviewCard extends StatelessWidget {
   final String issuedTimestamp;
   final String signedAtStamp;
   final String documentHash;
-  final String verificationUrl;
+  final String? verificationUrl;
   final VoidCallback? onTapVerificationUrl;
 
   const CertificateA4PreviewCard({
@@ -305,7 +305,7 @@ class CertificateA4PreviewCard extends StatelessWidget {
     required this.issuedTimestamp,
     required this.signedAtStamp,
     required this.documentHash,
-    required this.verificationUrl,
+    this.verificationUrl,
     this.onTapVerificationUrl,
   });
 
@@ -387,7 +387,7 @@ class CertificateA4PreviewCard extends StatelessWidget {
                     fit: BoxFit.contain,
                   ),
                 ),
-                // Judul Sertifikat
+                // Judul Sertifikat (Cinzel Bold · Figma 149:3)
                 const Positioned(
                   left: 0,
                   right: 0,
@@ -396,7 +396,7 @@ class CertificateA4PreviewCard extends StatelessWidget {
                     'SERTIFIKAT KOMPETENSI',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'serif',
+                      fontFamily: 'Cinzel',
                       fontSize: 10.445,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8356,
@@ -435,18 +435,22 @@ class CertificateA4PreviewCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                // Nama Penerima (Playfair Display Bold · Figma 152:13)
                 Positioned(
-                  left: 0,
-                  right: 0,
+                  left: 20,
+                  right: 20,
                   top: 79.26,
-                  child: Text(
-                    learnerName,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontFamily: 'serif',
-                      fontSize: 15.361,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F1729),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      learnerName,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: 'PlayfairDisplay',
+                        fontSize: 15.361,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F1729),
+                      ),
                     ),
                   ),
                 ),
@@ -496,7 +500,7 @@ class CertificateA4PreviewCard extends StatelessWidget {
                     style: const TextStyle(
                       fontFamily: 'PlusJakartaSans',
                       fontSize: 3.994,
-                      height: 1.5,
+                      height: 1.6,
                       color: Color(0xFF0F1729),
                     ),
                   ),
@@ -629,18 +633,50 @@ class CertificateA4PreviewCard extends StatelessWidget {
                   height: 0.4,
                   child: ColoredBox(color: Color(0xFFD9D1BD)),
                 ),
-                // QR verifikasi
+                // QR verifikasi (Figma 149:42 · radius 6, warna #0F1729)
                 Positioned(
                   left: 25.81,
                   top: 201.53,
                   width: 28.264,
                   height: 28.264,
-                  child: QrImageView(
-                    data: verificationUrl,
-                    size: 28.264,
-                    padding: const EdgeInsets.all(1.5),
-                    backgroundColor: Colors.white,
-                  ),
+                  child: (verificationUrl != null && verificationUrl!.isNotEmpty)
+                      ? Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(1.843),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: QrImageView(
+                            data: verificationUrl!,
+                            size: 28.264,
+                            padding: const EdgeInsets.all(1.71),
+                            backgroundColor: Colors.white,
+                            eyeStyle: const QrEyeStyle(
+                              eyeShape: QrEyeShape.square,
+                              color: Color(0xFF0F1729),
+                            ),
+                            dataModuleStyle: const QrDataModuleStyle(
+                              dataModuleShape: QrDataModuleShape.square,
+                              color: Color(0xFF0F1729),
+                            ),
+                          ),
+                        )
+                      : Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF5F7FA),
+                            borderRadius: BorderRadius.circular(1.843),
+                            border: Border.all(
+                              color: const Color(0xFFD9D1BD),
+                              width: 0.4,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.lock_outline_rounded,
+                            size: 11,
+                            color: Color(0xFF636E80),
+                          ),
+                        ),
                 ),
                 // Kolom Verifikasi Keaslian
                 const Positioned(
@@ -676,8 +712,10 @@ class CertificateA4PreviewCard extends StatelessWidget {
                 _verifyRow(
                   top: 222.73,
                   label: 'Tautan verifikasi',
-                  value: verificationUrl,
-                  isLink: true,
+                  value: (verificationUrl != null && verificationUrl!.isNotEmpty)
+                      ? verificationUrl!
+                      : 'Privat (aktifkan verifikasi publik)',
+                  isLink: verificationUrl != null && verificationUrl!.isNotEmpty,
                   onTap: onTapVerificationUrl,
                 ),
                 // Catatan legal kanan
