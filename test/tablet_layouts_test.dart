@@ -860,4 +860,65 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('B2 Detail Produk Compact Dark (153:15893) renders dark canvas, info dividers, and recommendation grid', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: const ProductDetailPage(
+          productData: {
+            'name': 'Baterai Infinix Hot 10 Play BL-58BX Original',
+            'price': 'Rp145.000',
+            'original_price': 'Rp180.000',
+            'discount_label': '-19%',
+            'image': 'assets/images/product_battery.png',
+            'images': [
+              'assets/images/product_battery.png',
+              'assets/images/product_lcd.png',
+              'assets/images/product_1.png',
+              'assets/images/product_battery.png',
+            ],
+            'partner': 'BraderParts',
+            'tier': 'DIAMOND',
+            'rating': '4.9',
+            'sold': '1,5 rb',
+            'link': 'https://shopee.co.id/brader_parts',
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Detail Produk'), findsOneWidget);
+    expect(find.text('Baterai Infinix Hot 10 Play BL-58BX Original'), findsWidgets);
+    expect(find.text('Rp145.000'), findsWidgets);
+    expect(find.text('Deskripsi produk'), findsOneWidget);
+    expect(find.text('Beli di Shopee'), findsOneWidget);
+    expect(find.text('Ikuti'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Produk lain'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Produk lain'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byType(SirkuitProductCard).first,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(SirkuitProductCard), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+  });
 }
