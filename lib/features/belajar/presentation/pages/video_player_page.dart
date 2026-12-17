@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../../../../core/network/api_client.dart';
@@ -439,7 +440,11 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
       enabled: !widget.isFreeClass && !widget.isPreview,
       onRecordingDetected: _pauseForRecording,
       onBack: () => Navigator.of(context).maybePop(),
-      child: Scaffold(
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: Scaffold(
       backgroundColor: tokens.bgCanvas,
       appBar: AppBar(
         backgroundColor: tokens.bgSurface,
@@ -474,6 +479,9 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                     decoration: BoxDecoration(
                       color: const Color(0xFF0F141C),
                       borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                      border: isDark
+                          ? Border.all(color: tokens.borderDefault)
+                          : null,
                     ),
                     child: const Center(
                       child: CircularProgressIndicator(color: Colors.white),
@@ -514,11 +522,14 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                   ),
                 ),
               ] else if (_controller != null || widget.isPreview) ...[
-                // PlayerArea (Figma 5:241 / 04b 91:5415: video 16:9 + bar kontrol gelap #0F141C)
+                // PlayerArea (Figma 153:15551 / 5:241: video 16:9 + bar kontrol gelap #0F141C)
                 Container(
                   decoration: BoxDecoration(
                     color: const Color(0xFF0F141C),
                     borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                    border: isDark
+                        ? Border.all(color: tokens.borderDefault)
+                        : null,
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Stack(
@@ -734,7 +745,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                 ),
                 const SizedBox(height: SirkuitSpacing.s16),
 
-                // Banner Mode wajib tonton (Figma 5:255)
+                // Banner Mode wajib tonton (Figma 153:15566 / 5:255)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -743,6 +754,11 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                   decoration: BoxDecoration(
                     color: tokens.bgBrandSubtle,
                     borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                    border: isDark
+                        ? Border.all(
+                            color: tokens.textBrand.withValues(alpha: 0.25),
+                          )
+                        : null,
                   ),
                   child: Row(
                     children: [
@@ -909,6 +925,9 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                   decoration: BoxDecoration(
                     color: tokens.bgMuted,
                     borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                    border: isDark
+                        ? Border.all(color: tokens.borderDefault)
+                        : null,
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -950,7 +969,11 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                             : tokens.bgSurface,
                         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
                         border: isDark
-                            ? Border.all(color: tokens.borderDefault)
+                            ? Border.all(
+                                color: i == widget.currentIndex
+                                    ? tokens.textBrand.withValues(alpha: 0.35)
+                                    : tokens.borderDefault,
+                              )
                             : null,
                         boxShadow: i == widget.currentIndex
                             ? null
@@ -1100,6 +1123,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                     ),
                   )
                 : null),
+      ),
       ),
     );
   }
