@@ -162,4 +162,85 @@ void main() {
     }
     await tester.binding.setSurfaceSize(null);
   });
+
+  testWidgets('Arah A Belajar Kelas Saya shows Hero Lanjutkan, stats row, and Kategori rail', (
+    tester,
+  ) async {
+    final populatedAdapter = _PopulatedCourseAdapter();
+    final populatedRepo = CourseRepositoryImpl(
+      apiClient: ApiClient(
+        dio: Dio(BaseOptions(baseUrl: 'https://test.vbat.local/api/v1'))
+          ..httpClientAdapter = populatedAdapter,
+      ),
+    );
+
+    await tester.binding.setSurfaceSize(const Size(393, 852));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final router = GoRouter(
+      initialLocation: '/belajar',
+      routes: [
+        GoRoute(
+          path: '/belajar',
+          builder: (_, _) => LearningPage(repository: populatedRepo),
+        ),
+        GoRoute(
+          path: '/courses/:id',
+          builder: (_, _) => const Scaffold(body: Text('course_route')),
+        ),
+        GoRoute(
+          path: '/free-course',
+          builder: (_, _) => const Scaffold(body: Text('free_course_route')),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp.router(
+        theme: ThemeManager.lightTheme,
+        routerConfig: router,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lanjutkan'), findsOneWidget);
+    expect(find.text('1 kelas aktif'), findsOneWidget);
+    expect(find.text('Progres'), findsOneWidget);
+    expect(find.text('Sertifikat'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -350));
+    await tester.pumpAndSettle();
+    expect(find.text('Rak E-book saya'), findsOneWidget);
+    expect(find.text('Kategori'), findsOneWidget);
+    expect(find.text('Skema'), findsOneWidget);
+  });
+}
+
+class _PopulatedCourseAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.path.contains('/auth/me')) {
+      return ResponseBody.fromString(
+        '{"success":true,"data":{"id":7,"email":"andi@example.com","name":"Andi","role":"student","membership":"KTA-7","is_active_member":true}}',
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['application/json; charset=utf-8'],
+        },
+      );
+    }
+    return ResponseBody.fromString(
+      '{"success":true,"data":[{"id":1,"title":"Servis Mati Total Android","description":"Teknik analisa jalur power","type":"android","revision":1,"cover_url":null,"module_count":8,"material_count":30,"access":{"has_access":true,"state":"accessible","reason":"accessible","expires_at":null},"progress":{"available":true,"percent":45}}],"meta":{"scope":"mine","current_page":1,"last_page":1}}',
+      200,
+      headers: {
+        Headers.contentTypeHeader: ['application/json; charset=utf-8'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }

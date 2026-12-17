@@ -274,6 +274,8 @@ class _LearningPageState extends State<LearningPage> {
                             if (_scope == 'mine') ...[
                               const SizedBox(height: 18),
                               _buildEbookShelfCard(tokens, isDark),
+                              const SizedBox(height: 18),
+                              _buildCategoryRail(tokens, isDark),
                             ],
                           ],
                         );
@@ -940,6 +942,78 @@ class _LearningPageState extends State<LearningPage> {
     );
   }
 
+  // Jalur kategori ringkas ala Arah A + C (Figma 127:6322)
+  Widget _buildCategoryRail(SirkuitColors tokens, bool isDark) {
+    const items = [
+      (label: 'Skema', icon: SirkuitIconName.chip),
+      (label: 'LCD', icon: SirkuitIconName.lcd),
+      (label: 'Baterai', icon: SirkuitIconName.battery),
+      (label: 'Konektor', icon: SirkuitIconName.connector),
+      (label: 'Alat', icon: SirkuitIconName.tools),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Kategori',
+          style: SirkuitTypography.titleSm(tokens.textPrimary).copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 82,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 14),
+            itemBuilder: (context, index) {
+              final item = items[index];
+              return GestureDetector(
+                onTap: () => context.push('/free-course'),
+                child: SizedBox(
+                  width: 64,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: tokens.bgSurface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: isDark
+                              ? Border.all(color: tokens.borderDefault)
+                              : null,
+                        ),
+                        alignment: Alignment.center,
+                        child: SirkuitIcon(item.icon, size: 28),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: SirkuitTypography.labelSm(tokens.textSecondary)
+                            .copyWith(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   // Rak E-book saya di tab Kelas Saya (Figma 114:6616)
   Widget _buildEbookShelfCard(SirkuitColors tokens, bool isDark) {
     return Material(
@@ -1013,7 +1087,7 @@ class _LearningPageState extends State<LearningPage> {
     return '${local.day} ${months[local.month - 1]} ${local.year}';
   }
 
-  // Dashboard progres (Figma 133:6310 & 133:6486 Phone / 135:6240 Tablet)
+  // Arah A · Galeri "Lanjutkan belajar" Hero Card + 1 baris statistik ringan (Figma 127:6268 & 127:6281)
   Widget _buildProgressDashboardCard(
     BuildContext context,
     SirkuitColors tokens,
@@ -1022,235 +1096,259 @@ class _LearningPageState extends State<LearningPage> {
     CourseEntity activeCourse,
     int totalCount,
   ) {
-    final String rawName = SessionManager.userName.trim();
-    final String displayName = rawName.isNotEmpty ? rawName : 'Siswa VBAT';
     final bool hasAccess = activeCourse.access.hasAccess;
     final bool isExpired = activeCourse.access.state == 'expired';
+    final bool isShortViewport = MediaQuery.sizeOf(context).height < 700;
     final double? pct = activeCourse.progressAvailable
         ? (activeCourse.progressPercent ?? 0).clamp(0, 100).toDouble()
         : null;
-    final String summaryText = pct != null
-        ? '${pct.round()}% selesai · ${activeCourse.totalMaterials} materi'
-        : '$totalCount kelas · ${activeCourse.totalMaterials} materi';
+    final double progressRatio = ((pct ?? (hasAccess ? 45 : 0)) / 100).clamp(
+      0.0,
+      1.0,
+    );
+    final String typeLabel = activeCourse.type.toLowerCase().contains('iphone')
+        ? 'KELAS IPHONE'
+        : activeCourse.type.toLowerCase().contains('hardware')
+        ? 'HARDWARE SOLUTION'
+        : 'KELAS ANDROID';
     final String continueEyebrow = hasAccess
-        ? 'Lanjutkan · ${activeCourse.title}'
+        ? '$typeLabel · ${activeCourse.totalModules} MODUL'
         : isExpired
         ? (activeCourse.access.expiresAt != null
-              ? 'Akses berakhir ${_formatExpiryDate(activeCourse.access.expiresAt!)} · Perpanjang'
-              : 'Masa akses berakhir · Perpanjang')
-        : '${accessMessage(activeCourse.access.state)} · Perpanjang';
-    final String continueTitle = hasAccess
-        ? '${activeCourse.totalModules} modul · ${activeCourse.totalMaterials} materi'
-        : activeCourse.title;
+              ? 'AKSES BERAKHIR ${_formatExpiryDate(activeCourse.access.expiresAt!).toUpperCase()}'
+              : 'MASA AKSES BERAKHIR')
+        : accessMessage(activeCourse.access.state).toUpperCase();
+    final String heroTitle = hasAccess
+        ? 'Lanjutkan · ${activeCourse.title}'
+        : 'Perpanjang · ${activeCourse.title}';
+    final String statusText = pct != null
+        ? '${pct.round()}% selesai · ${activeCourse.totalMaterials} materi'
+        : '${activeCourse.totalModules} modul · ${activeCourse.totalMaterials} materi';
+    final String ctaLabel = hasAccess ? 'Lanjutkan' : 'Buka';
 
-    final Widget profileSection = InkWell(
-      onTap: () => context.push('/learning-dashboard'),
-      borderRadius: BorderRadius.circular(12),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: isTabletWide ? 26 : 22,
-            backgroundColor: tokens.bgBrandSubtle,
-            child: const SirkuitIcon(SirkuitIconName.gradcap, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SirkuitTypography.titleSm(tokens.textPrimary).copyWith(
-                    fontSize: isTabletWide ? 16 : 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  summaryText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SirkuitTypography.bodySm(tokens.textSecondary).copyWith(
-                    fontSize: isTabletWide ? 13 : 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: tokens.bgPromoSubtle,
-              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SirkuitIcon(SirkuitIconName.flame, size: 14),
-                const SizedBox(width: 4),
-                Text(
-                  'Progres',
-                  style: SirkuitTypography.labelSm(tokens.textPrimary).copyWith(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-
-    final Widget continueRow = Material(
-      color: isTabletWide ? tokens.bgCanvas : Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: () => context.push('/courses/${activeCourse.id}'),
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: isTabletWide
-              ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
-              : EdgeInsets.zero,
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(isTabletWide ? 10 : 8),
-                  child: SizedBox(
-                    width: isTabletWide ? 96 : 64,
-                    height: isTabletWide ? 56 : 40,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        (activeCourse.imageUrl ?? '').startsWith('http')
-                            ? Image.network(
-                                activeCourse.imageUrl!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => Image.asset(
-                                  'assets/images/course_soldering.png',
-                                  fit: BoxFit.cover,
-                                ),
-                              )
-                            : Image.asset(
-                                'assets/images/course_soldering.png',
-                                fit: BoxFit.cover,
-                              ),
-                        if (!hasAccess) ...[
-                          Container(color: const Color(0x8C050812)),
-                          Center(
-                            child: Container(
-                              width: isTabletWide ? 28 : 24,
-                              height: isTabletWide ? 28 : 24,
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Color(0x40000000),
-                                    blurRadius: 6,
-                                    offset: Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              alignment: Alignment.center,
-                              child: Icon(
-                                Icons.lock_rounded,
-                                size: isTabletWide ? 15 : 13,
-                                color: const Color(0xFF0F172A),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+    final Widget heroThumbnail = ClipRRect(
+      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      child: SizedBox(
+        height: isShortViewport ? 96 : (isTabletWide ? 200 : 170),
+        width: isShortViewport ? 148 : double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            (activeCourse.imageUrl ?? '').startsWith('http')
+                ? Image.network(
+                    activeCourse.imageUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Image.asset(
+                      'assets/images/course_1.png',
+                      fit: BoxFit.cover,
                     ),
+                  )
+                : Image.asset(
+                    'assets/images/course_1.png',
+                    fit: BoxFit.cover,
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        continueEyebrow,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SirkuitTypography.labelSm(
-                          hasAccess ? tokens.textBrand : tokens.textWarning,
-                        ).copyWith(
-                          fontSize: isTabletWide ? 12 : 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        continueTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SirkuitTypography.labelMd(tokens.textPrimary)
-                            .copyWith(
-                              fontSize: isTabletWide ? 14 : 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                      SirkuitProgressBar(
-                        progress: (pct ?? 35) / 100,
-                        height: 6,
-                      ),
-                    ],
-                  ),
-                ),
-                if (hasAccess) ...[
-                  const SizedBox(width: 10),
-                  Container(
-                    width: isTabletWide ? 44 : 40,
-                    height: isTabletWide ? 44 : 40,
-                    decoration: BoxDecoration(
-                      color: tokens.actionPrimary,
-                      shape: BoxShape.circle,
+            if (!hasAccess)
+              Container(color: const Color(0x8C050812))
+            else
+              Container(color: const Color(0x1F000000)),
+            Center(
+              child: Container(
+                width: isShortViewport ? 38 : 52,
+                height: isShortViewport ? 38 : 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: hasAccess ? 0.94 : 1.0),
+                  shape: BoxShape.circle,
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x2E000000),
+                      blurRadius: 8,
+                      offset: Offset(0, 3),
                     ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.play_arrow_rounded,
-                      color: tokens.actionOnPrimary,
-                      size: 20,
-                    ),
-                  ),
-                ],
-              ],
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  hasAccess ? Icons.play_arrow_rounded : Icons.lock_rounded,
+                  color: hasAccess ? tokens.textBrand : const Color(0xFF0F172A),
+                  size: isShortViewport ? 22 : 28,
+                ),
+              ),
             ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 5,
+              child: Container(
+                color: const Color(0x59000000),
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: progressRatio,
+                  heightFactor: 1.0,
+                  child: Container(color: tokens.badgePromo),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
 
-    return Container(
-      padding: EdgeInsets.all(isTabletWide ? 18 : 16),
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        borderRadius: BorderRadius.circular(isTabletWide ? 20 : 18),
-        boxShadow: SirkuitShadows.card(isDark),
-      ),
-      child: isTabletWide
-          ? Row(
+    final Widget heroDetails = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          continueEyebrow,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: SirkuitTypography.labelSm(
+            hasAccess ? tokens.textBrand : tokens.textWarning,
+          ).copyWith(fontSize: 11, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          heroTitle,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
+            fontSize: isShortViewport ? 15 : 18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        SizedBox(height: isShortViewport ? 8 : 12),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                statusText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SirkuitTypography.bodySm(tokens.textSecondary).copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Material(
+              color: tokens.actionPrimary,
+              borderRadius: BorderRadius.circular(24),
+              child: InkWell(
+                onTap: () => context.push('/courses/${activeCourse.id}'),
+                borderRadius: BorderRadius.circular(24),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isShortViewport ? 14 : 18,
+                    vertical: isShortViewport ? 7 : 10,
+                  ),
+                  child: Text(
+                    ctaLabel,
+                    style: SirkuitTypography.labelLg(tokens.actionOnPrimary)
+                        .copyWith(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: tokens.bgSurface,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            onTap: () => context.push('/courses/${activeCourse.id}'),
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              padding: EdgeInsets.fromLTRB(
+                12,
+                12,
+                12,
+                isShortViewport ? 12 : 16,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: isDark ? Border.all(color: tokens.borderDefault) : null,
+                boxShadow: SirkuitShadows.card(isDark),
+              ),
+              child: isShortViewport
+                  ? Row(
+                      children: [
+                        heroThumbnail,
+                        const SizedBox(width: 12),
+                        Expanded(child: heroDetails),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        heroThumbnail,
+                        const SizedBox(height: 12),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: heroDetails,
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        // Satu baris statistik ringan (Figma 127:6281)
+        Wrap(
+          spacing: 16,
+          runSpacing: 8,
+          children: [
+            GestureDetector(
+              onTap: () => context.push('/learning-dashboard'),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SirkuitIcon(SirkuitIconName.flame, size: 18),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Progres',
+                    style: SirkuitTypography.labelMd(tokens.textSecondary)
+                        .copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(flex: 4, child: profileSection),
-                const SizedBox(width: 20),
-                Expanded(flex: 6, child: continueRow),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                profileSection,
-                const SizedBox(height: 14),
-                continueRow,
+                const SirkuitIcon(SirkuitIconName.course, size: 18),
+                const SizedBox(width: 6),
+                Text(
+                  '$totalCount kelas aktif',
+                  style: SirkuitTypography.labelMd(tokens.textSecondary)
+                      .copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
               ],
             ),
+            GestureDetector(
+              onTap: () => context.push('/certificate'),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SirkuitIcon(SirkuitIconName.certificate, size: 18),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Sertifikat',
+                    style: SirkuitTypography.labelMd(tokens.textSecondary)
+                        .copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
