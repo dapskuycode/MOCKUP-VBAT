@@ -766,42 +766,59 @@ class _HomePageState extends State<HomePage> {
                   ),
                   child: Row(
                     children: [
-                      GestureDetector(
-                        onTap: () => context.push('/best-deals'),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFF25C05), Color(0xFFFF9800)],
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                            ),
-                            borderRadius: BorderRadius.circular(8),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x4DFD761A),
-                                blurRadius: 6,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: const Text(
-                            'BEST DEAL',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                              letterSpacing: 0.5,
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                GestureDetector(
+                                  onTap: () => context.push('/best-deals'),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          Color(0xFFF25C05),
+                                          Color(0xFFFF9800),
+                                        ],
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x4DFD761A),
+                                          blurRadius: 6,
+                                          offset: Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Text(
+                                      'BEST DEAL',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12,
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _buildCountdownRow(),
+                              ],
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      _buildCountdownRow(),
-                      const Spacer(),
                       GestureDetector(
                         onTap: () => context.push('/best-deals'),
                         child: Row(
@@ -1134,6 +1151,9 @@ class _HomePageState extends State<HomePage> {
       decoration: BoxDecoration(
         color: const Color(0xFF15161A),
         borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
+        border: _isDark
+            ? Border.all(color: _tokens.borderDefault, width: 0.75)
+            : null,
       ),
       child: Text(
         value,
@@ -1406,6 +1426,7 @@ class _HomePageState extends State<HomePage> {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            border: _isDark ? Border.all(color: _tokens.borderDefault) : null,
             boxShadow: SirkuitShadows.card(_isDark),
           ),
           clipBehavior: Clip.antiAlias,
@@ -1497,6 +1518,9 @@ class _HomePageState extends State<HomePage> {
                           decoration: BoxDecoration(
                             color: _tokens.bgSurface,
                             borderRadius: BorderRadius.circular(6),
+                            border: _isDark
+                                ? Border.all(color: _tokens.borderDefault)
+                                : null,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -2515,12 +2539,21 @@ class _SponsorSliderCardState extends State<SponsorSliderCard> {
             "https://shopee.co.id",
           );
         },
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.asset(
+        child: Container(
+          foregroundDecoration: ThemeManager.isDark(context)
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                  border: Border.all(
+                    color: ThemeManager.tokens(context).borderDefault,
+                  ),
+                )
+              : null,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
                 'assets/images/banner_sponsor_1.jpg',
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => Container(
@@ -2534,37 +2567,47 @@ class _SponsorSliderCardState extends State<SponsorSliderCard> {
                   ),
                 ),
               ),
-              Positioned(
-                top: 7,
-                left: 7,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0x9914161A),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Text(
-                    'Iklan',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 7.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3,
+                Positioned(
+                  top: 7,
+                  left: 7,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0x9914161A),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text(
+                      'Iklan',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 7.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
     }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
+    return Container(
+      foregroundDecoration: ThemeManager.isDark(context)
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+              border: Border.all(
+                color: ThemeManager.tokens(context).borderDefault,
+              ),
+            )
+          : null,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
           PageView.builder(
             controller: _pageController,
             itemCount: widget.banners.length,
@@ -2701,6 +2744,7 @@ class _SponsorSliderCardState extends State<SponsorSliderCard> {
               ),
             ),
         ],
+        ),
       ),
     );
   }
