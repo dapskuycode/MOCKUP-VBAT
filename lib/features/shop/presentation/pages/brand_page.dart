@@ -125,6 +125,9 @@ class _BrandPageState extends State<BrandPage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
             onPressed: () => context.pop(),
@@ -191,53 +194,11 @@ class _BrandPageState extends State<BrandPage> {
 
                   if (!isSplit) ...[
                     // --- 2. Sponsored Banner (`11:750`) ---
-                    Material(
-                      color: tokens.bgBrandSubtle,
-                      borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                      child: InkWell(
-                        onTap: () => context.push('/best-deals'),
-                        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Row(
-                            children: [
-                              const SirkuitIconTile(
-                                icon: SirkuitIconName.shop,
-                                hue: SirkuitIconHue.orange,
-                                size: SirkuitIconTileSize.s48,
-                              ),
-                              const SizedBox(width: SirkuitSpacing.s12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    SponsorTierBadge(
-                                      rawTier: 'GOLD',
-                                      fontSize: 11,
-                                      iconSize: 14,
-                                      padding: const EdgeInsets.fromLTRB(
-                                        10,
-                                        4,
-                                        8,
-                                        4,
-                                      ),
-                                      iconSource:
-                                          SponsorTierStore.iconFor('GOLD'),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Sparepart resmi semua brand bersama BraderParts',
-                                      style: SirkuitTypography.labelLg(
-                                        tokens.textPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                    _buildSponsoredBanner(
+                      context,
+                      tokens,
+                      isDark,
+                      padding: const EdgeInsets.all(14),
                     ),
                     const SizedBox(height: 14),
 
@@ -314,52 +275,11 @@ class _BrandPageState extends State<BrandPage> {
             final Widget tabletSideOverview = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Material(
-                  color: tokens.bgBrandSubtle,
-                  borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                  child: InkWell(
-                    onTap: () => context.push('/best-deals'),
-                    borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          const SirkuitIconTile(
-                            icon: SirkuitIconName.shop,
-                            hue: SirkuitIconHue.orange,
-                            size: SirkuitIconTileSize.s48,
-                          ),
-                          const SizedBox(width: SirkuitSpacing.s12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SponsorTierBadge(
-                                  rawTier: 'GOLD',
-                                  fontSize: 11,
-                                  iconSize: 14,
-                                  padding: const EdgeInsets.fromLTRB(
-                                    10,
-                                    4,
-                                    8,
-                                    4,
-                                  ),
-                                  iconSource: SponsorTierStore.iconFor('GOLD'),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Sparepart resmi semua brand bersama BraderParts',
-                                  style: SirkuitTypography.labelLg(
-                                    tokens.textPrimary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                _buildSponsoredBanner(
+                  context,
+                  tokens,
+                  isDark,
+                  padding: const EdgeInsets.all(16),
                 ),
                 const SizedBox(height: SirkuitSpacing.s16),
                 Container(
@@ -468,6 +388,60 @@ class _BrandPageState extends State<BrandPage> {
     );
   }
 
+  /// Kartu promo mitra di halaman Brand HP (compact & tablet).
+  Widget _buildSponsoredBanner(
+    BuildContext context,
+    SirkuitColors tokens,
+    bool isDark, {
+    required EdgeInsetsGeometry padding,
+  }) {
+    return Material(
+      color: tokens.bgBrandSubtle,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        side: isDark
+            ? BorderSide(color: tokens.textBrand.withValues(alpha: 0.25))
+            : BorderSide.none,
+      ),
+      child: InkWell(
+        onTap: () => context.push('/best-deals'),
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        child: Padding(
+          padding: padding,
+          child: Row(
+            children: [
+              const SirkuitIconTile(
+                icon: SirkuitIconName.shop,
+                hue: SirkuitIconHue.orange,
+                size: SirkuitIconTileSize.s48,
+              ),
+              const SizedBox(width: SirkuitSpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SponsorTierBadge(
+                      rawTier: 'GOLD',
+                      fontSize: 11,
+                      iconSize: 14,
+                      padding: const EdgeInsets.fromLTRB(10, 4, 8, 4),
+                      iconSource: SponsorTierStore.iconFor('GOLD'),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Sparepart resmi semua brand bersama BraderParts',
+                      style: SirkuitTypography.labelLg(tokens.textPrimary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPopularBrand(
     BuildContext context,
     String name,
@@ -482,9 +456,10 @@ class _BrandPageState extends State<BrandPage> {
           Container(
             width: 56,
             height: 56,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
+              border: _isDark ? Border.all(color: tokens.borderDefault) : null,
             ),
             clipBehavior: Clip.antiAlias,
             padding: const EdgeInsets.all(6),
@@ -532,6 +507,9 @@ class _BrandPageState extends State<BrandPage> {
               decoration: BoxDecoration(
                 color: hasLogo ? Colors.white : tokens.bgBrandSubtle,
                 borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                border: hasLogo && _isDark
+                    ? Border.all(color: tokens.borderDefault)
+                    : null,
               ),
               clipBehavior: Clip.antiAlias,
               padding: hasLogo ? const EdgeInsets.all(2) : EdgeInsets.zero,
