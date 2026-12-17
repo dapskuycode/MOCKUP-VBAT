@@ -29,6 +29,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_header_sliver.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
+import 'package:vbat_ponsel/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/guest_profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/subscription_page.dart';
@@ -1452,6 +1453,72 @@ void main() {
     final BoxDecoration benefitDeco = benefitCard.decoration! as BoxDecoration;
     expect(benefitDeco.color, SirkuitColors.dark.bgSurface);
     expect(benefitDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('A4 Edit Profil Compact Dark (153:16441) renders dark warning banner, form fields, and sticky CTA', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const EditProfilePage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Edit Profil'), findsOneWidget);
+    expect(find.text('Simpan'), findsOneWidget);
+    expect(find.text('Ganti foto'), findsOneWidget);
+    expect(find.text('DATA PRIBADI'), findsOneWidget);
+    expect(find.text('Nama lengkap (untuk sertifikat)'), findsOneWidget);
+    expect(find.text('INFORMASI KONTAK'), findsOneWidget);
+    expect(find.text('Simpan perubahan'), findsOneWidget);
+
+    final Container warningBox = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.textContaining('Pastikan data benar.'),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration! as BoxDecoration).color ==
+                      SirkuitColors.dark.bgPromoSubtle,
+            ),
+          )
+          .first,
+    );
+    final BoxDecoration warningDeco = warningBox.decoration! as BoxDecoration;
+    expect(
+      warningDeco.border,
+      Border.all(color: SirkuitColors.dark.statusWarning.withValues(alpha: 0.3)),
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('Hapus akun saya'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('MEDIA SOSIAL'), findsOneWidget);
+    expect(find.text('Hapus akun saya'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Ganti foto'),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Ganti foto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ganti foto profil'), findsOneWidget);
+    expect(find.text('Kamera'), findsOneWidget);
+    expect(find.text('Galeri'), findsOneWidget);
+    expect(find.text('Hapus foto'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
