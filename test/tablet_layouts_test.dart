@@ -23,6 +23,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/course_syllabus_
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_results_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/offline_downloads_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/payment_status_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/pricelist_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/quiz_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
@@ -1789,6 +1790,53 @@ void main() {
     expect(find.byType(ProfilePage), findsOneWidget);
     expect(find.text('Akun'), findsNWidgets(2));
     expect(find.text('KtaCard'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('Belajar L1 and L3 Compact Dark render dark AppBar dividers and status card borders', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const PricelistPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    final AppBar l1AppBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(
+      l1AppBar.shape,
+      Border(bottom: BorderSide(color: SirkuitColors.dark.borderDefault)),
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const PaymentStatusPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    final Scaffold l3Scaffold =
+        tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(l3Scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Pembayaran berhasil'), findsOneWidget);
+    final Container l3Card = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('No. referensi'),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration! as BoxDecoration).borderRadius ==
+                      BorderRadius.circular(SirkuitSpacing.r16),
+            ),
+          )
+          .first,
+    );
+    final BoxDecoration l3Deco = l3Card.decoration! as BoxDecoration;
+    expect(l3Deco.color, SirkuitColors.dark.bgSurface);
+    expect(l3Deco.border, Border.all(color: SirkuitColors.dark.borderDefault));
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
