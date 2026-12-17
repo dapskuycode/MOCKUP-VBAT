@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/video_preview_widget.dart';
 import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
@@ -100,6 +101,14 @@ class _HorizontalSponsorSliderState extends State<HorizontalSponsorSlider> {
               ),
             ],
           ),
+          foregroundDecoration: ThemeManager.isDark(context)
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(widget.borderRadius),
+                  border: Border.all(
+                    color: ThemeManager.tokens(context).borderDefault,
+                  ),
+                )
+              : null,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(widget.borderRadius),
             child: Stack(
