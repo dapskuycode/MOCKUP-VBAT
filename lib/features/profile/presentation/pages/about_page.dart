@@ -23,9 +23,14 @@ class AboutPage extends StatelessWidget {
           backgroundColor: tokens.bgSurface,
           foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -68,6 +73,9 @@ class AboutPage extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: tokens.bgSurface,
                     borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                    border: isDark
+                        ? Border.all(color: tokens.borderDefault)
+                        : null,
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Column(
@@ -80,6 +88,11 @@ class AboutPage extends StatelessWidget {
                         title: 'Profil perusahaan',
                         onTap: () => _showCompanyProfileDialog(context, tokens),
                       ),
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: tokens.borderDefault,
+                      ),
                       _AboutMenuItem(
                         tokens: tokens,
                         icon: SirkuitIconName.receipt,
@@ -87,12 +100,22 @@ class AboutPage extends StatelessWidget {
                         title: 'Syarat & ketentuan layanan',
                         onTap: () => _showTermsDialog(context, tokens),
                       ),
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: tokens.borderDefault,
+                      ),
                       _AboutMenuItem(
                         tokens: tokens,
                         icon: SirkuitIconName.partner,
                         hue: SirkuitIconHue.sky,
                         title: 'Kebijakan privasi',
                         onTap: () => _showPrivacyDialog(context, tokens),
+                      ),
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: tokens.borderDefault,
                       ),
                       _AboutMenuItem(
                         tokens: tokens,
@@ -162,14 +185,19 @@ class AboutPage extends StatelessWidget {
     String title,
     String body,
   ) {
-    showModalBottomSheet(
+    final bool isDark = ThemeManager.isDark(context);
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      barrierColor: const Color(0x8C0F141C),
       backgroundColor: tokens.bgSurface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(SirkuitSpacing.r24),
         ),
+        side: isDark
+            ? BorderSide(color: tokens.borderDefault)
+            : BorderSide.none,
       ),
       builder: (_) => SafeArea(
         child: Padding(
