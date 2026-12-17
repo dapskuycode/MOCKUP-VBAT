@@ -554,7 +554,7 @@ class _LearningPageState extends State<LearningPage> {
                   ),
                 ),
               ),
-              _buildHeaderSearchButton(context, tokens),
+              _buildHeaderDownloadsButton(context, tokens),
             ],
           ),
           const SizedBox(height: 12),
@@ -591,64 +591,25 @@ class _LearningPageState extends State<LearningPage> {
             ),
           ),
           const SizedBox(width: 14),
-          _buildTabletDownloadsButton(context, tokens),
+          _buildHeaderDownloadsButton(context, tokens, isTablet: true),
         ],
       ),
     );
   }
 
-  Widget _buildTabletDownloadsButton(
-    BuildContext context,
-    SirkuitColors tokens,
-  ) {
-    return Semantics(
-      button: true,
-      label: 'Unduhan offline',
-      child: Material(
-        color: tokens.bgSurface,
-        borderRadius: BorderRadius.circular(22),
-        child: InkWell(
-          onTap: () => context.push('/offline-downloads'),
-          borderRadius: BorderRadius.circular(22),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: tokens.borderDefault),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SirkuitIcon(SirkuitIconName.unduhGaris, size: 18),
-                const SizedBox(width: 6),
-                Text(
-                  'Unduhan',
-                  style: SirkuitTypography.labelSm(tokens.textPrimary).copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeaderSearchButton(
+  Widget _buildHeaderDownloadsButton(
     BuildContext context,
     SirkuitColors tokens, {
     bool isTablet = false,
   }) {
     return Semantics(
       button: true,
-      label: 'Cari materi',
+      label: 'Unduhan offline',
       child: Material(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
         child: InkWell(
-          onTap: () => context.push('/learning-search'),
+          onTap: () => context.push('/offline-downloads'),
           borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
           child: Container(
             padding: EdgeInsets.symmetric(
@@ -662,10 +623,13 @@ class _LearningPageState extends State<LearningPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SirkuitIcon(SirkuitIconName.search, size: 16),
+                SirkuitIcon(
+                  SirkuitIconName.unduhGaris,
+                  size: isTablet ? 18 : 16,
+                ),
                 const SizedBox(width: 6),
                 Text(
-                  'Cari',
+                  'Unduhan',
                   style: SirkuitTypography.labelSm(tokens.textPrimary).copyWith(
                     fontSize: isTablet ? 13 : 12,
                     fontWeight: FontWeight.w700,
@@ -685,7 +649,7 @@ class _LearningPageState extends State<LearningPage> {
     bool isDark,
   ) {
     return Material(
-      color: tokens.bgSurface,
+      color: isDark ? tokens.bgSurfaceRaised : tokens.bgSurface,
       borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
       child: InkWell(
         onTap: () => context.push('/learning-search'),
@@ -695,7 +659,9 @@ class _LearningPageState extends State<LearningPage> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-            border: Border.all(color: tokens.borderInput),
+            border: Border.all(
+              color: isDark ? tokens.borderDefault : tokens.borderInput,
+            ),
           ),
           child: Row(
             children: [
@@ -1417,6 +1383,7 @@ class _SirkuitCourseCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(18),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
         boxShadow: SirkuitShadows.card(isDark),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1470,6 +1437,9 @@ class _SirkuitCourseCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: tokens.bgSurface.withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(6),
+                          border: isDark
+                              ? Border.all(color: tokens.borderDefault)
+                              : null,
                         ),
                         child: Text(
                           isFree
