@@ -99,27 +99,33 @@ class _LearningPageState extends State<LearningPage> {
                     );
                   }
                   if (result.courses.isEmpty) {
-                    return Column(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            isTabletWide ? 32 : 16,
-                            12,
-                            isTabletWide ? 32 : 16,
-                            0,
+                    if (_scope != 'mine') {
+                      return Column(
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              isTabletWide ? 32 : 16,
+                              12,
+                              isTabletWide ? 32 : 16,
+                              0,
+                            ),
+                            child: _buildScopeRow(tokens),
                           ),
-                          child: _buildScopeRow(tokens),
-                        ),
-                        Expanded(
-                          child: CourseNotice(
-                            message: _scope == 'mine'
-                                ? 'Belum ada kelas pada akun ini. Lihat Katalog untuk kelas yang tersedia.'
-                                : 'Belum ada kelas yang diterbitkan.',
-                            button: 'Muat ulang',
-                            onPressed: _cubit.retry,
+                          Expanded(
+                            child: CourseNotice(
+                              message: 'Belum ada kelas yang diterbitkan.',
+                              button: 'Muat ulang',
+                              onPressed: _cubit.retry,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      );
+                    }
+                    return _buildNewUserBelajarView(
+                      context,
+                      tokens,
+                      isDark,
+                      isTabletWide,
                     );
                   }
 
@@ -232,6 +238,315 @@ class _LearningPageState extends State<LearningPage> {
           ],
         ),
       ),
+      ),
+    );
+  }
+
+  // 02f Belajar · pengguna baru (belum punya kelas) · Figma `114:6277`
+  Widget _buildNewUserBelajarView(
+    BuildContext context,
+    SirkuitColors tokens,
+    bool isDark,
+    bool isTabletWide,
+  ) {
+    final String rawName = SessionManager.userName.trim();
+    final String displayName = rawName.isNotEmpty ? rawName : 'Siswa VBAT';
+    final double hPad = isTabletWide ? 32 : 16;
+    final double gap = isTabletWide ? 16 : 13;
+
+    final List<Widget> starterCards = [
+      _NewUserCourseCard(
+        title: 'Kelas Android',
+        subtitle: '30 materi · mulai Rp800rb',
+        tileBg: isDark ? const Color(0x290EA5E9) : const Color(0xFFE0F2FE),
+        circleAccent: const Color(0xFFBAE6FD),
+        iconWidget: const SirkuitIcon(SirkuitIconName.phone, size: 46),
+        tokens: tokens,
+        isDark: isDark,
+        isTablet: isTabletWide,
+        onTap: () => _selectScope('catalog'),
+      ),
+      _NewUserCourseCard(
+        title: 'Kelas iPhone',
+        subtitle: '24 materi · mulai Rp2jt',
+        tileBg: isDark ? const Color(0x2E4A84D4) : const Color(0xFFEEF4FC),
+        circleAccent:
+            isDark ? const Color(0xFFADC8EE) : const Color(0xFFD6E4F8),
+        iconWidget: Container(
+          width: isTabletWide ? 64 : 58,
+          height: isTabletWide ? 64 : 58,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x1F000000),
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: Image.asset(
+            'assets/images/apple_logo.png',
+            width: isTabletWide ? 42 : 38,
+            height: isTabletWide ? 42 : 38,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const Icon(
+              Icons.phone_iphone_rounded,
+              size: 32,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+        ),
+        tokens: tokens,
+        isDark: isDark,
+        isTablet: isTabletWide,
+        onTap: () => _selectScope('catalog'),
+      ),
+      _NewUserCourseCard(
+        title: 'Free Course',
+        subtitle: 'Gratis · 8 kategori',
+        tileBg: isDark ? const Color(0x2910B981) : const Color(0xFFE6F9F1),
+        circleAccent: const Color(0xFFA7F3D0),
+        iconWidget: const SirkuitIcon(SirkuitIconName.gradcap, size: 46),
+        tokens: tokens,
+        isDark: isDark,
+        isTablet: isTabletWide,
+        onTap: () => context.push('/free-course'),
+      ),
+      _NewUserCourseCard(
+        title: 'Hardware Solution',
+        lockedNotice: 'Selesaikan Kelas Android atau iPhone dulu',
+        tileBg: isDark ? const Color(0x29F59E0B) : const Color(0xFFFEF5DC),
+        circleAccent: const Color(0xFFFDE68A),
+        iconWidget: const SirkuitIcon(SirkuitIconName.rocket, size: 48),
+        isLocked: true,
+        tokens: tokens,
+        isDark: isDark,
+        isTablet: isTabletWide,
+        onTap: () => _showHardwareLockedSheet(tokens),
+      ),
+    ];
+
+    final int cols =
+        MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax
+            ? 4
+            : 2;
+    final rows = <List<Widget>>[];
+    for (int i = 0; i < starterCards.length; i += cols) {
+      rows.add(
+        starterCards.sublist(i, (i + cols).clamp(0, starterCards.length)),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _cubit.retry,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 96),
+        children: [
+          // Dashboard progres pengguna baru (Figma 133:6577)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: tokens.bgSurface,
+              borderRadius: BorderRadius.circular(18),
+              border: isDark ? Border.all(color: tokens.borderDefault) : null,
+              boxShadow: SirkuitShadows.card(isDark),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: tokens.bgBrandSubtle,
+                      child: const SirkuitIcon(
+                        SirkuitIconName.gradcap,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Halo, $displayName',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SirkuitTypography.titleSm(
+                              tokens.textPrimary,
+                            ).copyWith(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Belum ada materi yang ditonton · Belum ada kelas pada akun ini',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: SirkuitTypography.bodySm(
+                              tokens.textSecondary,
+                            ).copyWith(fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Material(
+                  color: tokens.bgBrandSubtle,
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                  child: InkWell(
+                    onTap: () => context.push('/free-course'),
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Mulai dari Free Course, gratis tanpa langganan',
+                              style: SirkuitTypography.labelMd(
+                                tokens.textBrand,
+                              ).copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '›',
+                            style: SirkuitTypography.titleSm(
+                              tokens.textBrand,
+                            ).copyWith(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          _buildScopeRow(tokens),
+          const SizedBox(height: 14),
+          for (int r = 0; r < rows.length; r++) ...[
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (int c = 0; c < cols; c++) ...[
+                    if (c > 0) SizedBox(width: gap),
+                    Expanded(
+                      child: c < rows[r].length
+                          ? rows[r][c]
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (r < rows.length - 1) SizedBox(height: gap),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showHardwareLockedSheet(SirkuitColors tokens) {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Material(
+        color: tokens.bgSurface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(SirkuitSpacing.r24),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: tokens.borderDefault,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: tokens.bgPromoSubtle,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.lock_rounded,
+                        size: 28,
+                        color: tokens.textWarning,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Hardware Solution Terkunci',
+                            style: SirkuitTypography.titleSm(
+                              tokens.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Selesaikan Kelas Android atau iPhone dulu untuk membuka akses database kasus.',
+                            style: SirkuitTypography.bodySm(
+                              tokens.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                SirkuitButton(
+                  label: 'Lihat Katalog Kelas',
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _selectScope('catalog');
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -948,6 +1263,172 @@ class _SirkuitCourseCard extends StatelessWidget {
         style: SirkuitTypography.labelSm(tokens.textWarning).copyWith(
           fontSize: isTablet ? 12 : 11,
           fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _NewUserCourseCard extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final String? lockedNotice;
+  final Color tileBg;
+  final Color circleAccent;
+  final Widget iconWidget;
+  final bool isLocked;
+  final SirkuitColors tokens;
+  final bool isDark;
+  final bool isTablet;
+  final VoidCallback onTap;
+
+  const _NewUserCourseCard({
+    required this.title,
+    this.subtitle,
+    this.lockedNotice,
+    required this.tileBg,
+    required this.circleAccent,
+    required this.iconWidget,
+    this.isLocked = false,
+    required this.tokens,
+    required this.isDark,
+    required this.isTablet,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
+        boxShadow: SirkuitShadows.card(isDark),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              isTablet ? 10 : 8,
+              isTablet ? 10 : 8,
+              isTablet ? 10 : 8,
+              isTablet ? 16 : 14,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: isTablet ? 120 : 96,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: tileBg,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: -20,
+                        bottom: -26,
+                        child: Container(
+                          width: isTablet ? 124 : 104,
+                          height: isTablet ? 124 : 104,
+                          decoration: BoxDecoration(
+                            color: circleAccent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                      Center(child: iconWidget),
+                      if (isLocked) ...[
+                        Container(color: const Color(0x8C050812)),
+                        Center(
+                          child: Container(
+                            width: isTablet ? 48 : 44,
+                            height: isTablet ? 48 : 44,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Color(0x40000000),
+                                  blurRadius: 6,
+                                  offset: Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.lock_rounded,
+                              color: Color(0xFF0F172A),
+                              size: 22,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: SirkuitTypography.titleSm(
+                          isLocked ? tokens.textSecondary : tokens.textPrimary,
+                        ).copyWith(
+                          fontSize: isTablet ? 17 : 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      if (lockedNotice != null)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.bgPromoSubtle,
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r8,
+                            ),
+                          ),
+                          child: Text(
+                            lockedNotice!,
+                            style: SirkuitTypography.labelSm(tokens.textWarning)
+                                .copyWith(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.25,
+                                ),
+                          ),
+                        )
+                      else if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: SirkuitTypography.bodySm(tokens.textSecondary)
+                              .copyWith(
+                                fontSize: isTablet ? 13 : 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
