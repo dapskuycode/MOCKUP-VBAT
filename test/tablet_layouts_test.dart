@@ -1109,4 +1109,54 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 100));
   });
+
+  testWidgets('B6 Detail Brand Compact Dark (153:16119) renders dark hero, filter bar, and model cards', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        home: const BrandDetailPage(brandName: 'Oppo'),
+        themeMode: ThemeMode.dark,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Oppo'), findsOneWidget);
+    expect(find.text('Partner resmi sparepart Oppo'), findsOneWidget);
+    expect(find.text('BraderParts · 46 model tersedia'), findsOneWidget);
+    expect(find.text('SERI RENO'), findsOneWidget);
+    expect(find.text('Oppo Reno 12 Pro'), findsOneWidget);
+    expect(find.text('Oppo Reno 12'), findsOneWidget);
+
+    final Material modelMaterial = tester.widget<Material>(
+      find
+          .ancestor(
+            of: find.text('Oppo Reno 12 Pro'),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Material &&
+                  w.shape is RoundedRectangleBorder &&
+                  w.color == SirkuitColors.dark.bgSurface,
+            ),
+          )
+          .first,
+    );
+    final RoundedRectangleBorder modelShape =
+        modelMaterial.shape! as RoundedRectangleBorder;
+    expect(modelShape.side, BorderSide(color: SirkuitColors.dark.borderDefault));
+
+    await tester.tap(find.text('Ada kursus').first);
+    await tester.pump();
+    expect(find.text('Oppo Reno 12 Pro'), findsOneWidget);
+    expect(find.text('Oppo Reno 12'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
 }
