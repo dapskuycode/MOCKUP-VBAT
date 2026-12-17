@@ -531,9 +531,9 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
                           child: Image.asset(
                             b.asset,
                             fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => Icon(
-                              Icons.phone_android_rounded,
-                              color: tokens.textBrand,
+                            errorBuilder: (_, _, _) => const SirkuitIcon(
+                              SirkuitIconName.phone,
+                              size: 26,
                             ),
                           ),
                         ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
+import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../data/repositories/course_repository_impl.dart';
 import '../../domain/entities/course_entity.dart';
 import '../../domain/repositories/course_repository.dart';
@@ -124,11 +125,14 @@ class CourseAccessBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            hasAccess ? Icons.verified_user_rounded : Icons.lock_rounded,
-            color: hasAccess ? tokens.textBrand : tokens.textWarning,
-            size: 28,
-          ),
+          if (hasAccess)
+            const SirkuitIcon(SirkuitIconName.shieldCheck, size: 28)
+          else
+            Icon(
+              Icons.lock_rounded,
+              color: tokens.textWarning,
+              size: 28,
+            ),
           const SizedBox(width: SirkuitSpacing.s12),
           Expanded(
             child: Column(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_completed_page.dart';
 
 /// Halaman `06c Verifikasi sertifikat · halaman web publik · Compact` (Figma `150:6368`).
@@ -223,11 +224,14 @@ class CertificateVerificationPage extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            isValid ? Icons.verified_user_rounded : Icons.gpp_bad_rounded,
-            size: 36,
-            color: titleColor,
-          ),
+          if (isValid)
+            const SirkuitIcon(SirkuitIconName.shieldCheck, size: 36)
+          else
+            Icon(
+              Icons.gpp_bad_rounded,
+              size: 36,
+              color: titleColor,
+            ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

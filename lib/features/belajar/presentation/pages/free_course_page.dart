@@ -990,11 +990,7 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
-            child: Icon(
-              Icons.quiz_rounded,
-              size: 24,
-              color: tokens.textBrand,
-            ),
+            child: const SirkuitIcon(SirkuitIconName.quiz, size: 24),
           ),
           const SizedBox(width: 12),
           Expanded(

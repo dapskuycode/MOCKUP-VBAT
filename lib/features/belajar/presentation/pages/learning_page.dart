@@ -342,11 +342,8 @@ class _LearningPageState extends State<LearningPage> {
             width: isTabletWide ? 42 : 38,
             height: isTabletWide ? 42 : 38,
             fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const Icon(
-              Icons.phone_iphone_rounded,
-              size: 32,
-              color: Color(0xFF0F172A),
-            ),
+            errorBuilder: (_, _, _) =>
+                const SirkuitIcon(SirkuitIconName.phone, size: 32),
           ),
         ),
         tokens: tokens,
@@ -729,6 +726,7 @@ class _LearningPageState extends State<LearningPage> {
           onPressed: () => context.push('/free-course'),
         ),
         ActionChip(
+          avatar: const SirkuitIcon(SirkuitIconName.unduhGaris, size: 15),
           label: const Text('Unduhan'),
           labelPadding: const EdgeInsets.symmetric(horizontal: 4),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -1363,11 +1361,8 @@ class _SirkuitCourseCard extends StatelessWidget {
               width: isTablet ? 44 : 38,
               height: isTablet ? 44 : 38,
               fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.phone_iphone_rounded,
-                size: 32,
-                color: Color(0xFF0F172A),
-              ),
+              errorBuilder: (_, _, _) =>
+                  const SirkuitIcon(SirkuitIconName.phone, size: 32),
             ),
           )
         : isFree
