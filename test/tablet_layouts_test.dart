@@ -31,6 +31,7 @@ import 'package:vbat_ponsel/features/home/presentation/pages/home_header_sliver.
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/subscription_page.dart';
+import 'package:vbat_ponsel/features/profile/presentation/widgets/kta_digital_card.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/best_deals_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
@@ -1339,6 +1340,61 @@ void main() {
     expect(find.text('AKUN & LANGGANAN'), findsOneWidget);
     expect(find.text('PENGATURAN & LAINNYA'), findsOneWidget);
     expect(find.text('Keluar dari akun'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('A2 KTA QR verifikasi publik Compact Dark (153:16379) opens bordered dark dialog cleanly', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    final bool prevLoggedIn = SessionManager.isLoggedIn.value;
+    final String prevName = SessionManager.userNameNotifier.value;
+    final String prevMember = SessionManager.membershipNumberNotifier.value;
+    SessionManager.isLoggedIn.value = true;
+    SessionManager.userNameNotifier.value = 'Andi Pratama Wijaya';
+    SessionManager.membershipNumberNotifier.value = 'VBAT-2026-0418';
+    addTearDown(() {
+      SessionManager.isLoggedIn.value = prevLoggedIn;
+      SessionManager.userNameNotifier.value = prevName;
+      SessionManager.membershipNumberNotifier.value = prevMember;
+    });
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const ProfilePage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.byType(KtaDigitalCard));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(Dialog), findsOneWidget);
+    final Dialog qrDialog = tester.widget<Dialog>(find.byType(Dialog));
+    expect(qrDialog.backgroundColor, SirkuitColors.dark.bgSurface);
+    final RoundedRectangleBorder dialogShape =
+        qrDialog.shape! as RoundedRectangleBorder;
+    expect(dialogShape.side, BorderSide(color: SirkuitColors.dark.borderDefault));
+
+    expect(find.text('Verifikasi KTA publik'), findsOneWidget);
+    expect(
+      find.text('Pindai untuk memastikan keaslian anggota'),
+      findsOneWidget,
+    );
+    expect(find.text('VBAT-2026-0418'), findsNWidgets(2));
+    expect(find.text('Andi Pratama Wijaya'), findsNWidgets(3));
+    expect(find.text('Aktif seumur hidup'), findsOneWidget);
+    expect(find.text('Salin link verifikasi'), findsOneWidget);
+    expect(find.text('Tutup'), findsOneWidget);
+
+    await tester.tap(find.text('Tutup'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(Dialog), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
