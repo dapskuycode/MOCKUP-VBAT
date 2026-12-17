@@ -226,12 +226,17 @@ class WishlistHelper {
     }
 
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      barrierColor: const Color(0x8C0F141C),
       backgroundColor: tokens.bgSurface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        side: isDark
+            ? BorderSide(color: tokens.borderDefault)
+            : BorderSide.none,
       ),
       builder: (context) {
         return DraggableScrollableSheet(
@@ -416,6 +421,7 @@ class WishlistHelper {
     final bool isTokopedia = link.toLowerCase().contains("tokopedia");
     final String platform = isTokopedia ? "Tokopedia" : "Shopee";
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     final String partnerOwner = (storeName != null && storeName.trim().isNotEmpty)
         ? 'toko ${storeName.trim()} di $platform'
         : 'toko mitra di $platform';
@@ -430,6 +436,7 @@ class WishlistHelper {
 
     final bool? confirmed = await showModalBottomSheet<bool>(
       context: context,
+      barrierColor: const Color(0x8C0F141C),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) {
@@ -439,6 +446,9 @@ class WishlistHelper {
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(SirkuitSpacing.r16),
             ),
+            border: isDark
+                ? Border(top: BorderSide(color: tokens.borderDefault))
+                : null,
           ),
           child: SafeArea(
             top: false,
@@ -543,8 +553,13 @@ class WishlistHelper {
 
     if (hasShopee && hasTokopedia) {
       final tokens = ThemeManager.tokens(context);
+      final bool isDark = ThemeManager.isDark(context);
+      final Color tokpedColor = isDark
+          ? const Color(0xFF22C55E)
+          : const Color(0xFF03AC0E);
       showModalBottomSheet(
         context: context,
+        barrierColor: const Color(0x8C0F141C),
         backgroundColor: Colors.transparent,
         builder: (ctx) {
           return Container(
@@ -559,6 +574,9 @@ class WishlistHelper {
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(SirkuitSpacing.r24),
               ),
+              border: isDark
+                  ? Border(top: BorderSide(color: tokens.borderDefault))
+                  : null,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -603,9 +621,13 @@ class WishlistHelper {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEE4D2D).withValues(alpha: 0.08),
+                      color: const Color(0xFFEE4D2D).withValues(
+                        alpha: isDark ? 0.16 : 0.08,
+                      ),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFEE4D2D).withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: const Color(0xFFEE4D2D).withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -663,16 +685,20 @@ class WishlistHelper {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF03AC0E).withValues(alpha: 0.08),
+                      color: tokpedColor.withValues(
+                        alpha: isDark ? 0.16 : 0.08,
+                      ),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFF03AC0E).withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: tokpedColor.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF03AC0E),
+                          decoration: BoxDecoration(
+                            color: tokpedColor,
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(Icons.storefront_outlined, color: Colors.white, size: 18),
@@ -682,12 +708,12 @@ class WishlistHelper {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 "Beli di Tokopedia",
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
-                                  color: Color(0xFF03AC0E),
+                                  color: tokpedColor,
                                 ),
                               ),
                               Text(
@@ -699,7 +725,7 @@ class WishlistHelper {
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right_rounded, color: Color(0xFF03AC0E)),
+                        Icon(Icons.chevron_right_rounded, color: tokpedColor),
                       ],
                     ),
                   ),
