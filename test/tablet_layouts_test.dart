@@ -14,6 +14,7 @@ import 'package:vbat_ponsel/features/auth/presentation/pages/login_page.dart';
 import 'package:vbat_ponsel/features/auth/presentation/pages/register_page.dart';
 import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_tablet_hero.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/course_repository_impl.dart';
+import 'package:vbat_ponsel/features/belajar/data/repositories/quiz_repository.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/results_repository.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/checkout_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_syllabus_page.dart';
@@ -21,6 +22,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_page.da
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_results_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/offline_downloads_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/pricelist_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/quiz_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
@@ -31,6 +33,7 @@ import 'package:vbat_ponsel/features/shop/presentation/pages/product_detail_page
 import 'package:vbat_ponsel/features/shop/presentation/pages/wishlist_page.dart';
 
 import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
+import 'quiz_test.dart' show attemptJson, overviewJson, quizResponse;
 import 'results_test.dart' show courseResult, credential;
 import 'student_courses_test.dart' show courseJson, pageJson, syllabusJson;
 
@@ -625,6 +628,42 @@ void main() {
     );
     expect(find.text('Berikutnya di modul ini'), findsOneWidget);
     expect(find.text('3.3 Short di jalur VBAT'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('05 Kuis Compact Dark (153:15585) renders dark canvas, bordered question card, and quiz options', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    final dio = Dio()
+      ..httpClientAdapter = FixtureAdapter(
+        (r) => quizResponse(
+          overviewJson(attempt: attemptJson(answers: {'101': 'a'})),
+        ),
+      );
+    final repo = QuizRepository(ApiClient(dio: dio));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: QuizPage(quizId: 7, repository: repo),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(find.text('Soal 1 dari 1'), findsOneWidget);
+    expect(
+      find.text('Pilih prosedur sebelum mengukur tegangan pada papan ponsel.'),
+      findsOneWidget,
+    );
+    expect(find.byType(SirkuitQuizOption), findsNWidgets(2));
+    expect(find.text('Kumpulkan jawaban'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
