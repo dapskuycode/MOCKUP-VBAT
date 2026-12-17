@@ -274,6 +274,9 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -306,7 +309,18 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
               SliverToBoxAdapter(
                 child: Container(
                   width: double.infinity,
-                  color: tokens.bgPromoSubtle,
+                  decoration: BoxDecoration(
+                    color: tokens.bgPromoSubtle,
+                    border: isDark
+                        ? Border(
+                            bottom: BorderSide(
+                              color: tokens.statusWarning.withValues(
+                                alpha: 0.3,
+                              ),
+                            ),
+                          )
+                        : null,
+                  ),
                   padding: const EdgeInsets.all(SirkuitSpacing.s16),
                   child: Center(
                     child: ConstrainedBox(
@@ -355,9 +369,9 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                                     tokens.textSecondary,
                                   ),
                                 ),
-                                _buildCountdownPill(tokens, twoHours),
-                                _buildCountdownPill(tokens, twoMinutes),
-                                _buildCountdownPill(tokens, twoSeconds),
+                                _buildCountdownPill(tokens, isDark, twoHours),
+                                _buildCountdownPill(tokens, isDark, twoMinutes),
+                                _buildCountdownPill(tokens, isDark, twoSeconds),
                               ],
                             ),
                           ],
@@ -385,6 +399,9 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                             borderRadius: BorderRadius.circular(
                               SirkuitSpacing.r12,
                             ),
+                            border: isDark
+                                ? Border.all(color: tokens.borderDefault)
+                                : null,
                             boxShadow: SirkuitShadows.card(isDark),
                           ),
                           child: TextField(
@@ -462,7 +479,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                         crossAxisCount: cols,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        childAspectRatio: largeText ? 0.48 : 0.566,
+                        childAspectRatio: largeText ? 0.46 : 0.535,
                       ),
                       itemCount: 4,
                       itemBuilder: (_, _) => const ProductCardSkeleton(),
@@ -495,7 +512,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                         crossAxisCount: cols,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        childAspectRatio: largeText ? 0.48 : 0.566,
+                        childAspectRatio: largeText ? 0.46 : 0.535,
                       ),
                       itemCount: displayProducts.length,
                       itemBuilder: (context, index) =>
@@ -531,14 +548,26 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
     );
   }
 
-  Widget _buildCountdownPill(SirkuitColors tokens, String value) {
+  Widget _buildCountdownPill(
+    SirkuitColors tokens,
+    bool isDark,
+    String value,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: tokens.textPrimary,
+        color: isDark ? tokens.bgSurface : tokens.textPrimary,
         borderRadius: BorderRadius.circular(6),
+        border: isDark
+            ? Border.all(color: tokens.statusWarning.withValues(alpha: 0.35))
+            : null,
       ),
-      child: Text(value, style: SirkuitTypography.labelMd(tokens.bgSurface)),
+      child: Text(
+        value,
+        style: SirkuitTypography.labelMd(
+          isDark ? tokens.textPrimary : tokens.bgSurface,
+        ),
+      ),
     );
   }
 
