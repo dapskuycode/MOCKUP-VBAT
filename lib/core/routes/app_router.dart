@@ -20,6 +20,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_pag
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_dashboard_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/certificate_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/ebook_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/free_course_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/offline_downloads_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/quiz_page.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/alumni_directory_page.dart';
@@ -274,6 +275,10 @@ class AppRouter {
         builder: (context, state) => const CertificatePage(),
       ),
       GoRoute(path: '/quiz', builder: (context, state) => const QuizPage()),
+      GoRoute(
+        path: '/free-course',
+        builder: (context, state) => const FreeCoursePage(),
+      ),
       GoRoute(path: '/ebooks', builder: (context, state) => const EbookPage()),
       GoRoute(
         path: '/offline-downloads',

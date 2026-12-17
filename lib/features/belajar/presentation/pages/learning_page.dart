@@ -435,6 +435,13 @@ class _LearningPageState extends State<LearningPage> {
               ),
               onSelected: (_) => _selectScope('catalog'),
             ),
+            ActionChip(
+              label: const Text('Free Course'),
+              backgroundColor: tokens.bgSurface,
+              side: BorderSide(color: tokens.borderDefault),
+              labelStyle: SirkuitTypography.labelMd(tokens.textSuccess),
+              onPressed: () => context.push('/free-course'),
+            ),
           ],
         ),
       ],
