@@ -1133,7 +1133,7 @@ class _ShopPageState extends State<ShopPage> {
             borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
             border: isActive
                 ? Border.all(color: _tokens.actionPrimary, width: 1.5)
-                : null,
+                : (_isDark ? Border.all(color: _tokens.borderDefault) : null),
             boxShadow: isActive ? null : SirkuitShadows.card(_isDark),
           ),
           child: Column(
@@ -1470,6 +1470,9 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                 decoration: BoxDecoration(
                   color: tokens.bgSurface,
                   borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                  border: isDark
+                      ? Border.all(color: tokens.borderDefault)
+                      : null,
                   boxShadow: SirkuitShadows.card(isDark),
                 ),
                 child: Column(

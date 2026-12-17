@@ -271,11 +271,15 @@ class _BestDealsPageState extends State<BestDealsPage> {
 
     showModalBottomSheet<void>(
       context: context,
+      barrierColor: const Color(0x8C0F141C),
       backgroundColor: tokens.bgSurface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(SirkuitSpacing.r24),
         ),
+        side: _isDark
+            ? BorderSide(color: tokens.borderDefault)
+            : BorderSide.none,
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -388,6 +392,9 @@ class _BestDealsPageState extends State<BestDealsPage> {
                       decoration: BoxDecoration(
                         color: tokens.bgSurface,
                         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                        border: isDark
+                            ? Border.all(color: tokens.borderDefault)
+                            : null,
                         boxShadow: SirkuitShadows.card(isDark),
                       ),
                       child: TextField(
@@ -507,7 +514,7 @@ class _BestDealsPageState extends State<BestDealsPage> {
                         crossAxisCount: cols,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        childAspectRatio: largeText ? 0.48 : 0.566,
+                        childAspectRatio: largeText ? 0.46 : 0.535,
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (_, _) => const ProductCardSkeleton(),
@@ -537,7 +544,7 @@ class _BestDealsPageState extends State<BestDealsPage> {
                         crossAxisCount: cols,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        childAspectRatio: largeText ? 0.48 : 0.566,
+                        childAspectRatio: largeText ? 0.46 : 0.535,
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) => _buildBestDealCard(
