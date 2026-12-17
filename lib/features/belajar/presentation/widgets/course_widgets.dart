@@ -160,3 +160,210 @@ class CourseAccessBanner extends StatelessWidget {
     );
   }
 }
+
+/// Bottom sheet `02i Hardware Solution terkunci · sheet · overlay` (Figma `134:6485`).
+class HardwareLockedSheet extends StatelessWidget {
+  final String prerequisiteTitle;
+  final String description;
+  final String? progressLabel;
+  final double? progressRatio;
+  final String ctaLabel;
+  final VoidCallback onCta;
+
+  const HardwareLockedSheet({
+    super.key,
+    required this.prerequisiteTitle,
+    required this.description,
+    this.progressLabel,
+    this.progressRatio,
+    required this.ctaLabel,
+    required this.onCta,
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    required String prerequisiteTitle,
+    required String description,
+    String? progressLabel,
+    double? progressRatio,
+    required String ctaLabel,
+    required VoidCallback onCta,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x9E0F141C),
+      builder: (_) => HardwareLockedSheet(
+        prerequisiteTitle: prerequisiteTitle,
+        description: description,
+        progressLabel: progressLabel,
+        progressRatio: progressRatio,
+        ctaLabel: ctaLabel,
+        onCta: onCta,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    return Material(
+      color: tokens.bgSurface,
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(SirkuitSpacing.r24),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: tokens.borderDefault,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                width: 80,
+                height: 80,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF0F1729),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x40000000),
+                        blurRadius: 6,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.lock_rounded,
+                    size: 28,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Hardware Solution masih terkunci',
+                textAlign: TextAlign.center,
+                style: SirkuitTypography.titleMd(tokens.textPrimary).copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                description,
+                textAlign: TextAlign.center,
+                style: SirkuitTypography.bodyMd(tokens.textSecondary),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: tokens.bgCanvas,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            prerequisiteTitle,
+                            style: SirkuitTypography.labelLg(tokens.textPrimary)
+                                .copyWith(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ),
+                        if (progressLabel != null) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            progressLabel!,
+                            style: SirkuitTypography.labelMd(
+                              tokens.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: (progressRatio ?? 0.0).clamp(0.0, 1.0),
+                        minHeight: 8,
+                        color: tokens.actionPrimary,
+                        backgroundColor: tokens.bgMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: tokens.actionPrimary,
+                    foregroundColor: tokens.actionOnPrimary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    onCta();
+                  },
+                  child: Text(
+                    ctaLabel,
+                    style: SirkuitTypography.labelLg(tokens.actionOnPrimary)
+                        .copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    'Nanti saja',
+                    style: SirkuitTypography.labelLg(tokens.textBrand).copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

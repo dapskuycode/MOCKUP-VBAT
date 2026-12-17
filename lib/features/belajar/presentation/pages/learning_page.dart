@@ -518,86 +518,15 @@ class _LearningPageState extends State<LearningPage> {
   }
 
   Future<void> _showHardwareLockedSheet(SirkuitColors tokens) {
-    return showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Material(
-        color: tokens.bgSurface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(SirkuitSpacing.r24),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: tokens.borderDefault,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: tokens.bgPromoSubtle,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.lock_rounded,
-                        size: 28,
-                        color: tokens.textWarning,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Hardware Solution Terkunci',
-                            style: SirkuitTypography.titleSm(
-                              tokens.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Selesaikan Kelas Android atau iPhone dulu untuk membuka akses database kasus.',
-                            style: SirkuitTypography.bodySm(
-                              tokens.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                SirkuitButton(
-                  label: 'Lihat Katalog Kelas',
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    _selectScope('catalog');
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return HardwareLockedSheet.show(
+      context,
+      prerequisiteTitle: 'Kelas Android atau iPhone',
+      description:
+          'Selesaikan semua materi Kelas Android atau iPhone untuk membuka kasus Hardware Solution.',
+      progressLabel: '0% selesai',
+      progressRatio: 0.0,
+      ctaLabel: 'Lihat Katalog Kelas',
+      onCta: () => _selectScope('catalog'),
     );
   }
 

@@ -132,7 +132,7 @@ void main() {
 
     await tester.tap(find.text('Hardware Solution'));
     await tester.pumpAndSettle();
-    expect(find.text('Hardware Solution Terkunci'), findsOneWidget);
+    expect(find.text('Hardware Solution masih terkunci'), findsOneWidget);
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
 
