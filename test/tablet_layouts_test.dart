@@ -35,6 +35,7 @@ import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.d
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/product_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/shop_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/sponsor_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/wishlist_page.dart';
 
 import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
@@ -920,5 +921,90 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('B3 Toko Sponsor Compact Dark (153:15937) renders dark canvas, bordered cards, and product grid', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: const SponsorDetailPage(
+          sponsorData: {
+            'name': 'BraderParts',
+            'tier': 'DIAMOND',
+            'location': 'Jakarta Barat',
+            'rating': '4.9',
+            'followers_count': '12.4 rb',
+            'description':
+                'Distributor sparepart HP sejak 2015. Transaksi dilakukan di marketplace resmi toko.',
+            'marketplace_url': 'https://shopee.co.id/brader_parts',
+            'website_url': 'https://braderparts.example.com',
+            'products': [
+              {
+                'name': 'Baterai Infinix Hot 10 Play BL-58BX Original',
+                'price': 145000,
+                'original_price': 'Rp180.000',
+                'discount_label': '-19%',
+                'category': 'Baterai',
+                'rating': '4.9',
+                'sold': '1,5 rb',
+                'image': 'assets/images/product_battery.png',
+              },
+              {
+                'name': 'LCD iPhone 11 Pro Max Original Quality',
+                'price': 1250000,
+                'category': 'LCD',
+                'rating': '4.8',
+                'sold': '850',
+                'image': 'assets/images/product_lcd.png',
+              },
+            ],
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Toko Mitra'), findsOneWidget);
+    expect(find.text('BraderParts'), findsWidgets);
+    expect(find.text('Tentang mitra'), findsOneWidget);
+    expect(find.text('Shopee'), findsOneWidget);
+    expect(find.text('Website'), findsOneWidget);
+
+    final Container aboutCard = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('Tentang mitra'),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final BoxDecoration aboutDeco = aboutCard.decoration! as BoxDecoration;
+    expect(aboutDeco.color, SirkuitColors.dark.bgSurface);
+    expect(aboutDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    await tester.scrollUntilVisible(
+      find.byType(SirkuitProductCard).first,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(SirkuitProductCard), findsWidgets);
+
+    await tester.scrollUntilVisible(
+      find.byType(SirkuitFeedFooter),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(SirkuitFeedFooter), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
   });
 }
