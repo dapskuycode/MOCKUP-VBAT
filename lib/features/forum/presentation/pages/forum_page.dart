@@ -17,6 +17,7 @@ class ForumPage extends StatefulWidget {
 
 class _ForumPageState extends State<ForumPage> {
   String _selectedCategory = 'Semua';
+  int _selectedPostIndex = 0;
 
   @override
   void initState() {
@@ -126,13 +127,20 @@ class _ForumPageState extends State<ForumPage> {
       'Berita',
     ];
 
+    final bool isWideTablet =
+        MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
+    final posts = _getFilteredPosts();
+    final int activeIndex = posts.isEmpty
+        ? 0
+        : _selectedPostIndex.clamp(0, posts.length - 1);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: tokens.bgCanvas,
         body: SafeArea(
           child: SirkuitAdaptiveBody(
-            maxWidth: 960,
+            maxWidth: isWideTablet ? 1200 : 960,
             padding: EdgeInsets.zero,
             child: CustomScrollView(
               physics: const BouncingScrollPhysics(),
@@ -201,8 +209,10 @@ class _ForumPageState extends State<ForumPage> {
                               return SirkuitChip(
                                 label: cat,
                                 selected: _selectedCategory == cat,
-                                onTap: () =>
-                                    setState(() => _selectedCategory = cat),
+                                onTap: () => setState(() {
+                                  _selectedCategory = cat;
+                                  _selectedPostIndex = 0;
+                                }),
                               );
                             },
                           ),
@@ -212,222 +222,463 @@ class _ForumPageState extends State<ForumPage> {
                   ),
                 ),
 
-                // --- 2. Kartu Aksi Utama (VIP Konsultasi, Grup Bedah Kasus, Direktori Konter Alumni) ---
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    SirkuitSpacing.s16,
-                    SirkuitSpacing.s16,
-                    SirkuitSpacing.s16,
-                    0,
-                  ),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      children: [
-                        ValueListenableBuilder<Set<String>>(
-                          valueListenable: SessionManager.activeEntitlements,
-                          builder: (context, entitlements, _) {
-                            final bool isMember =
-                                SessionManager.hasPermanentMembership ||
-                                SessionManager.isPremium.value;
-                            return Material(
-                              color: tokens.bgBrand,
-                              borderRadius: BorderRadius.circular(
-                                SirkuitSpacing.r16,
-                              ),
-                              child: InkWell(
-                                onTap: () =>
-                                    _handleVipConsultation(context, isMember),
-                                borderRadius: BorderRadius.circular(
-                                  SirkuitSpacing.r16,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Row(
-                                    children: [
-                                      const SirkuitIcon(
-                                        SirkuitIconName.headset,
-                                        size: 28,
-                                      ),
-                                      const SizedBox(width: SirkuitSpacing.s12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'Konsultasi WhatsApp VIP',
-                                              style: SirkuitTypography.titleSm(
-                                                tokens.textOnBrand,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              isMember
-                                                  ? 'Langsung ke Pak Tomi · aktif untuk member'
-                                                  : 'Langsung ke Pak Tomi · khusus premium',
-                                              style: SirkuitTypography.bodySm(
-                                                tokens.textOnBrand,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Icon(
-                                        Icons.chevron_right_rounded,
-                                        size: 22,
-                                        color: tokens.textOnBrand,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        Material(
-                          color: tokens.bgSurface,
-                          borderRadius: BorderRadius.circular(
-                            SirkuitSpacing.r16,
-                          ),
-                          child: InkWell(
-                            onTap: () => _openCaseDiscussionGroup(context),
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.r16,
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(
-                                  SirkuitSpacing.r16,
-                                ),
-                                border: Border.all(color: tokens.borderDefault),
-                                boxShadow: SirkuitShadows.card(isDark),
-                              ),
-                              child: Row(
-                                children: [
-                                  const SirkuitIcon(
-                                    SirkuitIconName.headset,
-                                    size: 28,
-                                  ),
-                                  const SizedBox(width: SirkuitSpacing.s12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Gabung grup Bedah Kasus',
-                                          style: SirkuitTypography.titleSm(
-                                            tokens.textPrimary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          'Diskusi kasus servis bersama alumni · WhatsApp',
-                                          style: SirkuitTypography.bodySm(
-                                            tokens.textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 22,
-                                    color: tokens.textBrand,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Material(
-                          color: tokens.bgSurface,
-                          borderRadius: BorderRadius.circular(
-                            SirkuitSpacing.r16,
-                          ),
-                          child: InkWell(
-                            onTap: () => context.push('/alumni-directory'),
-                            borderRadius: BorderRadius.circular(
-                              SirkuitSpacing.r16,
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: SirkuitSpacing.s16,
-                                vertical: 14,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(
-                                  SirkuitSpacing.r16,
-                                ),
-                                border: Border.all(color: tokens.borderDefault),
-                                boxShadow: SirkuitShadows.card(isDark),
-                              ),
-                              child: Row(
-                                children: [
-                                  const SirkuitIconTile(
-                                    icon: SirkuitIconName.pin,
-                                    hue: SirkuitIconHue.blue,
-                                    size: SirkuitIconTileSize.s40,
-                                  ),
-                                  const SizedBox(width: SirkuitSpacing.s12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Direktori konter alumni',
-                                          style: SirkuitTypography.labelLg(
-                                            tokens.textPrimary,
-                                          ).copyWith(fontWeight: FontWeight.w700),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '1.240 konter · cari teknisi VBAT terdekat',
-                                          style: SirkuitTypography.bodySm(
-                                            tokens.textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 22,
-                                    color: tokens.textTertiary,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
+                // --- 2 & 3. Konten Utama: Master-Detail (TB19 >= 840 dp) atau Kolom Tunggal ---
+                if (isWideTablet)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SirkuitSpacing.s24,
+                      SirkuitSpacing.s16,
+                      SirkuitSpacing.s24,
+                      SirkuitSpacing.s32,
                     ),
+                    sliver: SliverToBoxAdapter(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 4,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                ..._buildQuickActionCards(context, tokens, isDark),
+                                const SizedBox(height: 14),
+                                for (int i = 0; i < posts.length; i++)
+                                  _buildCompactMasterCard(
+                                    posts[i],
+                                    selected: i == activeIndex,
+                                    onTap: () =>
+                                        setState(() => _selectedPostIndex = i),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: SirkuitSpacing.s20),
+                          Expanded(
+                            flex: 6,
+                            child: posts.isEmpty
+                                ? const SizedBox.shrink()
+                                : _buildTabletDetailPanel(
+                                    posts[activeIndex],
+                                    tokens,
+                                    isDark,
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else ...[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SirkuitSpacing.s16,
+                      SirkuitSpacing.s16,
+                      SirkuitSpacing.s16,
+                      0,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        children: _buildQuickActionCards(
+                          context,
+                          tokens,
+                          isDark,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // --- 3. Daftar Kartu Informasi ---
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SirkuitSpacing.s16,
+                      0,
+                      SirkuitSpacing.s16,
+                      SirkuitSpacing.s32,
+                    ),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate(
+                        posts.map(_buildInfoCard).toList(),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildQuickActionCards(
+    BuildContext context,
+    SirkuitColors tokens,
+    bool isDark,
+  ) {
+    return [
+      ValueListenableBuilder<Set<String>>(
+        valueListenable: SessionManager.activeEntitlements,
+        builder: (context, entitlements, _) {
+          final bool isMember =
+              SessionManager.hasPermanentMembership ||
+              SessionManager.isPremium.value;
+          return Material(
+            color: tokens.bgBrand,
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+            child: InkWell(
+              onTap: () => _handleVipConsultation(context, isMember),
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    const SirkuitIcon(SirkuitIconName.headset, size: 28),
+                    const SizedBox(width: SirkuitSpacing.s12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Konsultasi WhatsApp VIP',
+                            style: SirkuitTypography.titleSm(
+                              tokens.textOnBrand,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isMember
+                                ? 'Langsung ke Pak Tomi · aktif untuk member'
+                                : 'Langsung ke Pak Tomi · khusus premium',
+                            style: SirkuitTypography.bodySm(tokens.textOnBrand),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 22,
+                      color: tokens.textOnBrand,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      const SizedBox(height: 14),
+      Material(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        child: InkWell(
+          onTap: () => _openCaseDiscussionGroup(context),
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+              border: Border.all(color: tokens.borderDefault),
+              boxShadow: SirkuitShadows.card(isDark),
+            ),
+            child: Row(
+              children: [
+                const SirkuitIcon(SirkuitIconName.headset, size: 28),
+                const SizedBox(width: SirkuitSpacing.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Gabung grup Bedah Kasus',
+                        style: SirkuitTypography.titleSm(tokens.textPrimary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Diskusi kasus servis bersama alumni · WhatsApp',
+                        style: SirkuitTypography.bodySm(tokens.textSecondary),
+                      ),
+                    ],
                   ),
                 ),
-
-                // --- 3. Daftar Kartu Informasi ---
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    SirkuitSpacing.s16,
-                    0,
-                    SirkuitSpacing.s16,
-                    SirkuitSpacing.s32,
-                  ),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate(
-                      _getFilteredPosts().map(_buildInfoCard).toList(),
-                    ),
-                  ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 22,
+                  color: tokens.textBrand,
                 ),
               ],
             ),
           ),
         ),
+      ),
+      const SizedBox(height: 14),
+      Material(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        child: InkWell(
+          onTap: () => context.push('/alumni-directory'),
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SirkuitSpacing.s16,
+              vertical: 14,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+              border: Border.all(color: tokens.borderDefault),
+              boxShadow: SirkuitShadows.card(isDark),
+            ),
+            child: Row(
+              children: [
+                const SirkuitIconTile(
+                  icon: SirkuitIconName.pin,
+                  hue: SirkuitIconHue.blue,
+                  size: SirkuitIconTileSize.s40,
+                ),
+                const SizedBox(width: SirkuitSpacing.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Direktori konter alumni',
+                        style: SirkuitTypography.labelLg(
+                          tokens.textPrimary,
+                        ).copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '1.240 konter · cari teknisi VBAT terdekat',
+                        style: SirkuitTypography.bodySm(tokens.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 22,
+                  color: tokens.textTertiary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+    ];
+  }
+
+  Widget _buildCompactMasterCard(
+    Map<String, dynamic> data, {
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final tokens = _tokens;
+    final String? imageAsset = data['imageAsset'] as String?;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: selected ? tokens.bgBrandSubtle : tokens.bgSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: selected ? tokens.actionPrimary : tokens.borderDefault,
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              if (imageAsset != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    imageAsset,
+                    width: 64,
+                    height: 48,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Container(
+                      width: 64,
+                      height: 48,
+                      color: tokens.bgMuted,
+                      alignment: Alignment.center,
+                      child: const SirkuitIcon(
+                        SirkuitIconName.megaphone,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      data['title'] as String,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: SirkuitTypography.titleSm(
+                        tokens.textPrimary,
+                      ).copyWith(fontSize: 13),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${data['category']} · ${data['date']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SirkuitTypography.bodySm(
+                        tokens.textSecondary,
+                      ).copyWith(fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabletDetailPanel(
+    Map<String, dynamic> data,
+    SirkuitColors tokens,
+    bool isDark,
+  ) {
+    final String? imageAsset = data['imageAsset'] as String?;
+    final String ctaLabel = (data['ctaLabel'] as String?) ?? 'Buka detail';
+    final String? schedule = data['schedule'] as String?;
+    final String? location = data['location'] as String?;
+    final String? benefit = data['benefit'] as String?;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: Border.all(color: tokens.borderDefault),
+        boxShadow: SirkuitShadows.card(isDark),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (imageAsset != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+              child: Image.asset(
+                imageAsset,
+                height: 220,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(
+                  height: 180,
+                  color: tokens.bgBrandSubtle,
+                  alignment: Alignment.center,
+                  child: const SirkuitIcon(SirkuitIconName.megaphone, size: 48),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: tokens.bgBrandSubtle,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  data['category'] as String,
+                  style: SirkuitTypography.labelSm(tokens.textBrand),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                data['date'] as String,
+                style: SirkuitTypography.bodySm(tokens.textTertiary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            data['title'] as String,
+            style: SirkuitTypography.titleLg(tokens.textPrimary),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            (data['content'] as String?) ?? '',
+            style: SirkuitTypography.bodyMd(tokens.textSecondary),
+          ),
+          if (schedule != null || location != null || benefit != null) ...[
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: tokens.bgCanvas,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (schedule != null)
+                    Text(
+                      'Jadwal: $schedule',
+                      style: SirkuitTypography.bodySm(tokens.textPrimary),
+                    ),
+                  if (location != null) ...[
+                    if (schedule != null) const SizedBox(height: 4),
+                    Text(
+                      'Lokasi: $location',
+                      style: SirkuitTypography.bodySm(tokens.textPrimary),
+                    ),
+                  ],
+                  if (benefit != null) ...[
+                    if (schedule != null || location != null)
+                      const SizedBox(height: 4),
+                    Text(
+                      'Benefit: $benefit',
+                      style: SirkuitTypography.bodySm(tokens.textSuccess),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              SirkuitButton(
+                label: ctaLabel.replaceAll('→', '').trim(),
+                expand: false,
+                onPressed: () => context.push('/forum-detail', extra: data),
+              ),
+              SirkuitButton(
+                label: 'Bagikan',
+                variant: SirkuitButtonVariant.secondary,
+                expand: false,
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  await Clipboard.setData(
+                    ClipboardData(text: data['title'] as String),
+                  );
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Info disalin ke clipboard.'),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
