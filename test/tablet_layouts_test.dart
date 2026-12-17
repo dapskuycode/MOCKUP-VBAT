@@ -1159,4 +1159,77 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 100));
   });
+
+  testWidgets('B7 Wishlist Compact Dark (153:16207) renders dark grouped store cards and disclaimer', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+    WishlistHelper.clear();
+    WishlistHelper.items.addAll([
+      {
+        'name': 'LCD iPhone 11 Pro Max OLED',
+        'price': 'Rp1.250.000',
+        'image': 'assets/images/product_lcd.png',
+        'link': 'https://shopee.co.id/brader_parts',
+        'store': 'BraderParts Indonesia',
+      },
+      {
+        'name': 'Baterai Samsung S20 Ultra',
+        'price': 'Rp210.000',
+        'image': 'assets/images/product_battery.png',
+        'link': 'https://shopee.co.id/brader_parts',
+        'store': 'BraderParts Indonesia',
+      },
+      {
+        'name': 'Blower Quick 857D Hot Air Gun',
+        'price': 'Rp850.000',
+        'image': 'assets/images/product_1.png',
+        'link': 'https://shopee.co.id/titan_tools',
+        'store': 'TITAN Tools Official',
+      },
+    ]);
+    WishlistHelper.itemsCountNotifier.value = 3;
+    addTearDown(WishlistHelper.clear);
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const WishlistPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Wishlist Saya'), findsOneWidget);
+    expect(find.text('Hapus semua'), findsOneWidget);
+    expect(find.text('BraderParts Indonesia'), findsOneWidget);
+    expect(find.text('TITAN Tools Official'), findsOneWidget);
+    expect(find.text('Kunjungi'), findsNWidgets(2));
+    expect(find.text('Beli di Shopee'), findsNWidgets(3));
+    expect(
+      find.text('Wishlist hanya pengingat. Pembelian tetap di toko marketplace mitra.'),
+      findsOneWidget,
+    );
+
+    final Container storeCard = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('BraderParts Indonesia'),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration! as BoxDecoration).borderRadius ==
+                      BorderRadius.circular(SirkuitSpacing.r16),
+            ),
+          )
+          .first,
+    );
+    final BoxDecoration storeDeco = storeCard.decoration! as BoxDecoration;
+    expect(storeDeco.color, SirkuitColors.dark.bgSurface);
+    expect(storeDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
 }
