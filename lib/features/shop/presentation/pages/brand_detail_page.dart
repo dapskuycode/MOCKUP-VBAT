@@ -302,6 +302,9 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -388,6 +391,7 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
               pinned: true,
               delegate: _FilterChipsHeaderDelegate(
                 backgroundColor: tokens.bgSurface,
+                borderColor: isDark ? tokens.borderDefault : null,
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1120),
@@ -545,6 +549,9 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
                 decoration: BoxDecoration(
                   color: _hasBrandLogo ? Colors.white : tokens.bgBrandSubtle,
                   borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                  border: _hasBrandLogo && isDark
+                      ? Border.all(color: tokens.borderDefault)
+                      : null,
                 ),
                 clipBehavior: Clip.antiAlias,
                 padding: _hasBrandLogo
@@ -582,6 +589,9 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
                         if (model.hasCourse)
                           _buildModelTag(
                             backgroundColor: tokens.bgBrandSubtle,
+                            borderColor: isDark
+                                ? tokens.textBrand.withValues(alpha: 0.25)
+                                : null,
                             textColor: tokens.textBrand,
                             icon: SirkuitIconName.course,
                             label: 'Ada kursus',
@@ -589,6 +599,9 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
                         if (model.hasSparepart)
                           _buildModelTag(
                             backgroundColor: tokens.bgPromoSubtle,
+                            borderColor: isDark
+                                ? tokens.statusWarning.withValues(alpha: 0.25)
+                                : null,
                             textColor: tokens.textPrice,
                             icon: SirkuitIconName.chip,
                             label: 'Ada sparepart',
@@ -613,6 +626,7 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
 
   Widget _buildModelTag({
     required Color backgroundColor,
+    Color? borderColor,
     required Color textColor,
     required SirkuitIconName icon,
     required String label,
@@ -622,6 +636,7 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
+        border: borderColor != null ? Border.all(color: borderColor) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -637,10 +652,12 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
 
 class _FilterChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
   final Color backgroundColor;
+  final Color? borderColor;
   final Widget child;
 
   _FilterChipsHeaderDelegate({
     required this.backgroundColor,
+    this.borderColor,
     required this.child,
   });
 
@@ -657,7 +674,12 @@ class _FilterChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
     bool overlapsContent,
   ) {
     return Container(
-      color: backgroundColor,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        border: borderColor != null
+            ? Border(bottom: BorderSide(color: borderColor!))
+            : null,
+      ),
       alignment: Alignment.centerLeft,
       child: child,
     );
@@ -666,6 +688,7 @@ class _FilterChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(_FilterChipsHeaderDelegate oldDelegate) {
     return backgroundColor != oldDelegate.backgroundColor ||
+        borderColor != oldDelegate.borderColor ||
         child != oldDelegate.child;
   }
 }
