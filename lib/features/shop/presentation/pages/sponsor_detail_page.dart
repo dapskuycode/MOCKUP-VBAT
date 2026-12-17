@@ -339,6 +339,9 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                           borderRadius: BorderRadius.circular(
                             SirkuitSpacing.r16,
                           ),
+                          border: isDark
+                              ? Border.all(color: tokens.borderDefault)
+                              : null,
                           boxShadow: SirkuitShadows.card(isDark),
                         ),
                         child: Column(
@@ -400,6 +403,9 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                           borderRadius: BorderRadius.circular(
                             SirkuitSpacing.r12,
                           ),
+                          border: isDark
+                              ? Border.all(color: tokens.borderDefault)
+                              : null,
                           boxShadow: SirkuitShadows.card(isDark),
                         ),
                         child: TextField(
@@ -494,7 +500,7 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                     ),
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: largeText ? 0.48 : 0.566,
+                    childAspectRatio: largeText ? 0.46 : 0.55,
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (context, index) => _buildProductCard(
@@ -551,7 +557,12 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
 
     return Container(
       width: double.infinity,
-      color: tokens.bgSurface,
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        border: _isDark
+            ? Border(bottom: BorderSide(color: tokens.borderDefault))
+            : null,
+      ),
       padding: const EdgeInsets.only(bottom: SirkuitSpacing.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -936,6 +947,7 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
           decoration: BoxDecoration(
             color: tokens.bgSurface.withValues(alpha: 0.9),
             shape: BoxShape.circle,
+            border: _isDark ? Border.all(color: tokens.borderDefault) : null,
           ),
           child: Icon(
             isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
