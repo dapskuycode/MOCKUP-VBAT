@@ -1007,4 +1007,55 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('B4 Katalog Best Deal Compact Dark (153:15977) renders dark catalog, chips, sort, and grid', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const BestDealsPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Best Deal'), findsOneWidget);
+    expect(find.text('Cari produk promo, alat, atau sponsor…'), findsOneWidget);
+    expect(find.text('4 produk diskon terverifikasi'), findsOneWidget);
+    expect(find.byType(SirkuitChip), findsWidgets);
+
+    final Container searchBox = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.byType(TextField),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final BoxDecoration searchDeco = searchBox.decoration! as BoxDecoration;
+    expect(searchDeco.color, SirkuitColors.dark.bgSurface);
+    expect(searchDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    await tester.tap(find.text('Diskon tertinggi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Urutkan produk'), findsOneWidget);
+    await tester.tap(find.text('Harga termurah'));
+    await tester.pumpAndSettle();
+    expect(find.text('Harga termurah'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byType(SirkuitFeedFooter),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(SirkuitProductCard), findsWidgets);
+    expect(find.byType(SirkuitFeedFooter), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
+  });
 }
