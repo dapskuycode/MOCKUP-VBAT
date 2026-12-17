@@ -33,6 +33,7 @@ import 'package:vbat_ponsel/features/profile/presentation/pages/subscription_pag
 import 'package:vbat_ponsel/features/shop/presentation/pages/best_deals_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/discount_event_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/product_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/shop_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/sponsor_detail_page.dart';
@@ -1231,5 +1232,50 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('B8 Event Diskon Compact Dark (153:16264) renders dark header, countdown pills, and grid', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const DiscountEventPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Flash Event Diskon'), findsOneWidget);
+    expect(find.text('BEST DEAL'), findsOneWidget);
+    expect(find.text('Diskon spesial untuk produk pilihan'), findsOneWidget);
+    expect(find.text('Berakhir dalam'), findsOneWidget);
+    expect(find.text('Cari produk diskon…'), findsOneWidget);
+
+    final Container searchBox = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.byType(TextField),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final BoxDecoration searchDeco = searchBox.decoration! as BoxDecoration;
+    expect(searchDeco.color, SirkuitColors.dark.bgSurface);
+    expect(searchDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    await tester.scrollUntilVisible(
+      find.byType(SirkuitFeedFooter),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(SirkuitProductCard), findsWidgets);
+    expect(find.byType(SirkuitFeedFooter), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
   });
 }
