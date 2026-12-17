@@ -123,6 +123,9 @@ class _WishlistPageState extends State<WishlistPage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -354,7 +357,11 @@ class _WishlistPageState extends State<WishlistPage> {
                           right: 6,
                           child: Material(
                             color: tokens.bgSurface.withValues(alpha: 0.9),
-                            shape: const CircleBorder(),
+                            shape: CircleBorder(
+                              side: isDark
+                                  ? BorderSide(color: tokens.borderDefault)
+                                  : BorderSide.none,
+                            ),
                             child: InkWell(
                               customBorder: const CircleBorder(),
                               onTap: () {
@@ -455,18 +462,22 @@ class _WishlistPageState extends State<WishlistPage> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
-                  child: Container(
-                    width: 64,
-                    height: 64,
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
                     color: tokens.bgMuted,
-                    alignment: Alignment.center,
-                    child: WishlistHelper.buildThumbnail(
-                      item['image'],
-                      name,
-                      size: 64,
-                    ),
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                    border: _isDark
+                        ? Border.all(color: tokens.borderDefault)
+                        : null,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  alignment: Alignment.center,
+                  child: WishlistHelper.buildThumbnail(
+                    item['image'],
+                    name,
+                    size: 64,
                   ),
                 ),
                 const SizedBox(width: SirkuitSpacing.s12),
