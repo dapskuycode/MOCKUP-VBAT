@@ -5,6 +5,7 @@ import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -140,9 +141,9 @@ class _LoginPageState extends State<LoginPage> {
                                         SirkuitSpacing.r16,
                                       ),
                                     ),
-                                    child: Icon(
-                                      Icons.handyman_rounded,
-                                      color: tokens.textBrand,
+                                    alignment: Alignment.center,
+                                    child: const SirkuitIcon(
+                                      SirkuitIconName.tools,
                                       size: 28,
                                     ),
                                   ),

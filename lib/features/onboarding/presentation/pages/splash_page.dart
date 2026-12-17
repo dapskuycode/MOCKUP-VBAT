@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -65,9 +66,9 @@ class _SplashPageState extends State<SplashPage> {
                         color: tokens.textOnBrand.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
                       ),
-                      child: Icon(
-                        Icons.build_rounded,
-                        color: tokens.textOnBrand,
+                      alignment: Alignment.center,
+                      child: const SirkuitIcon(
+                        SirkuitIconName.tools,
                         size: 44,
                       ),
                     ),

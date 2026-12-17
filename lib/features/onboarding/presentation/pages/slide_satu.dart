@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class SlideSatu extends StatelessWidget {
   const SlideSatu({super.key});
@@ -12,7 +13,7 @@ class SlideSatu extends StatelessWidget {
   Widget build(BuildContext context) {
     return const OnboardingSlideView(
       imagePath: 'assets/images/onboarding1.png',
-      fallbackIcon: Icons.school_rounded,
+      fallbackIcon: SirkuitIconName.gradcap,
       title: 'Belajar servis HP dari ahlinya',
       subtitle: 'Video materi wajib, kuis, dan e-sertifikat resmi VBAT.',
     );
@@ -22,7 +23,7 @@ class SlideSatu extends StatelessWidget {
 /// Shared responsive layout for S2 Onboarding slides aligned with Figma 16:1200.
 class OnboardingSlideView extends StatelessWidget {
   final String imagePath;
-  final IconData fallbackIcon;
+  final SirkuitIconName fallbackIcon;
   final String title;
   final String subtitle;
 
@@ -47,10 +48,8 @@ class OnboardingSlideView extends StatelessWidget {
           child: Image.asset(
             imagePath,
             fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Icon(
-              fallbackIcon,
-              size: size * 0.28,
-              color: tokens.textBrand,
+            errorBuilder: (context, error, stackTrace) => Center(
+              child: SirkuitIcon(fallbackIcon, size: size * 0.28),
             ),
           ),
         ),

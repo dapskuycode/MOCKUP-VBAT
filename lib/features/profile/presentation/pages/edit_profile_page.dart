@@ -473,9 +473,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     if (SessionManager.isProfileComplete) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('✓ Profil lengkap berhasil disimpan!'),
-          backgroundColor: Color(0xFF10B981),
+        SnackBar(
+          content: const Text('✓ Profil lengkap berhasil disimpan!'),
+          backgroundColor: _tokens.statusSuccess,
           behavior: SnackBarBehavior.floating,
         ),
       );

@@ -51,7 +51,9 @@ class GuestProfilePage extends StatelessWidget {
                         width: 72,
                         height: 72,
                         decoration: BoxDecoration(
-                          color: tokens.bgSurface,
+                          color: ThemeManager.isDark(context)
+                              ? tokens.bgSurfaceRaised
+                              : tokens.bgSurface,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
