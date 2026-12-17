@@ -9,11 +9,13 @@ import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
 
 class GuestProfilePage extends StatelessWidget {
-  const GuestProfilePage({super.key});
+  final bool redirectIfLoggedOut;
+
+  const GuestProfilePage({super.key, this.redirectIfLoggedOut = true});
 
   @override
   Widget build(BuildContext context) {
-    if (!SessionManager.isLoggedIn.value) {
+    if (redirectIfLoggedOut && !SessionManager.isLoggedIn.value) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!SessionManager.isLoggedIn.value && context.mounted) {
           context.push('/login');
@@ -22,6 +24,7 @@ class GuestProfilePage extends StatelessWidget {
     }
 
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -35,7 +38,12 @@ class GuestProfilePage extends StatelessWidget {
               // --- 1. Header (`12:1088`) ---
               Container(
                 width: double.infinity,
-                color: tokens.bgBrand,
+                decoration: BoxDecoration(
+                  color: tokens.bgBrand,
+                  border: isDark
+                      ? Border(bottom: BorderSide(color: tokens.borderDefault))
+                      : null,
+                ),
                 padding: EdgeInsets.fromLTRB(
                   SirkuitSpacing.s24,
                   MediaQuery.of(context).padding.top + 10,
@@ -51,10 +59,15 @@ class GuestProfilePage extends StatelessWidget {
                         width: 72,
                         height: 72,
                         decoration: BoxDecoration(
-                          color: ThemeManager.isDark(context)
+                          color: isDark
                               ? tokens.bgSurfaceRaised
                               : tokens.bgSurface,
                           shape: BoxShape.circle,
+                          border: isDark
+                              ? Border.all(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                )
+                              : null,
                         ),
                         alignment: Alignment.center,
                         child: Icon(
@@ -111,6 +124,9 @@ class GuestProfilePage extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: tokens.bgSurface,
                         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                        border: isDark
+                            ? Border.all(color: tokens.borderDefault)
+                            : null,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
