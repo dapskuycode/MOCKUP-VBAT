@@ -376,7 +376,169 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     final bool isDark = _isDark;
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
+    final bool isSplit = screenWidth >= SirkuitBreakpoints.mediumMax;
+    final double gridHPad =
+        isSplit ? max(24.0, (screenWidth - 1120) / 2) : 16.0;
     final List<String> gallery = _galleryImages;
+
+    final Widget galleryWidget = Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(
+            isSplit ? SirkuitSpacing.r16 : 0,
+          ),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Container(
+              color: tokens.bgCanvas,
+              child: PageView.builder(
+                itemCount: gallery.length,
+                onPageChanged: (index) =>
+                    setState(() => _currentImageIndex = index),
+                itemBuilder: (context, index) {
+                  final String mediaUrl = gallery[index];
+                  final String lowerUrl = mediaUrl.toLowerCase();
+                  final bool isVideo =
+                      index == 0 &&
+                      (lowerUrl.endsWith('.mp4') ||
+                          lowerUrl.endsWith('.webm') ||
+                          lowerUrl.endsWith('.mov'));
+                  if (isVideo) {
+                    return VideoPreviewWidget(
+                      videoUrl: mediaUrl,
+                      fallbackImage: _productImage,
+                      showPromoBadge: false,
+                      showMuteButton: true,
+                      showProgressBar: true,
+                    );
+                  }
+                  return _buildProductImage(
+                    mediaUrl,
+                    fit: BoxFit.cover,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+        if (gallery.length > 1)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(gallery.length, (index) {
+                final bool active = _currentImageIndex == index;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: active ? 16 : 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: active ? tokens.actionPrimary : tokens.borderStrong,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                );
+              }),
+            ),
+          ),
+      ],
+    );
+
+    final Widget mainInfoBox = Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: isSplit ? BorderRadius.circular(SirkuitSpacing.r16) : null,
+      ),
+      padding: const EdgeInsets.all(SirkuitSpacing.s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: SirkuitSpacing.s8,
+            runSpacing: SirkuitSpacing.s4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                _productPrice,
+                style: SirkuitTypography.priceLg(tokens.textPrice),
+              ),
+              if (_originalPrice != null)
+                Text(
+                  _originalPrice!,
+                  style: SirkuitTypography.bodyMd(
+                    tokens.textTertiary,
+                  ).copyWith(
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
+              if (_promoBadgeLabel != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.badgePromo,
+                    borderRadius: BorderRadius.circular(
+                      SirkuitSpacing.r4,
+                    ),
+                  ),
+                  child: Text(
+                    _promoBadgeLabel!,
+                    style: SirkuitTypography.labelSm(
+                      tokens.badgeOnPromo,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: SirkuitSpacing.s8),
+          Text(
+            _productName,
+            style: SirkuitTypography.titleMd(tokens.textPrimary),
+          ),
+          const SizedBox(height: SirkuitSpacing.s8),
+          Row(
+            children: [
+              const SirkuitIcon(SirkuitIconName.box, size: 16),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Stok terbatas · dijual di $_marketplaceName',
+                  style: SirkuitTypography.bodySm(
+                    tokens.textWarning,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final Widget descriptionBox = Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: isSplit ? BorderRadius.circular(SirkuitSpacing.r16) : null,
+      ),
+      padding: const EdgeInsets.all(SirkuitSpacing.s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Deskripsi produk',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _productDescription,
+            style: SirkuitTypography.bodyMd(tokens.textSecondary),
+          ),
+        ],
+      ),
+    );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -433,184 +595,70 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               ],
             ),
 
-            // --- 2. Galeri 1:1 + Dots (Figma 10:669) ---
-            SliverToBoxAdapter(
-              child: SirkuitAdaptiveBody(
-                maxWidth: 640,
-                child: Column(
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 1,
-                      child: Container(
-                        color: tokens.bgCanvas,
-                        child: PageView.builder(
-                          itemCount: gallery.length,
-                          onPageChanged: (index) =>
-                              setState(() => _currentImageIndex = index),
-                          itemBuilder: (context, index) {
-                            final String mediaUrl = gallery[index];
-                            final String lowerUrl = mediaUrl.toLowerCase();
-                            final bool isVideo =
-                                index == 0 &&
-                                (lowerUrl.endsWith('.mp4') ||
-                                    lowerUrl.endsWith('.webm') ||
-                                    lowerUrl.endsWith('.mov'));
-                            if (isVideo) {
-                              return VideoPreviewWidget(
-                                videoUrl: mediaUrl,
-                                fallbackImage: _productImage,
-                                showPromoBadge: false,
-                                showMuteButton: true,
-                                showProgressBar: true,
-                              );
-                            }
-                            return _buildProductImage(
-                              mediaUrl,
-                              fit: BoxFit.cover,
-                            );
-                          },
+            if (isSplit)
+              SliverToBoxAdapter(
+                child: SirkuitAdaptiveBody(
+                  maxWidth: 1120,
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                  child: SirkuitSplitLayout(
+                    primaryFlex: 5,
+                    secondaryFlex: 5,
+                    spacing: SirkuitSpacing.s24,
+                    primary: galleryWidget,
+                    secondary: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        mainInfoBox,
+                        const SizedBox(height: SirkuitSpacing.s12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                          child: _buildStoreRow(context, tokens),
                         ),
-                      ),
+                        const SizedBox(height: SirkuitSpacing.s12),
+                        descriptionBox,
+                      ],
                     ),
-                    if (gallery.length > 1)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: List.generate(gallery.length, (index) {
-                            final bool active = _currentImageIndex == index;
-                            return AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              margin: const EdgeInsets.symmetric(horizontal: 3),
-                              width: active ? 16 : 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: active
-                                    ? tokens.actionPrimary
-                                    : tokens.borderStrong,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            );
-                          }),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-
-            // --- 3. Info Produk Utama (Figma 10:677) ---
-            SliverToBoxAdapter(
-              child: SirkuitAdaptiveBody(
-                child: Container(
-                  width: double.infinity,
-                  color: tokens.bgSurface,
-                  padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: SirkuitSpacing.s8,
-                        runSpacing: SirkuitSpacing.s4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            _productPrice,
-                            style: SirkuitTypography.priceLg(tokens.textPrice),
-                          ),
-                          if (_originalPrice != null)
-                            Text(
-                              _originalPrice!,
-                              style: SirkuitTypography.bodyMd(
-                                tokens.textTertiary,
-                              ).copyWith(
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                          if (_promoBadgeLabel != null)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: tokens.badgePromo,
-                                borderRadius: BorderRadius.circular(
-                                  SirkuitSpacing.r4,
-                                ),
-                              ),
-                              child: Text(
-                                _promoBadgeLabel!,
-                                style: SirkuitTypography.labelSm(
-                                  tokens.badgeOnPromo,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: SirkuitSpacing.s8),
-                      Text(
-                        _productName,
-                        style: SirkuitTypography.titleMd(tokens.textPrimary),
-                      ),
-                      const SizedBox(height: SirkuitSpacing.s8),
-                      Row(
-                        children: [
-                          const SirkuitIcon(SirkuitIconName.box, size: 16),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Stok terbatas · dijual di $_marketplaceName',
-                              style: SirkuitTypography.bodySm(
-                                tokens.textWarning,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
                   ),
                 ),
-              ),
-            ),
-
-            // --- 4. StoreRow Toko Mitra (Figma 29:1987 & 28:167) ---
-            SliverToBoxAdapter(
-              child: SirkuitAdaptiveBody(
-                child: _buildStoreRow(context, tokens),
-              ),
-            ),
-
-            // --- 5. Deskripsi Produk (Figma 10:698) ---
-            SliverToBoxAdapter(
-              child: SirkuitAdaptiveBody(
-                child: Container(
-                  width: double.infinity,
-                  color: tokens.bgSurface,
-                  padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Deskripsi produk',
-                        style: SirkuitTypography.titleSm(tokens.textPrimary),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        _productDescription,
-                        style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                      ),
-                    ],
-                  ),
+              )
+            else ...[
+              // --- 2. Galeri 1:1 + Dots (Figma 10:669) ---
+              SliverToBoxAdapter(
+                child: SirkuitAdaptiveBody(
+                  maxWidth: 640,
+                  child: galleryWidget,
                 ),
               ),
-            ),
+
+              // --- 3. Info Produk Utama (Figma 10:677) ---
+              SliverToBoxAdapter(
+                child: SirkuitAdaptiveBody(child: mainInfoBox),
+              ),
+
+              // --- 4. StoreRow Toko Mitra (Figma 29:1987 & 28:167) ---
+              SliverToBoxAdapter(
+                child: SirkuitAdaptiveBody(
+                  child: _buildStoreRow(context, tokens),
+                ),
+              ),
+
+              // --- 5. Deskripsi Produk (Figma 10:698) ---
+              SliverToBoxAdapter(
+                child: SirkuitAdaptiveBody(child: descriptionBox),
+              ),
+            ],
 
             // --- 6. Produk lain (Figma 10:701) ---
             SliverToBoxAdapter(
               child: SirkuitAdaptiveBody(
+                maxWidth: isSplit ? 1120 : 840,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                  padding: EdgeInsets.fromLTRB(
+                    isSplit ? 24 : 16,
+                    16,
+                    isSplit ? 24 : 16,
+                    12,
+                  ),
                   child: Text(
                     'Produk lain',
                     style: SirkuitTypography.titleSm(tokens.textPrimary),
@@ -620,7 +668,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             ),
 
             SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: gridHPad),
               sliver: SliverGrid(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: SirkuitBreakpoints.productColumns(
@@ -640,7 +688,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
             if (_isLoadingMore)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: EdgeInsets.fromLTRB(gridHPad, 12, gridHPad, 0),
                 sliver: SliverGrid(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: SirkuitBreakpoints.productColumns(
@@ -861,8 +909,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         color: tokens.bgSurface,
         border: Border(top: BorderSide(color: tokens.borderDefault)),
       ),
-      child: Row(
-        children: [
+      child: SirkuitAdaptiveBody(
+        maxWidth: 1120,
+        padding: EdgeInsets.zero,
+        child: Row(
+          children: [
           Material(
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
@@ -897,6 +948,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

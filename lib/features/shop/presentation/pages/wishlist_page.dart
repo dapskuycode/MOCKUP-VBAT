@@ -156,29 +156,28 @@ class _WishlistPageState extends State<WishlistPage> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 physics: const BouncingScrollPhysics(),
                 children: [
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 760),
-                      child: Column(
-                        children: [
-                          for (final entry in grouped.entries) ...[
-                            _buildStoreCard(
-                              context,
-                              tokens,
-                              entry.key,
-                              entry.value,
-                            ),
-                            const SizedBox(height: SirkuitSpacing.s16),
-                          ],
-                          Text(
-                            'Wishlist hanya pengingat. Pembelian tetap di toko marketplace mitra.',
-                            textAlign: TextAlign.center,
-                            style: SirkuitTypography.bodySm(
-                              tokens.textSecondary,
-                            ),
+                  SirkuitAdaptiveBody(
+                    maxWidth: 1120,
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (final entry in grouped.entries) ...[
+                          _buildStoreCard(
+                            context,
+                            tokens,
+                            entry.key,
+                            entry.value,
                           ),
+                          const SizedBox(height: SirkuitSpacing.s16),
                         ],
-                      ),
+                        Text(
+                          'Wishlist hanya pengingat. Pembelian tetap di toko marketplace mitra.',
+                          textAlign: TextAlign.center,
+                          style: SirkuitTypography.bodySm(
+                            tokens.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -233,9 +232,198 @@ class _WishlistPageState extends State<WishlistPage> {
               ),
             ),
           ),
-          for (final entry in entries)
-            _buildProductRow(context, tokens, entry.index, entry.item),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final double screenWidth = MediaQuery.sizeOf(context).width;
+              if (screenWidth < SirkuitBreakpoints.compactMax) {
+                return Column(
+                  children: [
+                    for (final entry in entries)
+                      _buildProductRow(context, tokens, entry.index, entry.item),
+                  ],
+                );
+              }
+              final int cols = screenWidth >= SirkuitBreakpoints.mediumMax
+                  ? (screenWidth >= SirkuitBreakpoints.expandedMax ? 4 : 3)
+                  : 2;
+              final rows = <List<_IndexedWishlistItem>>[];
+              for (int i = 0; i < entries.length; i += cols) {
+                rows.add(
+                  entries.sublist(i, (i + cols).clamp(0, entries.length)),
+                );
+              }
+              return Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: tokens.borderDefault, width: 1),
+                  ),
+                ),
+                padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                child: Column(
+                  children: [
+                    for (int r = 0; r < rows.length; r++) ...[
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (int c = 0; c < cols; c++) ...[
+                              if (c > 0)
+                                const SizedBox(width: SirkuitSpacing.s12),
+                              Expanded(
+                                child: c < rows[r].length
+                                    ? _buildProductTile(
+                                        context,
+                                        tokens,
+                                        rows[r][c].index,
+                                        rows[r][c].item,
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (r < rows.length - 1)
+                        const SizedBox(height: SirkuitSpacing.s12),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildProductTile(
+    BuildContext context,
+    SirkuitColors tokens,
+    int index,
+    Map<String, String> item,
+  ) {
+    final String name = item['name'] ?? 'Produk';
+    final String price = item['price'] ?? 'Rp0';
+    final String link = item['link'] ?? '';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.bgCanvas,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        border: Border.all(color: tokens.borderDefault),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => context.push('/product-detail', extra: item),
+          child: Padding(
+            padding: const EdgeInsets.all(SirkuitSpacing.s12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius:
+                              BorderRadius.circular(SirkuitSpacing.r8),
+                          child: AspectRatio(
+                            aspectRatio: 1,
+                            child: Container(
+                              color: tokens.bgMuted,
+                              alignment: Alignment.center,
+                              child: WishlistHelper.buildThumbnail(
+                                item['image'],
+                                name,
+                                size: 160,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: Material(
+                            color: tokens.bgSurface.withValues(alpha: 0.9),
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () {
+                                setState(() {
+                                  WishlistHelper.removeItem(index);
+                                });
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Dihapus dari Wishlist'),
+                                    duration: Duration(seconds: 1),
+                                  ),
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 18,
+                                  color: tokens.textTertiary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s8),
+                    Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s4),
+                    Text(
+                      price,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SirkuitTypography.priceMd(tokens.textPrice),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: SirkuitSpacing.s8),
+                InkWell(
+                  onTap: () =>
+                      WishlistHelper.showMarketplaceSheet(context, name, link),
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.open_in_new_rounded,
+                          size: 14,
+                          color: tokens.textBrand,
+                        ),
+                        const SizedBox(width: SirkuitSpacing.s4),
+                        Flexible(
+                          child: Text(
+                            _marketplaceLabel(link),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SirkuitTypography.labelMd(tokens.textBrand),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -134,14 +134,14 @@ class _BrandPageState extends State<BrandPage> {
             style: SirkuitTypography.titleSm(tokens.textPrimary),
           ),
         ),
-        body: Stack(
-          children: [
-            SirkuitAdaptiveBody(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 28, 32),
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  // --- 1. SearchBar (`11:747`) ---
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final bool isSplit =
+                constraints.maxWidth >= SirkuitBreakpoints.mediumMax;
+            final Widget searchAndList = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // --- 1. SearchBar (`11:747`) ---
                   Container(
                     height: 44,
                     decoration: BoxDecoration(
@@ -186,73 +186,76 @@ class _BrandPageState extends State<BrandPage> {
                   ),
                   const SizedBox(height: 14),
 
-                  // --- 2. Sponsored Banner (`11:750`) ---
-                  Material(
-                    color: tokens.bgBrandSubtle,
-                    borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                    child: InkWell(
-                      onTap: () => context.push('/best-deals'),
+                  if (!isSplit) ...[
+                    // --- 2. Sponsored Banner (`11:750`) ---
+                    Material(
+                      color: tokens.bgBrandSubtle,
                       borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Row(
-                          children: [
-                            const SirkuitIconTile(
-                              icon: SirkuitIconName.shop,
-                              hue: SirkuitIconHue.orange,
-                              size: SirkuitIconTileSize.s48,
-                            ),
-                            const SizedBox(width: SirkuitSpacing.s12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  SponsorTierBadge(
-                                    rawTier: 'GOLD',
-                                    fontSize: 11,
-                                    iconSize: 14,
-                                    padding: const EdgeInsets.fromLTRB(
-                                      10,
-                                      4,
-                                      8,
-                                      4,
-                                    ),
-                                    iconSource: SponsorTierStore.iconFor('GOLD'),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Sparepart resmi semua brand bersama BraderParts',
-                                    style: SirkuitTypography.labelLg(
-                                      tokens.textPrimary,
-                                    ),
-                                  ),
-                                ],
+                      child: InkWell(
+                        onTap: () => context.push('/best-deals'),
+                        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
+                              const SirkuitIconTile(
+                                icon: SirkuitIconName.shop,
+                                hue: SirkuitIconHue.orange,
+                                size: SirkuitIconTileSize.s48,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: SirkuitSpacing.s12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SponsorTierBadge(
+                                      rawTier: 'GOLD',
+                                      fontSize: 11,
+                                      iconSize: 14,
+                                      padding: const EdgeInsets.fromLTRB(
+                                        10,
+                                        4,
+                                        8,
+                                        4,
+                                      ),
+                                      iconSource:
+                                          SponsorTierStore.iconFor('GOLD'),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Sparepart resmi semua brand bersama BraderParts',
+                                      style: SirkuitTypography.labelLg(
+                                        tokens.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
+                    const SizedBox(height: 14),
 
-                  // --- 3. Brand terpopuler (`11:757` & `11:758`) ---
-                  Text(
-                    'Brand terpopuler',
-                    style: SirkuitTypography.titleSm(tokens.textPrimary),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final brand in _popularBrands)
-                        Expanded(
-                          child: _buildPopularBrand(context, brand, tokens),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
+                    // --- 3. Brand terpopuler (`11:757` & `11:758`) ---
+                    Text(
+                      'Brand terpopuler',
+                      style: SirkuitTypography.titleSm(tokens.textPrimary),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final brand in _popularBrands)
+                          Expanded(
+                            child: _buildPopularBrand(context, brand, tokens),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                  ],
 
                   // --- 4. Semua brand (A–Z) (`11:779` & `11:780`) ---
                   Text(
@@ -300,46 +303,157 @@ class _BrandPageState extends State<BrandPage> {
                       ),
                     ),
                 ],
-              ),
-            ),
+              );
 
-            // --- 5. Indeks Huruf A-Z Floating (`11:817`) ---
-            Positioned(
-              right: 6,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final letter in _indexLetters)
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: availableLetters.contains(letter)
-                              ? () => _scrollToLetter(letter)
-                              : null,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 1,
-                            ),
-                            child: Text(
-                              letter,
-                              style: SirkuitTypography.labelSm(
-                                availableLetters.contains(letter)
-                                    ? tokens.textBrand
-                                    : tokens.textDisabled,
-                              ),
+            final Widget tabletSideOverview = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Material(
+                  color: tokens.bgBrandSubtle,
+                  borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                  child: InkWell(
+                    onTap: () => context.push('/best-deals'),
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          const SirkuitIconTile(
+                            icon: SirkuitIconName.shop,
+                            hue: SirkuitIconHue.orange,
+                            size: SirkuitIconTileSize.s48,
+                          ),
+                          const SizedBox(width: SirkuitSpacing.s12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SponsorTierBadge(
+                                  rawTier: 'GOLD',
+                                  fontSize: 11,
+                                  iconSize: 14,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    10,
+                                    4,
+                                    8,
+                                    4,
+                                  ),
+                                  iconSource: SponsorTierStore.iconFor('GOLD'),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Sparepart resmi semua brand bersama BraderParts',
+                                  style: SirkuitTypography.labelLg(
+                                    tokens.textPrimary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Container(
+                  padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                  decoration: BoxDecoration(
+                    color: tokens.bgSurface,
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                    boxShadow: SirkuitShadows.card(isDark),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Brand terpopuler',
+                        style: SirkuitTypography.titleSm(tokens.textPrimary),
+                      ),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: SirkuitSpacing.s16,
+                        runSpacing: SirkuitSpacing.s16,
+                        children: [
+                          for (final brand in _popularBrands)
+                            SizedBox(
+                              width: 84,
+                              child: _buildPopularBrand(context, brand, tokens),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+
+            return Stack(
+              children: [
+                SirkuitAdaptiveBody(
+                  maxWidth: isSplit ? 1120 : 840,
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      isSplit ? 24 : 16,
+                      isSplit ? 24 : 16,
+                      isSplit ? 36 : 28,
+                      32,
+                    ),
+                    physics: const BouncingScrollPhysics(),
+                    children: [
+                      if (isSplit)
+                        SirkuitSplitLayout(
+                          primaryFlex: 6,
+                          secondaryFlex: 4,
+                          spacing: SirkuitSpacing.s24,
+                          primary: searchAndList,
+                          secondary: tabletSideOverview,
+                        )
+                      else
+                        searchAndList,
+                    ],
+                  ),
+                ),
+
+                // --- 5. Indeks Huruf A-Z Floating (`11:817`) ---
+                Positioned(
+                  right: 6,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final letter in _indexLetters)
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: availableLetters.contains(letter)
+                                  ? () => _scrollToLetter(letter)
+                                  : null,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1,
+                                ),
+                                child: Text(
+                                  letter,
+                                  style: SirkuitTypography.labelSm(
+                                    availableLetters.contains(letter)
+                                        ? tokens.textBrand
+                                        : tokens.textDisabled,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

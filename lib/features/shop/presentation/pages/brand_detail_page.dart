@@ -353,10 +353,9 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
                 width: double.infinity,
                 color: tokens.bgBrand,
                 padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                child: Align(
-                  alignment: Alignment.centerLeft,
+                child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 840),
+                    constraints: const BoxConstraints(maxWidth: 1120),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -389,23 +388,28 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
               pinned: true,
               delegate: _FilterChipsHeaderDelegate(
                 backgroundColor: tokens.bgSurface,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                  physics: const BouncingScrollPhysics(),
-                  child: Row(
-                    children: [
-                      for (int i = 0; i < _filterOptions.length; i++) ...[
-                        if (i > 0) const SizedBox(width: SirkuitSpacing.s8),
-                        SirkuitChip(
-                          label: _filterOptions[i],
-                          selected: _selectedFilter == _filterOptions[i],
-                          onTap: () => setState(
-                            () => _selectedFilter = _filterOptions[i],
-                          ),
-                        ),
-                      ],
-                    ],
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1120),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                      physics: const BouncingScrollPhysics(),
+                      child: Row(
+                        children: [
+                          for (int i = 0; i < _filterOptions.length; i++) ...[
+                            if (i > 0) const SizedBox(width: SirkuitSpacing.s8),
+                            SirkuitChip(
+                              label: _filterOptions[i],
+                              selected: _selectedFilter == _filterOptions[i],
+                              onTap: () => setState(
+                                () => _selectedFilter = _filterOptions[i],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -434,7 +438,7 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
                       if (s > 0) const SizedBox(height: SirkuitSpacing.s8),
                       Center(
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 840),
+                          constraints: const BoxConstraints(maxWidth: 1120),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -445,11 +449,60 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
                                 ),
                               ),
                               const SizedBox(height: SirkuitSpacing.s8),
-                              for (final model
-                                  in grouped.entries.elementAt(s).value) ...[
-                                _buildModelCard(context, model, tokens),
-                                const SizedBox(height: SirkuitSpacing.s8),
-                              ],
+                              if (MediaQuery.sizeOf(context).width >=
+                                  SirkuitBreakpoints.mediumMax)
+                                ...[
+                                  for (int i = 0;
+                                      i <
+                                          grouped.entries
+                                              .elementAt(s)
+                                              .value
+                                              .length;
+                                      i += 2) ...[
+                                    IntrinsicHeight(
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Expanded(
+                                            child: _buildModelCard(
+                                              context,
+                                              grouped.entries
+                                                  .elementAt(s)
+                                                  .value[i],
+                                              tokens,
+                                            ),
+                                          ),
+                                          const SizedBox(
+                                            width: SirkuitSpacing.s12,
+                                          ),
+                                          Expanded(
+                                            child: i + 1 <
+                                                    grouped.entries
+                                                        .elementAt(s)
+                                                        .value
+                                                        .length
+                                                ? _buildModelCard(
+                                                    context,
+                                                    grouped.entries
+                                                        .elementAt(s)
+                                                        .value[i + 1],
+                                                    tokens,
+                                                  )
+                                                : const SizedBox.shrink(),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: SirkuitSpacing.s8),
+                                  ],
+                                ]
+                              else
+                                for (final model
+                                    in grouped.entries.elementAt(s).value) ...[
+                                  _buildModelCard(context, model, tokens),
+                                  const SizedBox(height: SirkuitSpacing.s8),
+                                ],
                             ],
                           ),
                         ),
