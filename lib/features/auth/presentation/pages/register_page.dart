@@ -5,6 +5,7 @@ import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_tablet_hero.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -106,23 +107,18 @@ class _RegisterPageState extends State<RegisterPage> {
       builder: (context, themeMode, child) {
         final tokens = ThemeManager.tokens(context);
         final bool isDark = Theme.of(context).brightness == Brightness.dark;
+        final bool isSplit =
+            MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
 
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: isDark
-              ? SystemUiOverlayStyle.light
-              : SystemUiOverlayStyle.dark,
-          child: Scaffold(
-            backgroundColor: tokens.bgSurface,
-            body: SafeArea(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                child: SirkuitAdaptiveBody(
-                  maxWidth: 460,
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+        final Widget registerForm = SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.all(SirkuitSpacing.s16),
+          child: SirkuitAdaptiveBody(
+            maxWidth: 460,
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                       Align(
                         alignment: Alignment.centerLeft,
                         child: SizedBox(
@@ -291,7 +287,30 @@ class _RegisterPageState extends State<RegisterPage> {
                     ],
                   ),
                 ),
-              ),
+              );
+
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: isDark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: isDark ? tokens.bgCanvas : tokens.bgSurface,
+            body: SafeArea(
+              child: isSplit
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Expanded(
+                          flex: 5,
+                          child: AuthTabletHeroPanel(),
+                        ),
+                        Expanded(
+                          flex: 6,
+                          child: Center(child: registerForm),
+                        ),
+                      ],
+                    )
+                  : registerForm,
             ),
           ),
         );

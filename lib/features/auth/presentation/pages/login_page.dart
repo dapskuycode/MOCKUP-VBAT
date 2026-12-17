@@ -6,6 +6,7 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_tablet_hero.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -85,80 +86,77 @@ class _LoginPageState extends State<LoginPage> {
         final bool isDark = Theme.of(context).brightness == Brightness.dark;
         final bool canPop = Navigator.of(context).canPop();
 
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: isDark
-              ? SystemUiOverlayStyle.light
-              : SystemUiOverlayStyle.dark,
-          child: Scaffold(
-            backgroundColor: tokens.bgSurface,
-            appBar: canPop
-                ? AppBar(
-                    backgroundColor: tokens.bgSurface,
-                    surfaceTintColor: Colors.transparent,
-                    elevation: 0,
-                    leading: IconButton(
+        final bool isSplit =
+            MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
+
+        final Widget loginForm = SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            SirkuitSpacing.s16,
+            canPop && !isSplit ? 0 : SirkuitSpacing.s16,
+            SirkuitSpacing.s16,
+            SirkuitSpacing.s24,
+          ),
+          child: SirkuitAdaptiveBody(
+            maxWidth: 460,
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (isSplit && canPop) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: IconButton(
                       icon: Icon(
                         Icons.arrow_back_rounded,
                         color: tokens.textPrimary,
                       ),
                       onPressed: () => context.pop(),
                     ),
-                  )
-                : null,
-            body: SafeArea(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  SirkuitSpacing.s16,
-                  canPop ? 0 : SirkuitSpacing.s16,
-                  SirkuitSpacing.s16,
-                  SirkuitSpacing.s24,
-                ),
-                child: SirkuitAdaptiveBody(
-                  maxWidth: 460,
-                  padding: EdgeInsets.zero,
+                  ),
+                  const SizedBox(height: SirkuitSpacing.s8),
+                ],
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: canPop || isSplit
+                        ? SirkuitSpacing.s4
+                        : SirkuitSpacing.s16,
+                  ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Padding(
-                        padding: EdgeInsets.only(
-                          top: canPop ? SirkuitSpacing.s4 : SirkuitSpacing.s16,
-                        ),
-                        child: Column(
-                          children: [
-                            Image.asset(
-                              'assets/images/vbat_logo_shadow.png',
-                              width: 154,
-                              height: 56,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Container(
-                                    width: 56,
-                                    height: 56,
-                                    decoration: BoxDecoration(
-                                      color: tokens.bgBrandSubtle,
-                                      borderRadius: BorderRadius.circular(
-                                        SirkuitSpacing.r16,
-                                      ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: const SirkuitIcon(
-                                      SirkuitIconName.tools,
-                                      size: 28,
-                                    ),
+                      if (!isSplit) ...[
+                        Image.asset(
+                          'assets/images/vbat_logo_shadow.png',
+                          width: 154,
+                          height: 56,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                                width: 56,
+                                height: 56,
+                                decoration: BoxDecoration(
+                                  color: tokens.bgBrandSubtle,
+                                  borderRadius: BorderRadius.circular(
+                                    SirkuitSpacing.r16,
                                   ),
-                            ),
-                            const SizedBox(height: SirkuitSpacing.s8),
-                            Text(
-                              'Masuk ke VBAT Ponsel',
-                              textAlign: TextAlign.center,
-                              style: SirkuitTypography.titleLg(
-                                tokens.textPrimary,
+                                ),
+                                alignment: Alignment.center,
+                                child: const SirkuitIcon(
+                                  SirkuitIconName.tools,
+                                  size: 28,
+                                ),
                               ),
-                            ),
-                          ],
                         ),
+                        const SizedBox(height: SirkuitSpacing.s8),
+                      ],
+                      Text(
+                        'Masuk ke VBAT Ponsel',
+                        textAlign: isSplit ? TextAlign.left : TextAlign.center,
+                        style: SirkuitTypography.titleLg(tokens.textPrimary),
                       ),
+                    ],
+                  ),
+                ),
                       const SizedBox(height: 14),
                       SirkuitTextField(
                         controller: _emailController,
@@ -332,7 +330,44 @@ class _LoginPageState extends State<LoginPage> {
                     ],
                   ),
                 ),
-              ),
+              );
+
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: isDark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: isDark ? tokens.bgCanvas : tokens.bgSurface,
+            appBar: (canPop && !isSplit)
+                ? AppBar(
+                    backgroundColor: tokens.bgSurface,
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 0,
+                    leading: IconButton(
+                      icon: Icon(
+                        Icons.arrow_back_rounded,
+                        color: tokens.textPrimary,
+                      ),
+                      onPressed: () => context.pop(),
+                    ),
+                  )
+                : null,
+            body: SafeArea(
+              child: isSplit
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Expanded(
+                          flex: 5,
+                          child: AuthTabletHeroPanel(),
+                        ),
+                        Expanded(
+                          flex: 6,
+                          child: Center(child: loginForm),
+                        ),
+                      ],
+                    )
+                  : loginForm,
             ),
           ),
         );
