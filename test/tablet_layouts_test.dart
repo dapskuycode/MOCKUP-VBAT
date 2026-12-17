@@ -29,6 +29,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_header_sliver.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
+import 'package:vbat_ponsel/features/profile/presentation/pages/guest_profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/subscription_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/widgets/kta_digital_card.dart';
@@ -1395,6 +1396,62 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(Dialog), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('A3 Akun Tamu Compact Dark (153:16404) renders dark header, benefit card, and explore tiles', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        home: const GuestProfilePage(redirectIfLoggedOut: false),
+        themeMode: ThemeMode.dark,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Belum masuk ke akun'), findsOneWidget);
+    expect(
+      find.text('Masuk untuk menyimpan progres, sertifikat & KTA'),
+      findsOneWidget,
+    );
+    expect(find.text('Masuk'), findsOneWidget);
+    expect(find.text('Daftar gratis'), findsOneWidget);
+    expect(find.text('Keuntungan member'), findsOneWidget);
+    expect(find.text('Preview video materi gratis'), findsOneWidget);
+    expect(find.text('Sertifikat digital resmi & KTA'), findsOneWidget);
+    expect(find.text('Bergabung komunitas teknisi'), findsOneWidget);
+    expect(find.text('Harga spesial dari mitra sponsor'), findsOneWidget);
+    expect(find.text('Jelajahi dulu'), findsOneWidget);
+    expect(find.text('Lihat kursus'), findsOneWidget);
+    expect(find.text('Lihat produk'), findsOneWidget);
+    expect(find.text('Cari brand'), findsOneWidget);
+
+    final Container benefitCard = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('Keuntungan member'),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration! as BoxDecoration).borderRadius ==
+                      BorderRadius.circular(SirkuitSpacing.r16),
+            ),
+          )
+          .first,
+    );
+    final BoxDecoration benefitDeco = benefitCard.decoration! as BoxDecoration;
+    expect(benefitDeco.color, SirkuitColors.dark.bgSurface);
+    expect(benefitDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
