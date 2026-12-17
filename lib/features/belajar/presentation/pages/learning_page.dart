@@ -609,7 +609,7 @@ class _LearningPageState extends State<LearningPage> {
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
         child: InkWell(
-          onTap: () => context.push('/global-search'),
+          onTap: () => context.push('/learning-search'),
           borderRadius: BorderRadius.circular(isTablet ? 22 : 20),
           child: Container(
             padding: EdgeInsets.symmetric(
@@ -649,7 +649,7 @@ class _LearningPageState extends State<LearningPage> {
       color: tokens.bgSurface,
       borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
       child: InkWell(
-        onTap: () => context.push('/global-search'),
+        onTap: () => context.push('/learning-search'),
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
         child: Container(
           constraints: const BoxConstraints(minHeight: 46),
