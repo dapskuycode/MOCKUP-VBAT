@@ -1058,4 +1058,55 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('B5 Semua Brand (A-Z) Compact Dark (153:16013) renders dark canvas, banner, and A-Z list', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const BrandPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Brand HP'), findsOneWidget);
+    expect(find.text('Cari brand HP…'), findsOneWidget);
+    expect(
+      find.text('Sparepart resmi semua brand bersama BraderParts'),
+      findsOneWidget,
+    );
+    expect(find.text('Brand terpopuler'), findsOneWidget);
+    expect(find.text('Semua brand (A–Z)'), findsOneWidget);
+    expect(find.text('Advan'), findsOneWidget);
+
+    final Container listCard = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('Advan'),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration! as BoxDecoration).borderRadius ==
+                      BorderRadius.circular(SirkuitSpacing.r16),
+            ),
+          )
+          .first,
+    );
+    final BoxDecoration listDeco = listCard.decoration! as BoxDecoration;
+    expect(listDeco.color, SirkuitColors.dark.bgSurface);
+    expect(listDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+
+    await tester.enterText(find.byType(TextField), 'xi');
+    await tester.pump();
+    expect(find.text('Advan'), findsNothing);
+    expect(find.text('Xiaomi'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
 }
