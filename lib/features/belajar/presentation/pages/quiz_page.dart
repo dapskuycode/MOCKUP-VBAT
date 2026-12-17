@@ -63,13 +63,26 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
 
   Future<void> _confirmSubmit() async {
     final quiz = _quiz!;
+    final tokens = ThemeManager.tokens(context);
+    final isDark = ThemeManager.isDark(context);
     final count = quiz.selected.values.where((v) => v != null).length;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Kumpulkan jawaban?'),
+        backgroundColor: tokens.bgSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          side: isDark
+              ? BorderSide(color: tokens.borderDefault)
+              : BorderSide.none,
+        ),
+        title: Text(
+          'Kumpulkan jawaban?',
+          style: SirkuitTypography.titleSm(tokens.textPrimary),
+        ),
         content: Text(
           '$count dari ${quiz.attempt!.questions.length} soal dijawab. Jawaban akan disimpan sebelum dikumpulkan. Soal kosong bernilai nol; hasil final tidak dapat diedit.',
+          style: SirkuitTypography.bodyMd(tokens.textSecondary),
         ),
         actions: [
           TextButton(
@@ -77,6 +90,10 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
             child: const Text('Periksa lagi'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: tokens.actionPrimary,
+              foregroundColor: tokens.actionOnPrimary,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Kumpulkan'),
           ),
@@ -87,12 +104,25 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
   }
 
   Future<void> _confirmLeave() async {
+    final tokens = ThemeManager.tokens(context);
+    final isDark = ThemeManager.isDark(context);
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Jawaban belum tersimpan'),
-        content: const Text(
+        backgroundColor: tokens.bgSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          side: isDark
+              ? BorderSide(color: tokens.borderDefault)
+              : BorderSide.none,
+        ),
+        title: Text(
+          'Jawaban belum tersimpan',
+          style: SirkuitTypography.titleSm(tokens.textPrimary),
+        ),
+        content: Text(
           'Keluar sekarang dapat menghilangkan perubahan terakhir. Attempt dan batas waktu server tetap berjalan.',
+          style: SirkuitTypography.bodyMd(tokens.textSecondary),
         ),
         actions: [
           TextButton(
@@ -475,6 +505,7 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
           decoration: BoxDecoration(
             color: tokens.bgMuted,
             borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+            border: isDark ? Border.all(color: tokens.borderDefault) : null,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -719,7 +750,11 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
     return trimmed.split(RegExp(r'\s+')).length;
   }
 
-  Widget _buildQuestionTypeChips(String activeType, SirkuitColors tokens) {
+  Widget _buildQuestionTypeChips(
+    String activeType,
+    SirkuitColors tokens,
+    bool isDark,
+  ) {
     const types = [
       ('mcq', 'Pilihan ganda'),
       ('short_answer', 'Jawaban singkat'),
@@ -737,6 +772,13 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
                   ? tokens.bgBrandSubtle
                   : tokens.bgMuted,
               borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+              border: isDark
+                  ? Border.all(
+                      color: activeType == entry.$1
+                          ? tokens.textBrand.withValues(alpha: 0.35)
+                          : tokens.borderDefault,
+                    )
+                  : null,
             ),
             child: Text(
               entry.$2,
@@ -790,6 +832,9 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
               decoration: BoxDecoration(
                 color: tokens.bgMuted,
                 borderRadius: BorderRadius.circular(SirkuitSpacing.rFull),
+                border: isDark
+                    ? Border.all(color: tokens.borderDefault)
+                    : null,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -844,7 +889,7 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
         ],
       ),
       const SizedBox(height: SirkuitSpacing.s16),
-      _buildQuestionTypeChips(question.type, tokens),
+      _buildQuestionTypeChips(question.type, tokens, isDark),
       const SizedBox(height: SirkuitSpacing.s16),
       Container(
         width: double.infinity,
@@ -852,6 +897,8 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
         decoration: BoxDecoration(
           color: tokens.bgSurface,
           borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          border: isDark ? Border.all(color: tokens.borderDefault) : null,
+          boxShadow: SirkuitShadows.card(isDark),
         ),
         child: Text(
           question.text,
@@ -1086,6 +1133,7 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
         decoration: BoxDecoration(
           color: tokens.bgMuted,
           borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          border: isDark ? Border.all(color: tokens.borderDefault) : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
