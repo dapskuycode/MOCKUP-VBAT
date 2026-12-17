@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -47,32 +48,33 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       'Konsultasi WhatsApp Pak Tomi',
     ];
 
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        foregroundColor: tokens.textPrimary,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: tokens.borderDefault),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
+          titleSpacing: 4,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                Navigator.of(context).maybePop();
+              }
+            },
+          ),
+          title: Text(
+            'Langganan & Akses',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
         ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              Navigator.of(context).maybePop();
-            }
-          },
-        ),
-        title: Text(
-          'Langganan & Akses',
-          style: SirkuitTypography.titleMd(tokens.textPrimary),
-        ),
-      ),
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
@@ -89,6 +91,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     decoration: BoxDecoration(
                       color: tokens.bgBrand,
                       borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                      border: isDark
+                          ? Border.all(color: tokens.borderDefault)
+                          : null,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,6 +255,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
