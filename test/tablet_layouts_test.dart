@@ -5,10 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/features/auth/presentation/pages/login_page.dart';
+import 'package:vbat_ponsel/features/auth/presentation/pages/register_page.dart';
+import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_tablet_hero.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/course_repository_impl.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/results_repository.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/checkout_page.dart';
@@ -369,6 +373,96 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsNothing);
     expect(find.text('Nanti saja'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Dark Tablet Mode (153:6780): Auth hero, chips, split & dialog render cleanly', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(1194, 834));
+
+    // TB09 Auth split hero in Dark Mode
+    await tester.pumpWidget(
+      _wrapRouter(home: const LoginPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    expect(find.byType(AuthTabletHeroPanel), findsOneWidget);
+    expect(find.text('Teknisi andal mulai dari sini.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const RegisterPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    expect(find.byType(AuthTabletHeroPanel), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // SirkuitChip selected fill in Dark Mode uses bgBrandSubtle
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: const Scaffold(
+          body: Center(
+            child: SirkuitChip(label: 'Semua', selected: true),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final Material chipMat = tester.widget<Material>(
+      find.descendant(
+        of: find.byType(SirkuitChip),
+        matching: find.byType(Material),
+      ),
+    );
+    expect(chipMat.color, SirkuitColors.dark.bgBrandSubtle);
+
+    // TB06, TB18, TB19, TB23 in Dark Mode
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: const ProductDetailPage(
+          productData: {
+            'name': 'LCD OLED iPhone 13',
+            'price': 'Rp1.150.000',
+            'store': 'BraderParts',
+            'link': 'https://shopee.co.id/test',
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const PricelistPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const CheckoutPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const ForumPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Bagikan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const OfflineDownloadsPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SirkuitSplitLayout), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
