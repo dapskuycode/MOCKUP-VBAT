@@ -115,6 +115,9 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -170,7 +173,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                   else
                     for (int i = 0; i < items.length; i++) ...[
                       if (i > 0) const SizedBox(height: SirkuitSpacing.s12),
-                      _buildTransactionCard(context, tokens, items[i]),
+                      _buildTransactionCard(context, tokens, isDark, items[i]),
                     ],
                 ],
               ),
@@ -184,6 +187,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
   Widget _buildTransactionCard(
     BuildContext context,
     SirkuitColors tokens,
+    bool isDark,
     _TransactionItem item,
   ) {
     return Container(
@@ -191,6 +195,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,12 +229,16 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
           ),
           const SizedBox(height: SirkuitSpacing.s8),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Total pembayaran',
-                style: SirkuitTypography.bodySm(tokens.textSecondary),
+              Expanded(
+                child: Text(
+                  'Total pembayaran',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SirkuitTypography.bodySm(tokens.textSecondary),
+                ),
               ),
+              const SizedBox(width: SirkuitSpacing.s8),
               Text(
                 item.amount,
                 style: SirkuitTypography.priceMd(tokens.textPrimary),
