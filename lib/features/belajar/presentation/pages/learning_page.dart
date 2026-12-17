@@ -309,7 +309,8 @@ class _LearningPageState extends State<LearningPage> {
         title: 'Kelas Android',
         subtitle: '30 materi · mulai Rp800rb',
         tileBg: isDark ? const Color(0x290EA5E9) : const Color(0xFFE0F2FE),
-        circleAccent: const Color(0xFFBAE6FD),
+        circleAccent:
+            isDark ? const Color(0x3D7DD3FC) : const Color(0xFFBAE6FD),
         iconWidget: const SirkuitIcon(SirkuitIconName.phone, size: 46),
         tokens: tokens,
         isDark: isDark,
@@ -355,7 +356,8 @@ class _LearningPageState extends State<LearningPage> {
         title: 'Free Course',
         subtitle: 'Gratis · 8 kategori',
         tileBg: isDark ? const Color(0x2910B981) : const Color(0xFFE6F9F1),
-        circleAccent: const Color(0xFFA7F3D0),
+        circleAccent:
+            isDark ? const Color(0x3D6EE7B7) : const Color(0xFFA7F3D0),
         iconWidget: const SirkuitIcon(SirkuitIconName.gradcap, size: 46),
         tokens: tokens,
         isDark: isDark,
@@ -366,7 +368,8 @@ class _LearningPageState extends State<LearningPage> {
         title: 'Hardware Solution',
         lockedNotice: 'Selesaikan Kelas Android atau iPhone dulu',
         tileBg: isDark ? const Color(0x29F59E0B) : const Color(0xFFFEF5DC),
-        circleAccent: const Color(0xFFFDE68A),
+        circleAccent:
+            isDark ? const Color(0x3DFDE68A) : const Color(0xFFFDE68A),
         iconWidget: const SirkuitIcon(SirkuitIconName.rocket, size: 48),
         isLocked: true,
         tokens: tokens,
@@ -1368,12 +1371,12 @@ class _SirkuitCourseCard extends StatelessWidget {
         : (isDark ? const Color(0x290EA5E9) : const Color(0xFFE0F2FE));
 
     final Color circleAccent = isIphone
-        ? (isDark ? const Color(0xFFADC8EE) : const Color(0xFFD6E4F8))
+        ? (isDark ? const Color(0x3DADC8EE) : const Color(0xFFD6E4F8))
         : isFree
-        ? const Color(0xFFA7F3D0)
+        ? (isDark ? const Color(0x3D6EE7B7) : const Color(0xFFA7F3D0))
         : isHardware
-        ? const Color(0xFFFDE68A)
-        : const Color(0xFFBAE6FD);
+        ? (isDark ? const Color(0x3DFDE68A) : const Color(0xFFFDE68A))
+        : (isDark ? const Color(0x3D7DD3FC) : const Color(0xFFBAE6FD));
 
     final double? progressPct = course.progressAvailable
         ? (course.progressPercent ?? 0).clamp(0, 100).toDouble()

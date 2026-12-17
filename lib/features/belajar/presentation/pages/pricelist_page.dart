@@ -195,7 +195,7 @@ class _PricelistPageState extends State<PricelistPage> {
                       ),
                       Text(
                         selected.promoPrice,
-                        style: SirkuitTypography.priceLg(tokens.textBrand),
+                        style: SirkuitTypography.priceLg(tokens.textPrice),
                       ),
                     ],
                   ),
@@ -340,7 +340,7 @@ class _PricelistPageState extends State<PricelistPage> {
                 children: [
                   Text(
                     pkg.promoPrice,
-                    style: SirkuitTypography.priceLg(tokens.textPrimary),
+                    style: SirkuitTypography.priceLg(tokens.textPrice),
                   ),
                   const SizedBox(width: SirkuitSpacing.s8),
                   Text(

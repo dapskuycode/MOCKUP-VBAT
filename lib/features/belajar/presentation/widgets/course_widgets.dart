@@ -238,6 +238,7 @@ class HardwareLockedSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
     final bool stackActions =
         !isDialog || MediaQuery.textScalerOf(context).scale(1) > 1.35;
     final Widget primaryCta = SizedBox(
@@ -295,11 +296,16 @@ class HardwareLockedSheet extends StatelessWidget {
 
     return Material(
       color: tokens.bgSurface,
-      borderRadius: isDialog
-          ? BorderRadius.circular(SirkuitSpacing.r24)
-          : const BorderRadius.vertical(
-              top: Radius.circular(SirkuitSpacing.r24),
-            ),
+      shape: RoundedRectangleBorder(
+        borderRadius: isDialog
+            ? BorderRadius.circular(SirkuitSpacing.r24)
+            : const BorderRadius.vertical(
+                top: Radius.circular(SirkuitSpacing.r24),
+              ),
+        side: (isDialog && isDark)
+            ? BorderSide(color: tokens.borderDefault)
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
         top: false,
@@ -377,6 +383,7 @@ class HardwareLockedSheet extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: tokens.bgCanvas,
                   borderRadius: BorderRadius.circular(14),
+                  border: isDark ? Border.all(color: tokens.borderDefault) : null,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
