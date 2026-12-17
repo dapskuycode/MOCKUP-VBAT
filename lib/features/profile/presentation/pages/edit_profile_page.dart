@@ -200,16 +200,21 @@ class _EditProfilePageState extends State<EditProfilePage> {
       kotaOptions.insert(0, tempKota);
     }
 
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      barrierColor: const Color(0x8C0F141C),
       backgroundColor: Colors.transparent,
       builder: (ctx) {
+        final bool isDarkSheet = ThemeManager.isDark(ctx);
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             return Container(
               decoration: BoxDecoration(
                 color: tokens.bgSurface,
+                border: isDarkSheet
+                    ? Border(top: BorderSide(color: tokens.borderDefault))
+                    : null,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(SirkuitSpacing.r24),
                 ),
@@ -388,7 +393,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }) {
     return Material(
       color: tokens.bgMuted,
-      borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        side: _isDark
+            ? BorderSide(color: tokens.borderDefault)
+            : BorderSide.none,
+      ),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
@@ -513,6 +523,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -612,6 +625,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   decoration: BoxDecoration(
                     color: tokens.bgPromoSubtle,
                     borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                    border: isDark
+                        ? Border.all(
+                            color: tokens.statusWarning.withValues(alpha: 0.3),
+                          )
+                        : null,
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
