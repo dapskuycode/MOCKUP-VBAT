@@ -21,6 +21,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_page.da
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_results_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/offline_downloads_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/pricelist_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
@@ -585,6 +586,45 @@ void main() {
     await tester.tap(find.byIcon(Icons.share_rounded));
     await tester.pump();
     expect(find.text('Tautan kelas disalin'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('04 Pemutar Video Compact Dark (153:15549) renders dark canvas, mandatory banner, and playlist rows', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: const VideoPlayerPage(
+          title: '3.2 Membaca skema jalur power',
+          isPreview: true,
+          playlist: [
+            {'title': '3.2 Membaca skema jalur power'},
+            {'title': '3.3 Short di jalur VBAT'},
+            {'title': 'Kuis Modul 3'},
+          ],
+          currentIndex: 0,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(
+      find.text('Mode wajib tonton: video tidak bisa dipercepat atau dilewati.'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.text('3.3 Short di jalur VBAT'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Berikutnya di modul ini'), findsOneWidget);
+    expect(find.text('3.3 Short di jalur VBAT'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
