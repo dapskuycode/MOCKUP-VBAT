@@ -666,4 +666,47 @@ void main() {
     expect(find.text('Kumpulkan jawaban'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('06 Sertifikat Compact Dark (153:15634) renders dark canvas, A4 card, and shield-check status', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    late final ResultsRepository repo;
+    final dio = Dio()
+      ..httpClientAdapter = FixtureAdapter(
+        (r) => jsonBody({
+          'success': true,
+          'data': {
+            'items': [
+              credential()
+                ..['is_public'] = true
+                ..['verification_url'] =
+                    '${repo.api.dio.options.baseUrl.replaceFirst(RegExp(r'/$'), '')}/lms/credentials/verify/AND-2026-00418',
+            ],
+            'page': 1,
+            'last_page': 1,
+          },
+        }),
+      );
+    repo = ResultsRepository(ApiClient(dio: dio));
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: LearningResultsPage(section: 'credentials', repository: repo),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
+    expect(find.text('Sertifikat Saya'), findsOneWidget);
+    expect(find.text('SERTIFIKAT KOMPETENSI'), findsOneWidget);
+    expect(find.text('Sertifikat valid · tercatat resmi'), findsOneWidget);
+    expect(find.text('Salin tautan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
