@@ -449,9 +449,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: isSplit ? BorderRadius.circular(SirkuitSpacing.r16) : null,
-        border: (isSplit && isDark)
-            ? Border.all(color: tokens.borderDefault)
-            : null,
+        border: isSplit
+            ? (isDark ? Border.all(color: tokens.borderDefault) : null)
+            : (isDark
+                ? Border(top: BorderSide(color: tokens.borderDefault))
+                : null),
       ),
       padding: const EdgeInsets.all(SirkuitSpacing.s16),
       child: Column(
@@ -525,9 +527,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: isSplit ? BorderRadius.circular(SirkuitSpacing.r16) : null,
-        border: (isSplit && isDark)
-            ? Border.all(color: tokens.borderDefault)
-            : null,
+        border: isSplit
+            ? (isDark ? Border.all(color: tokens.borderDefault) : null)
+            : (isDark
+                ? Border(bottom: BorderSide(color: tokens.borderDefault))
+                : null),
       ),
       padding: const EdgeInsets.all(SirkuitSpacing.s16),
       child: Column(
@@ -559,6 +563,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             SliverAppBar(
               backgroundColor: tokens.bgSurface,
               foregroundColor: tokens.textPrimary,
+              surfaceTintColor: Colors.transparent,
               systemOverlayStyle: isDark
                   ? SystemUiOverlayStyle.light
                   : SystemUiOverlayStyle.dark,
@@ -566,6 +571,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               elevation: 0,
               scrolledUnderElevation: 0,
               toolbarHeight: 56,
+              shape: isDark
+                  ? Border(bottom: BorderSide(color: tokens.borderDefault))
+                  : null,
               leading: IconButton(
                 icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
                 onPressed: () => Navigator.pop(context),
@@ -694,7 +702,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   ),
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: largeText ? 0.48 : 0.566,
+                  childAspectRatio: largeText ? 0.46 : 0.55,
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) =>
@@ -714,7 +722,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ),
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: largeText ? 0.48 : 0.566,
+                    childAspectRatio: largeText ? 0.46 : 0.55,
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (_, _) => const ProductCardSkeleton(),
