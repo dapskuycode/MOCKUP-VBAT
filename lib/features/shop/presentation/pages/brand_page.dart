@@ -147,6 +147,9 @@ class _BrandPageState extends State<BrandPage> {
                     decoration: BoxDecoration(
                       color: tokens.bgSurface,
                       borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+                      border: isDark
+                          ? Border.all(color: tokens.borderDefault)
+                          : null,
                       boxShadow: SirkuitShadows.card(isDark),
                     ),
                     child: TextField(
@@ -279,6 +282,9 @@ class _BrandPageState extends State<BrandPage> {
                       decoration: BoxDecoration(
                         color: tokens.bgSurface,
                         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                        border: isDark
+                            ? Border.all(color: tokens.borderDefault)
+                            : null,
                         boxShadow: SirkuitShadows.card(isDark),
                       ),
                       clipBehavior: Clip.antiAlias,
@@ -361,6 +367,9 @@ class _BrandPageState extends State<BrandPage> {
                   decoration: BoxDecoration(
                     color: tokens.bgSurface,
                     borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                    border: isDark
+                        ? Border.all(color: tokens.borderDefault)
+                        : null,
                     boxShadow: SirkuitShadows.card(isDark),
                   ),
                   child: Column(

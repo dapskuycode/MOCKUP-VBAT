@@ -449,6 +449,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: isSplit ? BorderRadius.circular(SirkuitSpacing.r16) : null,
+        border: (isSplit && isDark)
+            ? Border.all(color: tokens.borderDefault)
+            : null,
       ),
       padding: const EdgeInsets.all(SirkuitSpacing.s16),
       child: Column(
@@ -522,6 +525,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: isSplit ? BorderRadius.circular(SirkuitSpacing.r16) : null,
+        border: (isSplit && isDark)
+            ? Border.all(color: tokens.borderDefault)
+            : null,
       ),
       padding: const EdgeInsets.all(SirkuitSpacing.s16),
       child: Column(
@@ -610,9 +616,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       children: [
                         mainInfoBox,
                         const SizedBox(height: SirkuitSpacing.s12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                          child: _buildStoreRow(context, tokens),
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              SirkuitSpacing.r16,
+                            ),
+                            border: isDark
+                                ? Border.all(color: tokens.borderDefault)
+                                : null,
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: _buildStoreRow(
+                            context,
+                            tokens,
+                            showDividers: false,
+                          ),
                         ),
                         const SizedBox(height: SirkuitSpacing.s12),
                         descriptionBox,
@@ -717,19 +735,25 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
   }
 
-  Widget _buildStoreRow(BuildContext context, SirkuitColors tokens) {
+  Widget _buildStoreRow(
+    BuildContext context,
+    SirkuitColors tokens, {
+    bool showDividers = true,
+  }) {
     return Container(
       width: double.infinity,
       color: tokens.bgSurface,
       padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s16),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: tokens.borderDefault),
-            bottom: BorderSide(color: tokens.borderDefault),
-          ),
-        ),
+        decoration: showDividers
+            ? BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: tokens.borderDefault),
+                  bottom: BorderSide(color: tokens.borderDefault),
+                ),
+              )
+            : null,
         child: Row(
           children: [
             Container(

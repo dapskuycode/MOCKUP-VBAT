@@ -522,9 +522,16 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
     _BrandModelEntry model,
     SirkuitColors tokens,
   ) {
+    final bool isDark = ThemeManager.isDark(context);
     return Material(
       color: tokens.bgSurface,
-      borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        side: isDark
+            ? BorderSide(color: tokens.borderDefault)
+            : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push('/global-search'),
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),

@@ -165,6 +165,7 @@ class _WishlistPageState extends State<WishlistPage> {
                           _buildStoreCard(
                             context,
                             tokens,
+                            isDark,
                             entry.key,
                             entry.value,
                           ),
@@ -189,6 +190,7 @@ class _WishlistPageState extends State<WishlistPage> {
   Widget _buildStoreCard(
     BuildContext context,
     SirkuitColors tokens,
+    bool isDark,
     String storeName,
     List<_IndexedWishlistItem> entries,
   ) {
@@ -196,6 +198,7 @@ class _WishlistPageState extends State<WishlistPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -306,9 +309,11 @@ class _WishlistPageState extends State<WishlistPage> {
     final String price = item['price'] ?? 'Rp0';
     final String link = item['link'] ?? '';
 
+    final bool isDark = ThemeManager.isDark(context);
+
     return Container(
       decoration: BoxDecoration(
-        color: tokens.bgCanvas,
+        color: isDark ? tokens.bgSurfaceRaised : tokens.bgCanvas,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
         border: Border.all(color: tokens.borderDefault),
       ),
