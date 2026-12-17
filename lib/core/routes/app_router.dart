@@ -19,6 +19,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/hardware_solutio
 import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_dashboard_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/certificate_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/course_completed_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/ebook_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/free_course_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_search_page.dart';
@@ -274,6 +275,33 @@ class AppRouter {
       GoRoute(
         path: '/certificate',
         builder: (context, state) => const CertificatePage(),
+      ),
+      GoRoute(
+        path: '/course-completed',
+        builder: (context, state) {
+          final extra = state.extra is Map<String, dynamic>
+              ? state.extra as Map<String, dynamic>
+              : const <String, dynamic>{};
+          return CourseCompletedPage(
+            learnerName:
+                extra['learnerName'] as String? ?? 'Andi Pratama Wijaya',
+            courseLabel:
+                extra['courseLabel'] as String? ??
+                'Kelas Android Tingkat Dasar',
+            certificateCourseTitle:
+                extra['certificateCourseTitle'] as String? ??
+                'Teknisi Android Tingkat Dasar',
+            trackLabel: extra['trackLabel'] as String? ?? 'Android',
+            predicate: extra['predicate'] as String? ?? 'Sangat Baik',
+            score: extra['score'] as int? ?? 86,
+            certificateNumber:
+                extra['certificateNumber'] as String? ?? 'VBAT/AND/2026/00418',
+            verificationUrl:
+                extra['verificationUrl'] as String? ??
+                'https://vbat.id/verify/AND-2026-00418',
+            courseId: extra['courseId'] as int?,
+          );
+        },
       ),
       GoRoute(path: '/quiz', builder: (context, state) => const QuizPage()),
       GoRoute(
