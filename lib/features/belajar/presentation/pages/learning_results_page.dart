@@ -11,6 +11,7 @@ import '../../../../core/utils/session_manager.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../data/repositories/results_repository.dart';
+import '../widgets/course_widgets.dart';
 
 class LearningResultsPage extends StatefulWidget {
   final String section;
@@ -35,6 +36,8 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
   int _page = 1, _generation = 0;
   String _hwSearchQuery = '';
   String _hwFilter = 'Semua';
+  String? _selectedBrand;
+  String _hwCaseCategory = 'Semua';
   @override
   void initState() {
     super.initState();
@@ -144,7 +147,15 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
           ),
           title: Text(
             title,
-            style: SirkuitTypography.titleSm(tokens.textPrimary),
+            style: (widget.section == 'hardware'
+                    ? SirkuitTypography.titleLg(tokens.textPrimary)
+                    : SirkuitTypography.titleSm(tokens.textPrimary))
+                .copyWith(
+                  fontSize: widget.section == 'hardware' ? 22 : null,
+                  fontWeight: widget.section == 'hardware'
+                      ? FontWeight.w800
+                      : null,
+                ),
           ),
         ),
         body: SafeArea(
@@ -318,6 +329,8 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
     List<Map<String, dynamic>> items,
   ) {
     final String query = _hwSearchQuery.trim().toLowerCase();
+    final String? activeBrand = _selectedBrand?.toLowerCase();
+    final String activeCategory = _hwCaseCategory.toLowerCase();
     final unlockedTitles = <String>[];
     final lockedTitles = <String>[];
     for (final item in items) {
@@ -347,11 +360,25 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
           final hasHs = (item['hardware'] as Map)['has_access'] == true;
           if (_hwFilter == 'Terbuka' && !hasHs) return false;
           if (_hwFilter == 'Terkunci' && hasHs) return false;
-          if (query.isEmpty) return true;
           final courseTitle = ((item['course'] as Map)['title'] as String)
               .toLowerCase();
           final hsCourses = ((item['hardware'] as Map)['courses'] as List)
               .cast<Map>();
+          if (activeBrand != null) {
+            final brandMatch =
+                courseTitle.contains(activeBrand) ||
+                (activeBrand == 'apple' && courseTitle.contains('iphone')) ||
+                hsCourses.any(
+                  (hc) =>
+                      (hc['title']?.toString().toLowerCase() ?? '').contains(
+                        activeBrand,
+                      ) ||
+                      (hc['description']?.toString().toLowerCase() ?? '')
+                          .contains(activeBrand),
+                );
+            if (!brandMatch) return false;
+          }
+          if (query.isEmpty) return true;
           return courseTitle.contains(query) ||
               hsCourses.any(
                 (hc) =>
@@ -373,17 +400,215 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
         for (final hc in (hw['courses'] as List).cast<Map>()) {
           final hcTitle = hc['title']?.toString().toLowerCase() ?? '';
           final hcDesc = hc['description']?.toString().toLowerCase() ?? '';
-          if (query.isEmpty ||
+          final matchesBrand =
+              activeBrand == null ||
+              hcTitle.contains(activeBrand) ||
+              hcDesc.contains(activeBrand) ||
+              (activeBrand == 'apple' &&
+                  (hcTitle.contains('iphone') ||
+                      hcDesc.contains('iphone') ||
+                      parentTitle.toLowerCase().contains('iphone')));
+          final matchesQuery =
+              query.isEmpty ||
               hcTitle.contains(query) ||
               hcDesc.contains(query) ||
-              parentTitle.toLowerCase().contains(query)) {
+              parentTitle.toLowerCase().contains(query);
+          final matchesCategory =
+              activeCategory == 'semua' ||
+              hcTitle.contains(activeCategory) ||
+              hcDesc.contains(activeCategory);
+          if (matchesBrand && matchesQuery && matchesCategory) {
             hsEntries.add((hsCourse: hc, parentTitle: parentTitle));
           }
         }
       }
     }
 
+    const brands = [
+      (label: 'Apple', asset: 'assets/images/brand_apple.png'),
+      (label: 'Samsung', asset: 'assets/images/brand_samsung.png'),
+      (label: 'Oppo', asset: 'assets/images/brand_oppo.png'),
+      (label: 'Xiaomi', asset: 'assets/images/brand_xiaomi.png'),
+      (label: 'Vivo', asset: 'assets/images/brand_vivo.png'),
+    ];
+    const caseCategories = [
+      'Semua',
+      'Mati total',
+      'Bootloop',
+      'Sinyal',
+      'Charging',
+      'LCD & touch',
+      'Audio',
+    ];
+
     return [
+      // Search bar (Figma 134:6410 dengan borderInput)
+      Container(
+        constraints: const BoxConstraints(minHeight: 46),
+        decoration: BoxDecoration(
+          color: tokens.bgSurface,
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+          border: Border.all(color: tokens.borderInput),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Row(
+          children: [
+            const SirkuitIcon(SirkuitIconName.search, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: _hwSearchController,
+                onChanged: (v) => setState(() => _hwSearchQuery = v),
+                style: SirkuitTypography.bodyMd(tokens.textPrimary),
+                decoration: InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  hintText: 'Cari kasus atau model HP',
+                  hintStyle: SirkuitTypography.bodyMd(tokens.textTertiary),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                ),
+              ),
+            ),
+            if (_hwSearchQuery.isNotEmpty)
+              IconButton(
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 18,
+                  color: tokens.textTertiary,
+                ),
+                onPressed: () {
+                  _hwSearchController.clear();
+                  setState(() => _hwSearchQuery = '');
+                },
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      // Pilih brand HP (Figma 134:6418)
+      Text(
+        'Pilih brand HP',
+        style: SirkuitTypography.titleSm(tokens.textPrimary).copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: 12),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (int i = 0; i < brands.length; i++) ...[
+              if (i > 0) const SizedBox(width: 14),
+              Builder(
+                builder: (_) {
+                  final b = brands[i];
+                  final bool isSelected = _selectedBrand == b.label;
+                  return GestureDetector(
+                    onTap: () => setState(() {
+                      _selectedBrand = isSelected ? null : b.label;
+                    }),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isSelected
+                                  ? tokens.actionPrimary
+                                  : tokens.borderDefault,
+                              width: isSelected ? 2 : 1,
+                            ),
+                          ),
+                          padding: const EdgeInsets.all(10),
+                          child: Image.asset(
+                            b.asset,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => Icon(
+                              Icons.phone_android_rounded,
+                              color: tokens.textBrand,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          b.label,
+                          style: SirkuitTypography.labelSm(
+                            isSelected ? tokens.textBrand : tokens.textSecondary,
+                          ).copyWith(
+                            fontSize: 11,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      // Kategori kasus (Figma 134:6441)
+      Text(
+        'Kategori kasus',
+        style: SirkuitTypography.titleSm(tokens.textPrimary).copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: 10),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final cat in caseCategories)
+            Material(
+              color: _hwCaseCategory == cat
+                  ? tokens.bgBrandSubtle
+                  : tokens.bgSurface,
+              borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+              child: InkWell(
+                onTap: () => setState(() => _hwCaseCategory = cat),
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
+                    border: _hwCaseCategory == cat
+                        ? null
+                        : Border.all(color: tokens.borderDefault),
+                  ),
+                  child: Text(
+                    cat,
+                    style: SirkuitTypography.labelMd(
+                      _hwCaseCategory == cat
+                          ? tokens.textBrand
+                          : tokens.textSecondary,
+                    ).copyWith(
+                      fontSize: 12,
+                      fontWeight: _hwCaseCategory == cat
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: SirkuitSpacing.s16),
       Container(
         padding: const EdgeInsets.all(SirkuitSpacing.s12),
         decoration: BoxDecoration(
@@ -404,47 +629,6 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
         ),
       ),
       const SizedBox(height: SirkuitSpacing.s12),
-      Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        decoration: BoxDecoration(
-          color: tokens.bgSurface,
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-          border: isDark ? Border.all(color: tokens.borderDefault) : null,
-        ),
-        child: TextField(
-          controller: _hwSearchController,
-          onChanged: (v) => setState(() => _hwSearchQuery = v),
-          style: SirkuitTypography.bodyMd(tokens.textPrimary),
-          decoration: InputDecoration(
-            hintText: 'Cari kasus: mati total, bootloop, no signal…',
-            hintStyle: SirkuitTypography.bodyMd(tokens.textTertiary),
-            prefixIcon: Icon(
-              Icons.search_rounded,
-              size: 20,
-              color: tokens.textTertiary,
-            ),
-            suffixIcon: _hwSearchQuery.isNotEmpty
-                ? IconButton(
-                    icon: Icon(
-                      Icons.close_rounded,
-                      size: 18,
-                      color: tokens.textTertiary,
-                    ),
-                    onPressed: () {
-                      _hwSearchController.clear();
-                      setState(() => _hwSearchQuery = '');
-                    },
-                  )
-                : null,
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
-          ),
-        ),
-      ),
-      const SizedBox(height: SirkuitSpacing.s12),
       Wrap(
         spacing: SirkuitSpacing.s8,
         runSpacing: SirkuitSpacing.s8,
@@ -457,63 +641,103 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
             ),
         ],
       ),
-      const SizedBox(height: SirkuitSpacing.s12),
-      for (final entry in hsEntries) ...[
-        Material(
-          color: tokens.bgSurface,
-          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+      const SizedBox(height: SirkuitSpacing.s16),
+      Text(
+        _selectedBrand != null
+            ? '$_selectedBrand · ${hsEntries.length} kasus'
+            : 'Daftar kasus · ${hsEntries.length} kasus',
+        style: SirkuitTypography.titleSm(tokens.textPrimary).copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: 10),
+      if (hsEntries.isNotEmpty) ...[
+        Container(
+          decoration: BoxDecoration(
+            color: tokens.bgSurface,
+            borderRadius: BorderRadius.circular(14),
+            border: isDark ? Border.all(color: tokens.borderDefault) : null,
+          ),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => context.push('/courses/${entry.hsCourse['id']}'),
-            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-            child: Container(
-              padding: const EdgeInsets.all(SirkuitSpacing.s12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                border: isDark ? Border.all(color: tokens.borderDefault) : null,
-              ),
-              child: Row(
-                children: [
-                  const SirkuitIconTile(
-                    icon: SirkuitIconName.tools,
-                    hue: SirkuitIconHue.orange,
-                    size: SirkuitIconTileSize.s48,
-                  ),
-                  const SizedBox(width: SirkuitSpacing.s12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            children: [
+              for (int i = 0; i < hsEntries.length; i++) ...[
+                InkWell(
+                  onTap: () =>
+                      context.push('/courses/${hsEntries[i].hsCourse['id']}'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: Row(
                       children: [
-                        Text(
-                          entry.hsCourse['title'] as String,
-                          style: SirkuitTypography.titleSm(tokens.textPrimary),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.asset(
+                            i.isEven
+                                ? 'assets/images/course_1.png'
+                                : 'assets/images/course_soldering.png',
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              width: 56,
+                              height: 56,
+                              color: tokens.bgMuted,
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                hsEntries[i].hsCourse['title'] as String,
+                                style: SirkuitTypography.labelLg(
+                                  tokens.textPrimary,
+                                ).copyWith(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                (hsEntries[i]
+                                            .hsCourse['description']
+                                            ?.toString()
+                                            .trim()
+                                            .isNotEmpty ??
+                                        false)
+                                    ? hsEntries[i].hsCourse['description']
+                                          .toString()
+                                    : 'Hardware Solution · ${hsEntries[i].parentTitle}',
+                                style: SirkuitTypography.bodySm(
+                                  tokens.textTertiary,
+                                ).copyWith(fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Text(
-                          (entry.hsCourse['description']
-                                      ?.toString()
-                                      .trim()
-                                      .isNotEmpty ??
-                                  false)
-                              ? entry.hsCourse['description'].toString()
-                              : 'Hardware Solution · ${entry.parentTitle}',
-                          style: SirkuitTypography.bodySm(tokens.textSecondary),
+                          '›',
+                          style: SirkuitTypography.titleSm(
+                            tokens.textTertiary,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: SirkuitSpacing.s8),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 20,
-                    color: tokens.textTertiary,
-                  ),
-                ],
-              ),
-            ),
+                ),
+                if (i < hsEntries.length - 1)
+                  Divider(height: 1, color: tokens.borderDefault),
+              ],
+            ],
           ),
         ),
-        const SizedBox(height: SirkuitSpacing.s12),
+        const SizedBox(height: SirkuitSpacing.s16),
       ],
       if (filteredItems.isEmpty && hsEntries.isEmpty)
         const SirkuitStateView(
@@ -524,15 +748,36 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
         )
       else
         for (final item in filteredItems)
-          Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(SirkuitSpacing.s16),
-            decoration: BoxDecoration(
-              color: tokens.bgSurface,
-              borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-              border: isDark ? Border.all(color: tokens.borderDefault) : null,
+          GestureDetector(
+            onTap: (item['hardware'] as Map)['has_access'] == true
+                ? null
+                : () {
+                    final course = item['course'] as Map;
+                    final progress = item['progress'] as Map;
+                    final num pctNum = (progress['percent'] as num?) ?? 0;
+                    final String title =
+                        (course['title'] ?? 'Kelas').toString();
+                    HardwareLockedSheet.show(
+                      context,
+                      prerequisiteTitle: title,
+                      description:
+                          'Selesaikan semua materi $title untuk membuka kasus Hardware Solution terkait.',
+                      progressLabel: '${pctNum.toStringAsFixed(0)}%',
+                      progressRatio: (pctNum.toDouble() / 100).clamp(0.0, 1.0),
+                      ctaLabel: 'Lanjutkan $title',
+                      onCta: () => context.push('/courses/${course['id']}'),
+                    );
+                  },
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+              decoration: BoxDecoration(
+                color: tokens.bgSurface,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                border: isDark ? Border.all(color: tokens.borderDefault) : null,
+              ),
+              child: _course(item, tokens, includeHardwareItems: false),
             ),
-            child: _course(item, tokens, includeHardwareItems: false),
           ),
     ];
   }
