@@ -93,9 +93,14 @@ class _PricelistPageState extends State<PricelistPage> {
           backgroundColor: tokens.bgSurface,
           foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -334,15 +339,15 @@ class _PricelistPageState extends State<PricelistPage> {
                 style: SirkuitTypography.bodySm(tokens.textSecondary),
               ),
               const SizedBox(height: SirkuitSpacing.s8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
+              Wrap(
+                spacing: SirkuitSpacing.s8,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     pkg.promoPrice,
                     style: SirkuitTypography.priceLg(tokens.textPrice),
                   ),
-                  const SizedBox(width: SirkuitSpacing.s8),
                   Text(
                     pkg.normalPrice,
                     style: SirkuitTypography.bodySm(tokens.textTertiary)

@@ -78,14 +78,20 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
   Widget build(BuildContext context) {
     if (widget.courseId == null || widget.courseId! < 1) {
       final tokens = ThemeManager.tokens(context);
+      final isDark = ThemeManager.isDark(context);
       return Scaffold(
         backgroundColor: tokens.bgCanvas,
         appBar: AppBar(
           backgroundColor: tokens.bgSurface,
           foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
           elevation: 0,
           scrolledUnderElevation: 0,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           title: Text(
             'Silabus',
             style: SirkuitTypography.titleSm(tokens.textPrimary),
@@ -719,9 +725,14 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
               backgroundColor: tokens.bgSurface,
               foregroundColor: tokens.textPrimary,
               surfaceTintColor: Colors.transparent,
+              systemOverlayStyle:
+                  isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
               elevation: 0,
               scrolledUnderElevation: 0,
               toolbarHeight: 56,
+              shape: isDark
+                  ? Border(bottom: BorderSide(color: tokens.borderDefault))
+                  : null,
               titleSpacing: 4,
               title: Text(
                 title,

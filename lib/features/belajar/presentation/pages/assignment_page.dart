@@ -174,9 +174,14 @@ class _AssignmentPageState extends State<AssignmentPage> {
             backgroundColor: tokens.bgSurface,
             foregroundColor: tokens.textPrimary,
             surfaceTintColor: Colors.transparent,
+            systemOverlayStyle:
+                isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
             elevation: 0,
             scrolledUnderElevation: 0,
             toolbarHeight: 56,
+            shape: isDark
+                ? Border(bottom: BorderSide(color: tokens.borderDefault))
+                : null,
             titleSpacing: 4,
             leading: IconButton(
               icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -215,9 +220,14 @@ class _AssignmentPageState extends State<AssignmentPage> {
           backgroundColor: tokens.bgSurface,
           foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),

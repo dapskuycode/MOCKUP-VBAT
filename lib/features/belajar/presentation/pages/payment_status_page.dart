@@ -155,6 +155,9 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
                     decoration: BoxDecoration(
                       color: iconBg,
                       shape: BoxShape.circle,
+                      border: isDark
+                          ? Border.all(color: iconColor.withValues(alpha: 0.25))
+                          : null,
                     ),
                     alignment: Alignment.center,
                     child: Icon(icon, size: 64, color: iconColor),
@@ -178,6 +181,9 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
                     decoration: BoxDecoration(
                       color: tokens.bgSurface,
                       borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                      border: isDark
+                          ? Border.all(color: tokens.borderDefault)
+                          : null,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
 import '../../../../core/utils/safe_link.dart';
@@ -149,18 +150,29 @@ class _MaterialTextPageState extends State<MaterialTextPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
+    final isDark = ThemeManager.isDark(context);
     final content = _content;
     final isText = content?.materialType == 'text_content';
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: tokens.bgSurface,
-        elevation: 0,
-        title: Text(
-          content?.title ?? 'Materi',
-          style: SirkuitTypography.titleMd(tokens.textPrimary),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
+          title: Text(
+            content?.title ?? 'Materi',
+            style: SirkuitTypography.titleMd(tokens.textPrimary),
+          ),
         ),
-      ),
       body: SafeArea(
         child: content == null
             ? (_loading
@@ -276,6 +288,7 @@ class _MaterialTextPageState extends State<MaterialTextPage> {
                   ],
                 ),
               ),
+      ),
       ),
     );
   }

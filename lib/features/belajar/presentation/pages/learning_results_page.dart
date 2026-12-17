@@ -138,9 +138,14 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
           backgroundColor: tokens.bgSurface,
           foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -1664,21 +1669,41 @@ class _CredentialDocumentPageState extends State<CredentialDocumentPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.title)),
-    body: SafeArea(
-      child: _error != null
-          ? Padding(padding: const EdgeInsets.all(20), child: Text(_error!))
-          : _bytes == null
-          ? const Center(child: CircularProgressIndicator())
-          : PdfViewer.data(
-              _bytes!,
-              sourceName:
-                  'credential-${widget.id}-${SessionManager.sessionVersion}',
-              params: PdfViewerParams(
-                linkHandlerParams: PdfLinkHandlerParams(onLinkTap: (_) {}),
+  Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    final bool isDark = ThemeManager.isDark(context);
+    return Scaffold(
+      backgroundColor: tokens.bgCanvas,
+      appBar: AppBar(
+        backgroundColor: tokens.bgSurface,
+        foregroundColor: tokens.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        systemOverlayStyle:
+            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        shape: isDark
+            ? Border(bottom: BorderSide(color: tokens.borderDefault))
+            : null,
+        title: Text(
+          widget.title,
+          style: SirkuitTypography.titleSm(tokens.textPrimary),
+        ),
+      ),
+      body: SafeArea(
+        child: _error != null
+            ? Padding(padding: const EdgeInsets.all(20), child: Text(_error!))
+            : _bytes == null
+            ? const Center(child: CircularProgressIndicator())
+            : PdfViewer.data(
+                _bytes!,
+                sourceName:
+                    'credential-${widget.id}-${SessionManager.sessionVersion}',
+                params: PdfViewerParams(
+                  linkHandlerParams: PdfLinkHandlerParams(onLinkTap: (_) {}),
+                ),
               ),
-            ),
-    ),
-  );
+      ),
+    );
+  }
 }

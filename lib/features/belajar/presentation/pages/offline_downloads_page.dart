@@ -278,11 +278,17 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
     const qualities = ['360p (super hemat)', '480p (hemat)', '720p (HD)'];
     await showModalBottomSheet<void>(
       context: context,
+      barrierColor: const Color(0x8C0F141C),
       backgroundColor: Colors.transparent,
       builder: (ctx) => Material(
         color: tokens.bgSurface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(SirkuitSpacing.r24),
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(SirkuitSpacing.r24),
+          ),
+          side: ThemeManager.isDark(ctx)
+              ? BorderSide(color: tokens.borderDefault)
+              : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
@@ -381,9 +387,14 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
           backgroundColor: tokens.bgSurface,
           foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
+          systemOverlayStyle:
+              isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: 56,
+          shape: isDark
+              ? Border(bottom: BorderSide(color: tokens.borderDefault))
+              : null,
           titleSpacing: 4,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
@@ -1038,9 +1049,14 @@ class _OfflinePdfViewerScreenState extends State<_OfflinePdfViewerScreen> {
             backgroundColor: tokens.bgSurface,
             foregroundColor: tokens.textPrimary,
             surfaceTintColor: Colors.transparent,
+            systemOverlayStyle:
+                isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
             elevation: 0,
             scrolledUnderElevation: 0,
             toolbarHeight: 56,
+            shape: isDark
+                ? Border(bottom: BorderSide(color: tokens.borderDefault))
+                : null,
             titleSpacing: 4,
             title: Text(
               'Materi #${widget.materialId} (Offline)',
@@ -1054,6 +1070,9 @@ class _OfflinePdfViewerScreenState extends State<_OfflinePdfViewerScreen> {
               child: Container(
                 decoration: BoxDecoration(
                   color: tokens.bgSurface,
+                  border: isDark
+                      ? Border.all(color: tokens.borderDefault)
+                      : null,
                   boxShadow: SirkuitShadows.card(isDark),
                 ),
                 clipBehavior: Clip.antiAlias,
