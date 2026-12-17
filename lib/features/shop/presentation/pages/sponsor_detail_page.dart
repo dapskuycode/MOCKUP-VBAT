@@ -663,26 +663,29 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                                 ? Image.network(
                                     logo,
                                     fit: BoxFit.contain,
-                                    errorBuilder: (_, _, _) => Icon(
-                                      Icons.storefront_rounded,
-                                      color: tokens.textBrand,
-                                      size: 30,
+                                    errorBuilder: (_, _, _) => const Center(
+                                      child: SirkuitIcon(
+                                        SirkuitIconName.shop,
+                                        size: 30,
+                                      ),
                                     ),
                                   )
                                 : logo.isNotEmpty
                                 ? Image.asset(
                                     logo,
                                     fit: BoxFit.contain,
-                                    errorBuilder: (_, _, _) => Icon(
-                                      Icons.storefront_rounded,
-                                      color: tokens.textBrand,
-                                      size: 30,
+                                    errorBuilder: (_, _, _) => const Center(
+                                      child: SirkuitIcon(
+                                        SirkuitIconName.shop,
+                                        size: 30,
+                                      ),
                                     ),
                                   )
-                                : Icon(
-                                    Icons.storefront_rounded,
-                                    color: tokens.textBrand,
-                                    size: 30,
+                                : const Center(
+                                    child: SirkuitIcon(
+                                      SirkuitIconName.shop,
+                                      size: 30,
+                                    ),
                                   ),
                           ),
                         ),

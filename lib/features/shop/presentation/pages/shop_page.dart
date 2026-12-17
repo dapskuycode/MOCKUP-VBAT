@@ -600,9 +600,9 @@ class _ShopPageState extends State<ShopPage> {
                             color: _tokens.bgBrandSubtle,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Icon(
-                            Icons.menu_book_rounded,
-                            color: _primaryBlue,
+                          alignment: Alignment.center,
+                          child: const SirkuitIcon(
+                            SirkuitIconName.ebook,
                             size: 22,
                           ),
                         ),
@@ -1010,23 +1010,15 @@ class _ShopPageState extends State<ShopPage> {
           ? Image.network(
               assetImage,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.phone_android_rounded,
-                  color: _tokens.textTertiary,
-                  size: 32,
-                ),
+              errorBuilder: (_, _, _) => const Center(
+                child: SirkuitIcon(SirkuitIconName.phone, size: 32),
               ),
             )
           : Image.asset(
               assetImage,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.phone_android_rounded,
-                  color: _tokens.textTertiary,
-                  size: 32,
-                ),
+              errorBuilder: (_, _, _) => const Center(
+                child: SirkuitIcon(SirkuitIconName.phone, size: 32),
               ),
             ),
     );
@@ -1498,26 +1490,29 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                                 ? Image.network(
                                     logo,
                                     fit: BoxFit.contain,
-                                    errorBuilder: (_, _, _) => Icon(
-                                      Icons.storefront_rounded,
-                                      size: 22,
-                                      color: tokens.textBrand,
+                                    errorBuilder: (_, _, _) => const Center(
+                                      child: SirkuitIcon(
+                                        SirkuitIconName.shop,
+                                        size: 22,
+                                      ),
                                     ),
                                   )
                                 : logo.isNotEmpty
                                 ? Image.asset(
                                     logo,
                                     fit: BoxFit.contain,
-                                    errorBuilder: (_, _, _) => Icon(
-                                      Icons.storefront_rounded,
-                                      size: 22,
-                                      color: tokens.textBrand,
+                                    errorBuilder: (_, _, _) => const Center(
+                                      child: SirkuitIcon(
+                                        SirkuitIconName.shop,
+                                        size: 22,
+                                      ),
                                     ),
                                   )
-                                : Icon(
-                                    Icons.storefront_rounded,
-                                    size: 22,
-                                    color: tokens.textBrand,
+                                : const Center(
+                                    child: SirkuitIcon(
+                                      SirkuitIconName.shop,
+                                      size: 22,
+                                    ),
                                   ),
                           ),
                         ),
@@ -1588,10 +1583,11 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                                           .toString(),
                                       tokens,
                                     )
-                                  : Icon(
-                                      Icons.inventory_2_outlined,
-                                      size: 20,
-                                      color: tokens.textTertiary,
+                                  : const Center(
+                                      child: SirkuitIcon(
+                                        SirkuitIconName.box,
+                                        size: 20,
+                                      ),
                                     ),
                             ),
                           ),
@@ -1640,10 +1636,6 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
         ),
       );
     }
-    return Icon(
-      Icons.inventory_2_outlined,
-      size: 20,
-      color: tokens.textTertiary,
-    );
+    return const Center(child: SirkuitIcon(SirkuitIconName.box, size: 20));
   }
 }

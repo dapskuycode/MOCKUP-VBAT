@@ -705,10 +705,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               width: 44,
                               height: 44,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, _, _) => Icon(
-                                Icons.storefront_rounded,
-                                color: tokens.textBrand,
-                                size: 22,
+                              errorBuilder: (_, _, _) => const Center(
+                                child: SirkuitIcon(
+                                  SirkuitIconName.shop,
+                                  size: 22,
+                                ),
                               ),
                             )
                           : Image.asset(
@@ -716,16 +717,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               width: 44,
                               height: 44,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, _, _) => Icon(
-                                Icons.storefront_rounded,
-                                color: tokens.textBrand,
-                                size: 22,
+                              errorBuilder: (_, _, _) => const Center(
+                                child: SirkuitIcon(
+                                  SirkuitIconName.shop,
+                                  size: 22,
+                                ),
                               ),
                             ))
-                      : Icon(
-                          Icons.storefront_rounded,
-                          color: tokens.textBrand,
-                          size: 22,
+                      : const Center(
+                          child: SirkuitIcon(SirkuitIconName.shop, size: 22),
                         ),
                 ),
               ),

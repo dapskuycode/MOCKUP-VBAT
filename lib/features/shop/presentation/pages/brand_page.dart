@@ -369,16 +369,12 @@ class _BrandPageState extends State<BrandPage> {
                 ? Image.asset(
                     'assets/images/brand_${name.toLowerCase()}.png',
                     fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => Icon(
-                      Icons.phone_android_rounded,
-                      color: tokens.textBrand,
-                      size: 24,
+                    errorBuilder: (_, _, _) => const Center(
+                      child: SirkuitIcon(SirkuitIconName.phone, size: 24),
                     ),
                   )
-                : Icon(
-                    Icons.phone_android_rounded,
-                    color: tokens.textBrand,
-                    size: 24,
+                : const Center(
+                    child: SirkuitIcon(SirkuitIconName.phone, size: 24),
                   ),
           ),
           const SizedBox(height: 6),
@@ -421,16 +417,12 @@ class _BrandPageState extends State<BrandPage> {
                   ? Image.asset(
                       'assets/images/brand_${name.toLowerCase()}.png',
                       fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => Icon(
-                        Icons.smartphone_rounded,
-                        size: 16,
-                        color: tokens.textBrand,
+                      errorBuilder: (_, _, _) => const Center(
+                        child: SirkuitIcon(SirkuitIconName.phone, size: 16),
                       ),
                     )
-                  : Icon(
-                      Icons.smartphone_rounded,
-                      size: 16,
-                      color: tokens.textBrand,
+                  : const Center(
+                      child: SirkuitIcon(SirkuitIconName.phone, size: 16),
                     ),
             ),
             const SizedBox(width: SirkuitSpacing.s12),

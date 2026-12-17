@@ -495,16 +495,12 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
                     ? Image.asset(
                         'assets/images/brand_$_brandKey.png',
                         fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => Icon(
-                          Icons.smartphone_rounded,
-                          size: 20,
-                          color: tokens.textBrand,
+                        errorBuilder: (_, _, _) => const Center(
+                          child: SirkuitIcon(SirkuitIconName.phone, size: 20),
                         ),
                       )
-                    : Icon(
-                        Icons.smartphone_rounded,
-                        size: 20,
-                        color: tokens.textBrand,
+                    : const Center(
+                        child: SirkuitIcon(SirkuitIconName.phone, size: 20),
                       ),
               ),
               const SizedBox(width: SirkuitSpacing.s12),
