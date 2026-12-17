@@ -1,73 +1,76 @@
 import 'package:flutter/material.dart';
+import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class NotificationPage extends StatelessWidget {
   const NotificationPage({super.key});
 
-  final Color _vbatBlue = const Color(0xFF2B7FDF);
-
   @override
   Widget build(BuildContext context) {
+    final SirkuitColors tokens = ThemeManager.tokens(context);
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: tokens.bgCanvas,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: tokens.bgSurface,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.black),
+            icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
             onPressed: () => Navigator.pop(context),
           ),
-          title: const Text(
-            "Notifikasi",
-            style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+          title: Text(
+            'Notifikasi',
+            style: SirkuitTypography.titleMd(tokens.textPrimary),
           ),
           centerTitle: true,
-          bottom: const TabBar(
-            labelColor: Color(0xFF005CAD),
-            indicatorColor: Color(0xFF005CAD),
-            tabs: [
-              Tab(text: "Aktivitas"),
-              Tab(text: "Promo"),
+          bottom: TabBar(
+            labelColor: tokens.textBrand,
+            unselectedLabelColor: tokens.textSecondary,
+            indicatorColor: tokens.actionPrimary,
+            tabs: const [
+              Tab(text: 'Aktivitas'),
+              Tab(text: 'Promo'),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            _buildNotificationList(true), // Tab Aktivitas
-            _buildNotificationList(false), // Tab Promo
+            _buildNotificationList(tokens, true),
+            _buildNotificationList(tokens, false),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildNotificationList(bool isActivity) {
+  Widget _buildNotificationList(SirkuitColors tokens, bool isActivity) {
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: 3,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
-        bool isUnread = index == 0; // Simulasi unread
+        final bool isUnread = index == 0;
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: isUnread ? _vbatBlue.withValues(alpha: 0.05) : Colors.white,
+            color: isUnread ? tokens.bgBrandSubtle : tokens.bgSurface,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: tokens.borderDefault),
           ),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: tokens.bgMuted,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  isActivity
-                      ? Icons.shopping_bag_outlined
-                      : Icons.local_offer_outlined,
-                  color: _vbatBlue,
+                child: SirkuitIcon(
+                  isActivity ? SirkuitIconName.box : SirkuitIconName.bestdeal,
+                  size: 22,
                 ),
               ),
               const SizedBox(width: 16),
@@ -79,29 +82,27 @@ class NotificationPage extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          isActivity ? "Pesanan Dikirim" : "Flash Sale!",
-                          style: TextStyle(
-                            fontWeight: isUnread
-                                ? FontWeight.bold
-                                : FontWeight.w500,
-                          ),
+                          isActivity ? 'Pesanan Dikirim' : 'Flash Sale!',
+                          style: SirkuitTypography.labelLg(tokens.textPrimary)
+                              .copyWith(
+                                fontWeight: isUnread
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
                         ),
                         Text(
-                          "2 jam lalu",
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey.shade500,
-                          ),
+                          '2 jam lalu',
+                          style: SirkuitTypography.bodySm(tokens.textTertiary)
+                              .copyWith(fontSize: 11),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      "Paket LCD iPhone 11 Anda sedang dalam perjalanan.",
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey.shade700,
-                      ),
+                      isActivity
+                          ? 'Paket Anda sedang dalam perjalanan menuju alamat.'
+                          : 'Diskon hingga 50% untuk sparepart LCD pilihan!',
+                      style: SirkuitTypography.bodySm(tokens.textSecondary),
                     ),
                   ],
                 ),

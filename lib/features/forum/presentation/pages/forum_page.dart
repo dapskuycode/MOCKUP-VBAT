@@ -367,19 +367,10 @@ class _ForumPageState extends State<ForumPage> {
                               ),
                               child: Row(
                                 children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: tokens.bgBrandSubtle,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                      Icons.storefront_rounded,
-                                      size: 22,
-                                      color: tokens.textBrand,
-                                    ),
+                                  const SirkuitIconTile(
+                                    icon: SirkuitIconName.pin,
+                                    hue: SirkuitIconHue.blue,
+                                    size: SirkuitIconTileSize.s40,
                                   ),
                                   const SizedBox(width: SirkuitSpacing.s12),
                                   Expanded(

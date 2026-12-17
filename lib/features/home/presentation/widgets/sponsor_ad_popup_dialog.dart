@@ -8,6 +8,7 @@ import 'package:vbat_ponsel/core/utils/ad_link_handler.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 import 'package:vbat_ponsel/core/widgets/video_preview_widget.dart';
 
@@ -419,28 +420,18 @@ class _SponsorAdPopupDialogState extends State<SponsorAdPopupDialog> {
       return Image.network(
         logo,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Icon(
-          Icons.storefront_rounded,
-          size: 16,
-          color: tokens.textBrand,
-        ),
+        errorBuilder: (_, _, _) =>
+            const Center(child: SirkuitIcon(SirkuitIconName.shop, size: 16)),
       );
     }
     if (logo.isNotEmpty) {
       return Image.asset(
         logo,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Icon(
-          Icons.storefront_rounded,
-          size: 16,
-          color: tokens.textBrand,
-        ),
+        errorBuilder: (_, _, _) =>
+            const Center(child: SirkuitIcon(SirkuitIconName.shop, size: 16)),
       );
     }
-    return Icon(
-      Icons.storefront_rounded,
-      size: 16,
-      color: tokens.textBrand,
-    );
+    return const Center(child: SirkuitIcon(SirkuitIconName.shop, size: 16));
   }
 }

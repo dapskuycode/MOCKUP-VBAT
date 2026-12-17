@@ -1356,12 +1356,8 @@ class _HomePageState extends State<HomePage> {
               width: double.infinity,
               height: double.infinity,
               cacheWidth: _decodePx(context, cellWidth),
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.inventory_2_outlined,
-                  color: _tokens.textTertiary,
-                  size: 32,
-                ),
+              errorBuilder: (_, _, _) => const Center(
+                child: SirkuitIcon(SirkuitIconName.box, size: 32),
               ),
             )
           : Image.asset(
@@ -1369,12 +1365,8 @@ class _HomePageState extends State<HomePage> {
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.inventory_2_outlined,
-                  color: _tokens.textTertiary,
-                  size: 32,
-                ),
+              errorBuilder: (_, _, _) => const Center(
+                child: SirkuitIcon(SirkuitIconName.box, size: 32),
               ),
             ),
     );
@@ -1768,12 +1760,8 @@ class _HomePageState extends State<HomePage> {
               width: double.infinity,
               height: double.infinity,
               cacheWidth: _decodePx(context, 136),
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.phone_android_rounded,
-                  color: _tokens.textTertiary,
-                  size: 36,
-                ),
+              errorBuilder: (_, _, _) => const Center(
+                child: SirkuitIcon(SirkuitIconName.phone, size: 36),
               ),
             )
           : Image.asset(
@@ -1781,12 +1769,8 @@ class _HomePageState extends State<HomePage> {
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.phone_android_rounded,
-                  color: _tokens.textTertiary,
-                  size: 36,
-                ),
+              errorBuilder: (_, _, _) => const Center(
+                child: SirkuitIcon(SirkuitIconName.phone, size: 36),
               ),
             ),
     );
@@ -2244,25 +2228,19 @@ class PartnerLogoCardWidget extends StatelessWidget {
                   ? Image.network(
                       logoPath,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Icon(
-                        Icons.storefront_rounded,
-                        color: tokens.textBrand,
-                        size: 28,
+                      errorBuilder: (_, _, _) => const Center(
+                        child: SirkuitIcon(SirkuitIconName.shop, size: 28),
                       ),
                     )
                   : Image.asset(
                       logoPath,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Icon(
-                        Icons.storefront_rounded,
-                        color: tokens.textBrand,
-                        size: 28,
+                      errorBuilder: (_, _, _) => const Center(
+                        child: SirkuitIcon(SirkuitIconName.shop, size: 28),
                       ),
                     ))
-            : Icon(
-                data['icon'] as IconData? ?? Icons.storefront_rounded,
-                color: tokens.textBrand,
-                size: 28,
+            : const Center(
+                child: SirkuitIcon(SirkuitIconName.shop, size: 28),
               ),
       ),
       const SizedBox(height: 12),

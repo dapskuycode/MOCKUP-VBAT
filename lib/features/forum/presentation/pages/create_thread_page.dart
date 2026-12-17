@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class CreateThreadPage extends StatefulWidget {
   // Flag ini menentukan apakah yang membuka halaman ini admin atau bukan
@@ -53,10 +54,10 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
         leadingWidth: 100,
         leading: TextButton.icon(
           onPressed: () => Navigator.pop(context),
-          icon: Icon(Icons.close_rounded, color: _isDark ? Colors.blue.shade300 : _primaryBlue, size: 20),
+          icon: Icon(Icons.close_rounded, color: _tokens.textBrand, size: 20),
           label: Text(
             "Batal",
-            style: TextStyle(color: _isDark ? Colors.blue.shade300 : _primaryBlue, fontWeight: FontWeight.bold),
+            style: TextStyle(color: _tokens.textBrand, fontWeight: FontWeight.bold),
           ),
         ),
         title: Text(
@@ -80,7 +81,7 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
             child: Text(
               "Posting",
               style: TextStyle(
-                color: _isDark ? Colors.blue.shade300 : _primaryBlue,
+                color: _tokens.textBrand,
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
               ),
@@ -104,17 +105,17 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
                 color: _primaryBlue,
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.verified_rounded,
-                      color: Colors.white,
+                      color: _tokens.actionOnPrimary,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         "Mode Admin — Postingan ditandai Resmi VBat",
                         style: TextStyle(
-                          color: Colors.white,
+                          color: _tokens.actionOnPrimary,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
@@ -285,9 +286,8 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.campaign_rounded,
-                            color: _isDark ? Colors.blue.shade300 : _primaryBlue,
+                          const SirkuitIcon(
+                            SirkuitIconName.megaphone,
                             size: 20,
                           ),
                           const SizedBox(width: 8),
@@ -378,7 +378,7 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
                       onPressed: () {},
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _primaryBlue,
-                        foregroundColor: Colors.white,
+                        foregroundColor: _tokens.actionOnPrimary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),

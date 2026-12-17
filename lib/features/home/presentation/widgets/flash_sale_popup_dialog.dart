@@ -512,11 +512,7 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
       errorBuilder: (_, _, _) => Container(
         color: tokens.bgMuted,
         alignment: Alignment.center,
-        child: Icon(
-          Icons.local_offer_rounded,
-          color: tokens.textTertiary,
-          size: 36,
-        ),
+        child: const SirkuitIcon(SirkuitIconName.bestdeal, size: 36),
       ),
     );
   }

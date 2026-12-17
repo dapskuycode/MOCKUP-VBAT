@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 /// Dialog pop-up info terbaru (1×/sesi) sesuai Figma `17:1502`.
 class LatestInfoPopupDialog extends StatelessWidget {
@@ -214,11 +215,7 @@ class LatestInfoPopupDialog extends StatelessWidget {
       errorBuilder: (context, error, stackTrace) => Container(
         color: tokens.bgBrandSubtle,
         alignment: Alignment.center,
-        child: Icon(
-          Icons.campaign_rounded,
-          size: 48,
-          color: tokens.textBrand,
-        ),
+        child: const SirkuitIcon(SirkuitIconName.megaphone, size: 48),
       ),
     );
 
