@@ -158,6 +158,12 @@ class _NotificationPageState extends State<NotificationPage> {
               ),
             ),
           ],
+          bottom: isDark
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(1),
+                  child: Container(height: 1, color: tokens.borderDefault),
+                )
+              : null,
         ),
         body: SirkuitAdaptiveBody(
           maxWidth: 720,

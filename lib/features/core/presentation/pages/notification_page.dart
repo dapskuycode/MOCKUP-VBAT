@@ -16,7 +16,10 @@ class NotificationPage extends StatelessWidget {
         backgroundColor: tokens.bgCanvas,
         appBar: AppBar(
           backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
+          scrolledUnderElevation: 0,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
             onPressed: () => Navigator.pop(context),
@@ -30,6 +33,7 @@ class NotificationPage extends StatelessWidget {
             labelColor: tokens.textBrand,
             unselectedLabelColor: tokens.textSecondary,
             indicatorColor: tokens.actionPrimary,
+            dividerColor: tokens.borderDefault,
             tabs: const [
               Tab(text: 'Aktivitas'),
               Tab(text: 'Promo'),
