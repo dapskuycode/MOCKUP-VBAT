@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
@@ -9,7 +11,9 @@ import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 
 class BrandPage extends StatefulWidget {
-  const BrandPage({super.key});
+  final ApiClient? apiClient;
+
+  const BrandPage({super.key, this.apiClient});
 
   @override
   State<BrandPage> createState() => _BrandPageState();
@@ -54,6 +58,7 @@ class _BrandPageState extends State<BrandPage> {
 
   final TextEditingController _searchController = TextEditingController();
   final Map<String, GlobalKey> _sectionKeys = {};
+  List<String> _remoteAllBrands = const [];
 
   bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
@@ -62,6 +67,26 @@ class _BrandPageState extends State<BrandPage> {
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    _loadRemoteBrands();
+  }
+
+  Future<void> _loadRemoteBrands() async {
+    try {
+      final client = widget.apiClient ?? ApiClient(dio: Dio());
+      final res = await client.get('/device-brands');
+      final body = res.data is Map ? res.data as Map : const {};
+      final data = body['data'];
+      if (data is Map && data['all'] is List) {
+        final names = (data['all'] as List)
+            .whereType<Map>()
+            .map((e) => e['name']?.toString().trim() ?? '')
+            .where((n) => n.isNotEmpty)
+            .toList(growable: false);
+        if (mounted && names.isNotEmpty) {
+          setState(() => _remoteAllBrands = names);
+        }
+      }
+    } catch (_) {}
   }
 
   @override
@@ -77,7 +102,8 @@ class _BrandPageState extends State<BrandPage> {
 
   Map<String, List<String>> get _groupedBrands {
     final query = _searchController.text.trim().toLowerCase();
-    final filtered = _allBrands.where((b) {
+    final source = _remoteAllBrands.isNotEmpty ? _remoteAllBrands : _allBrands;
+    final filtered = source.where((b) {
       return query.isEmpty || b.toLowerCase().contains(query);
     }).toList();
 

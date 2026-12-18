@@ -1,7 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
@@ -9,7 +11,9 @@ import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class HelpCenterPage extends StatefulWidget {
-  const HelpCenterPage({super.key});
+  final ApiClient? apiClient;
+
+  const HelpCenterPage({super.key, this.apiClient});
 
   @override
   State<HelpCenterPage> createState() => _HelpCenterPageState();
@@ -58,11 +62,51 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
 
   final TextEditingController _searchController = TextEditingController();
   final Set<int> _expandedIndices = {0};
+  List<_FaqEntry> _remoteFaqs = const [];
+  String _supportWhatsapp = '62811268717';
 
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    _loadRemoteHelpData();
+  }
+
+  Future<void> _loadRemoteHelpData() async {
+    final client = widget.apiClient ?? ApiClient(dio: Dio());
+    try {
+      final faqRes = await client.get('/help/faqs');
+      final body = faqRes.data is Map ? faqRes.data as Map : const {};
+      final raw = body['data'] is List ? body['data'] as List : const [];
+      final loaded = raw
+          .whereType<Map>()
+          .map(
+            (e) => _FaqEntry(
+              question: e['question']?.toString().trim() ?? '',
+              answer: e['answer']?.toString().trim() ?? '',
+            ),
+          )
+          .where((e) => e.question.isNotEmpty && e.answer.isNotEmpty)
+          .toList(growable: false);
+      if (mounted && loaded.isNotEmpty) {
+        setState(() => _remoteFaqs = loaded);
+      }
+    } catch (_) {}
+
+    try {
+      final cfgRes = await client.get('/app-config');
+      final body = cfgRes.data is Map ? cfgRes.data as Map : const {};
+      final data = body['data'];
+      if (data is Map && data['support_whatsapp'] is String) {
+        final digits = (data['support_whatsapp'] as String).replaceAll(
+          RegExp(r'[^0-9]'),
+          '',
+        );
+        if (mounted && digits.isNotEmpty) {
+          setState(() => _supportWhatsapp = digits);
+        }
+      }
+    } catch (_) {}
   }
 
   void _onThemeChanged() {
@@ -78,7 +122,8 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
 
   List<MapEntry<int, _FaqEntry>> get _filteredFaqs {
     final query = _searchController.text.trim().toLowerCase();
-    final entries = _faqs.asMap().entries;
+    final source = _remoteFaqs.isNotEmpty ? _remoteFaqs : _faqs;
+    final entries = source.asMap().entries;
     if (query.isEmpty) {
       return entries.take(4).toList();
     }
@@ -96,7 +141,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
       context.push('/subscription');
       return;
     }
-    final Uri waUri = Uri.parse('https://wa.me/62811268717');
+    final Uri waUri = Uri.parse('https://wa.me/$_supportWhatsapp');
     if (!await launchUrl(waUri, mode: LaunchMode.externalApplication)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
