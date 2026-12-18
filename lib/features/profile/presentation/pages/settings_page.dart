@@ -1,6 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
@@ -8,7 +11,9 @@ import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/video_preview_pool.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  final ApiClient? apiClient;
+
+  const SettingsPage({super.key, this.apiClient});
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -29,6 +34,58 @@ class _SettingsPageState extends State<SettingsPage> {
     ThemeManager.themeModeNotifier.addListener(_syncThemeFromManager);
     VideoAutoplaySettings.mode.addListener(_syncAutoplayMode);
     VideoAutoplaySettings.load();
+    _loadNotificationPreferences();
+  }
+
+  Future<void> _loadNotificationPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (mounted) {
+        setState(() {
+          _notifPengingat = prefs.getBool('vbat_notif_reminder') ?? _notifPengingat;
+          _notifTransaksi = prefs.getBool('vbat_notif_transaction') ?? _notifTransaksi;
+          _notifForum = prefs.getBool('vbat_notif_forum') ?? _notifForum;
+          _notifPromo = prefs.getBool('vbat_notif_promo') ?? _notifPromo;
+        });
+      }
+      final client = widget.apiClient ?? ApiClient(dio: Dio());
+      final res = await client.get('/user/notification-preferences');
+      final body = res.data is Map ? res.data as Map : const {};
+      final data = body['data'];
+      if (data is Map && mounted) {
+        setState(() {
+          _notifPengingat = data['reminder'] == true;
+          _notifTransaksi = data['transaction'] == true;
+          _notifForum = data['forum'] == true;
+          _notifPromo = data['promo'] == true;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _updateNotifPref(String key, bool value) async {
+    setState(() {
+      switch (key) {
+        case 'reminder':
+          _notifPengingat = value;
+          break;
+        case 'transaction':
+          _notifTransaksi = value;
+          break;
+        case 'forum':
+          _notifForum = value;
+          break;
+        case 'promo':
+          _notifPromo = value;
+          break;
+      }
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('vbat_notif_$key', value);
+      final client = widget.apiClient ?? ApiClient(dio: Dio());
+      await client.put('/user/notification-preferences', data: {key: value});
+    } catch (_) {}
   }
 
   @override
@@ -286,28 +343,28 @@ class _SettingsPageState extends State<SettingsPage> {
                         title: 'Pengingat belajar harian',
                         subtitle: 'Jaga streak kamu',
                         value: _notifPengingat,
-                        onChanged: (v) => setState(() => _notifPengingat = v),
+                        onChanged: (v) => _updateNotifPref('reminder', v),
                       ),
                       _buildSwitchRow(
                         tokens,
                         title: 'Transaksi',
                         subtitle: 'Status pembayaran & akses',
                         value: _notifTransaksi,
-                        onChanged: (v) => setState(() => _notifTransaksi = v),
+                        onChanged: (v) => _updateNotifPref('transaction', v),
                       ),
                       _buildSwitchRow(
                         tokens,
                         title: 'Informasi baru',
                         subtitle: 'Lowongan, magang, kelas offline',
                         value: _notifForum,
-                        onChanged: (v) => setState(() => _notifForum = v),
+                        onChanged: (v) => _updateNotifPref('forum', v),
                       ),
                       _buildSwitchRow(
                         tokens,
                         title: 'Promo mitra',
                         subtitle: 'Best Deal & event diskon',
                         value: _notifPromo,
-                        onChanged: (v) => setState(() => _notifPromo = v),
+                        onChanged: (v) => _updateNotifPref('promo', v),
                       ),
                     ],
                   ),

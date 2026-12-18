@@ -1,7 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
@@ -9,7 +11,9 @@ import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 
 /// Halaman I3 Direktori konter alumni (`99:5893`).
 class AlumniDirectoryPage extends StatefulWidget {
-  const AlumniDirectoryPage({super.key});
+  final ApiClient? apiClient;
+
+  const AlumniDirectoryPage({super.key, this.apiClient});
 
   @override
   State<AlumniDirectoryPage> createState() => _AlumniDirectoryPageState();
@@ -61,12 +65,43 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
     ),
   ];
 
+  List<_AlumniShop> _remoteShops = const [];
+
   @override
   void initState() {
     super.initState();
     _searchController.addListener(() {
       if (mounted) setState(() {});
     });
+    _loadRemoteShops();
+  }
+
+  Future<void> _loadRemoteShops() async {
+    try {
+      final client = widget.apiClient ?? ApiClient(dio: Dio());
+      final res = await client.get('/alumni/shops');
+      final body = res.data is Map ? res.data as Map : const {};
+      final raw = body['data'] is List ? body['data'] as List : const [];
+      final loaded = raw.whereType<Map>().map((e) {
+        final specs = e['specialties'] is List
+            ? (e['specialties'] as List).map((s) => s.toString()).toList()
+            : const <String>[];
+        final owner = e['owner_name']?.toString() ?? 'Alumni VBAT';
+        final city = e['city']?.toString() ?? '';
+        return _AlumniShop(
+          name: e['name']?.toString() ?? '',
+          meta: '$owner · alumni terverifikasi',
+          address: e['address']?.toString() ?? '',
+          distance: city.isNotEmpty ? city : '—',
+          region: city,
+          isIphoneSpecialist: specs.any(
+            (s) => s.toLowerCase().contains('iphone'),
+          ),
+        );
+      }).where((s) => s.name.isNotEmpty).toList(growable: false);
+      if (!mounted || loaded.isEmpty) return;
+      setState(() => _remoteShops = loaded);
+    } catch (_) {}
   }
 
   @override
@@ -77,7 +112,8 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
 
   List<_AlumniShop> get _filteredShops {
     final query = _searchController.text.trim().toLowerCase();
-    return _shops.where((shop) {
+    final source = _remoteShops.isNotEmpty ? _remoteShops : _shops;
+    return source.where((shop) {
       final matchesFilter = switch (_selectedFilter) {
         'Jawa Tengah' => shop.region == 'Jawa Tengah',
         'Kalimantan' => shop.region == 'Kalimantan',
