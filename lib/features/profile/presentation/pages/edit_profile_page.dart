@@ -341,6 +341,97 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
+  Future<void> _showDeleteAccountDialog() async {
+    final tokens = _tokens;
+    final passwordController = TextEditingController();
+    String? errorText;
+    bool deleting = false;
+
+    final bool? deleted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: !deleting,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: tokens.bgSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+            side: BorderSide(color: tokens.borderDefault),
+          ),
+          title: Text(
+            'Hapus akun secara permanen?',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Seluruh sesi aktif dan lisensi offline akan dicabut. Masukkan kata sandi saat ini untuk konfirmasi.',
+                style: SirkuitTypography.bodySm(tokens.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: 'Kata sandi saat ini',
+                  errorText: errorText,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: deleting ? null : () => Navigator.of(ctx).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.statusDanger,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: deleting
+                  ? null
+                  : () async {
+                      final pass = passwordController.text;
+                      if (pass.isEmpty) {
+                        setDialogState(
+                          () => errorText = 'Masukkan kata sandi saat ini.',
+                        );
+                        return;
+                      }
+                      setDialogState(() {
+                        deleting = true;
+                        errorText = null;
+                      });
+                      final res = await SessionManager.deleteAccountWithApi(
+                        currentPassword: pass,
+                      );
+                      if (!ctx.mounted) return;
+                      if (res['success'] == true) {
+                        Navigator.of(ctx).pop(true);
+                      } else {
+                        setDialogState(() {
+                          deleting = false;
+                          errorText =
+                              (res['message'] as String?) ??
+                              'Gagal menghapus akun.';
+                        });
+                      }
+                    },
+              child: Text(deleting ? 'Menghapus...' : 'Hapus Akun'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    passwordController.dispose();
+    if (deleted == true && mounted) {
+      context.go('/login');
+    }
+  }
+
   /// Sheet pilih foto profil (`P9` Figma `89:5607`).
   void _showPhotoPickerSheet() {
     final tokens = _tokens;
@@ -838,11 +929,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
                 // --- 6. Hapus akun saya (`12:1203`) ---
                 InkWell(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Proses hapus akun...')),
-                    );
-                  },
+                  onTap: _showDeleteAccountDialog,
                   borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),

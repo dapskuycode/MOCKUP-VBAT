@@ -715,6 +715,57 @@ class SessionManager {
     }
   }
 
+  /// Hapus akun sendiri (DELETE /api/v1/auth/account) dengan verifikasi kata sandi saat ini.
+  static Future<Map<String, dynamic>> deleteAccountWithApi({
+    required String currentPassword,
+    Dio? dioOverride,
+  }) async {
+    final token = currentToken;
+    if (token == null || token.isEmpty) {
+      return {'success': false, 'message': 'Sesi tidak aktif.'};
+    }
+    try {
+      final dio =
+          dioOverride ??
+          _client(
+            BaseOptions(
+              baseUrl: apiBaseUrl,
+              connectTimeout: const Duration(seconds: 8),
+              receiveTimeout: const Duration(seconds: 8),
+              headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $token',
+              },
+            ),
+          );
+      final res = await dio.delete(
+        '/auth/account',
+        data: {'current_password': currentPassword},
+      );
+      if (res.statusCode == 200) {
+        await logout();
+        return {
+          'success': true,
+          'message':
+              (res.data is Map && res.data['message'] is String)
+                  ? res.data['message']
+                  : 'Akun berhasil dihapus.',
+        };
+      }
+      return {'success': false, 'message': 'Gagal menghapus akun.'};
+    } on DioException catch (e) {
+      final raw = e.response?.data;
+      String msg = 'Kata sandi tidak sesuai atau gagal menghapus akun.';
+      if (raw is Map && raw['message'] is String) {
+        msg = raw['message'] as String;
+      }
+      return {'success': false, 'message': msg};
+    } catch (_) {
+      return {'success': false, 'message': 'Terjadi kesalahan jaringan.'};
+    }
+  }
+
   /// Sinkronisasi streak & badge dari endpoint gamifikasi server (/streaks & /achievements).
   static Future<void> syncGamificationFromBackend({
     GamificationRepository? repository,
