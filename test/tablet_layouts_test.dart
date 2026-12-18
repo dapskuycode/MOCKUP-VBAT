@@ -20,6 +20,7 @@ import 'package:vbat_ponsel/features/belajar/data/repositories/quiz_repository.d
 import 'package:vbat_ponsel/features/belajar/data/repositories/results_repository.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/checkout_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_syllabus_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/free_course_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_results_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/offline_downloads_page.dart';
@@ -28,11 +29,16 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/pricelist_page.d
 import 'package:vbat_ponsel/features/belajar/presentation/pages/quiz_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets.dart';
+import 'package:vbat_ponsel/features/forum/presentation/pages/alumni_directory_page.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
+import 'package:vbat_ponsel/features/home/presentation/pages/global_search_page.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_header_sliver.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
 import 'package:vbat_ponsel/features/main_navigation/presentation/widgets/app_tour_overlay.dart';
+import 'package:vbat_ponsel/features/notifikasi/presentation/pages/notification_page.dart'
+    as notifikasi_page;
 import 'package:vbat_ponsel/features/profile/presentation/pages/about_page.dart';
+import 'package:vbat_ponsel/features/profile/presentation/pages/badges_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/guest_profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/help_center_page.dart';
@@ -45,6 +51,7 @@ import 'package:vbat_ponsel/features/shop/presentation/pages/best_deals_page.dar
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/discount_event_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/official_store_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/product_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/shop_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/sponsor_detail_page.dart';
@@ -1912,4 +1919,94 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 100));
   });
+
+  testWidgets(
+    'Badges A9, OfficialStore B9, Forum I1/I3, Search H1, Notif H2, FreeCourse D render Dark Mode cleanly',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      _setLogicalSize(tester, const Size(393, 852));
+
+      await tester.pumpWidget(
+        _wrapRouter(home: const BadgesPage(), themeMode: ThemeMode.dark),
+      );
+      await tester.pump();
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
+        SirkuitColors.dark.bgCanvas,
+      );
+      expect(tester.widget<AppBar>(find.byType(AppBar)).bottom, isNotNull);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _wrapRouter(home: const OfficialStorePage(), themeMode: ThemeMode.dark),
+      );
+      await tester.pump();
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
+        SirkuitColors.dark.bgCanvas,
+      );
+      expect(tester.widget<AppBar>(find.byType(AppBar)).bottom, isNotNull);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _wrapRouter(home: const ForumPage(), themeMode: ThemeMode.dark),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
+        SirkuitColors.dark.bgCanvas,
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _wrapRouter(
+          home: const AlumniDirectoryPage(),
+          themeMode: ThemeMode.dark,
+        ),
+      );
+      await tester.pump();
+      expect(tester.widget<AppBar>(find.byType(AppBar)).bottom, isNotNull);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _wrapRouter(home: const GlobalSearchPage(), themeMode: ThemeMode.dark),
+      );
+      await tester.pump();
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
+        SirkuitColors.dark.bgCanvas,
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _wrapRouter(
+          home: const notifikasi_page.NotificationPage(),
+          themeMode: ThemeMode.dark,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
+        SirkuitColors.dark.bgCanvas,
+      );
+      expect(tester.widget<AppBar>(find.byType(AppBar)).bottom, isNotNull);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _wrapRouter(home: const FreeCoursePage(), themeMode: ThemeMode.dark),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
+        SirkuitColors.dark.bgCanvas,
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 100));
+    },
+  );
 }
