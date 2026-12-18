@@ -65,6 +65,7 @@ void main() {
 
       await tester.pumpWidget(_wrapApp(const ForumPage()));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Buat Informasi'), findsNothing);
 
       // Logged in as super_admin
@@ -79,6 +80,7 @@ void main() {
 
       await tester.pumpWidget(_wrapApp(const ForumPage()));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Buat Informasi'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
