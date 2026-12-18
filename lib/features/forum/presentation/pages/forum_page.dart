@@ -7,9 +7,12 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/features/forum/data/repositories/info_repository.dart';
 
 class ForumPage extends StatefulWidget {
-  const ForumPage({super.key});
+  final InfoRepository? repository;
+
+  const ForumPage({super.key, this.repository});
 
   @override
   State<ForumPage> createState() => _ForumPageState();
@@ -18,11 +21,26 @@ class ForumPage extends StatefulWidget {
 class _ForumPageState extends State<ForumPage> {
   String _selectedCategory = 'Semua';
   int _selectedPostIndex = 0;
+  List<Map<String, dynamic>> _remotePosts = const [];
 
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    _loadRemotePosts();
+  }
+
+  Future<void> _loadRemotePosts() async {
+    try {
+      final repo = widget.repository ?? InfoRepository();
+      final items = await repo.listPublished();
+      if (!mounted) return;
+      setState(() {
+        _remotePosts = items.map((e) => e.toForumPostMap()).toList(growable: false);
+      });
+    } catch (_) {
+      // Keep fallback sample posts when offline / in tests.
+    }
   }
 
   @override
@@ -143,7 +161,12 @@ class _ForumPageState extends State<ForumPage> {
           builder: (context, role, _) {
             if (role != 'super_admin') return const SizedBox.shrink();
             return FloatingActionButton.extended(
-              onPressed: () => context.push('/create-thread'),
+              onPressed: () async {
+                final published = await context.push<bool>('/create-thread');
+                if (published == true && mounted) {
+                  await _loadRemotePosts();
+                }
+              },
               backgroundColor: tokens.actionPrimary,
               foregroundColor: tokens.actionOnPrimary,
               icon: const Icon(Icons.campaign_rounded),
@@ -822,6 +845,7 @@ class _ForumPageState extends State<ForumPage> {
 
   List<Map<String, dynamic>> _getFilteredPosts() {
     final List<Map<String, dynamic>> allPosts = [
+      ..._remotePosts,
       {
         'category': 'Magang',
         'title': 'Program Magang Intensif 3 Bulan (Batch 4)',

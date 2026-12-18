@@ -1,14 +1,18 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/config/app_config.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class AboutPage extends StatelessWidget {
-  const AboutPage({super.key});
+  final ApiClient? apiClient;
+
+  const AboutPage({super.key, this.apiClient});
 
   @override
   Widget build(BuildContext context) {
@@ -147,6 +151,7 @@ class AboutPage extends StatelessWidget {
       tokens,
       'PT Quantum Telematika Nusantara',
       'Pelopor platform edukasi teknisi ponsel dan telekomunikasi terintegrasi di Indonesia. VBat Ponsel menghadirkan kurikulum berbasis video, dokumen panduan teknis, dan sertifikasi keahlian terstandarisasi industri.',
+      endpoint: '/legal/about',
     );
   }
 
@@ -161,6 +166,7 @@ class AboutPage extends StatelessWidget {
           'Seluruh konten video, dokumen skematik, e-book, dan bahan ajar dilindungi hak cipta PT Quantum Telematika Nusantara.\n\n'
           '3. Skema Langganan & Akses Kursus\n'
           'Akses materi premium berlaku sesuai masa aktif paket yang diselesaikan pembayarannya.',
+      endpoint: '/legal/terms',
     );
   }
 
@@ -176,16 +182,38 @@ class AboutPage extends StatelessWidget {
           'Token autentikasi disimpan menggunakan penyimpanan terenkripsi pada perangkat Anda.\n\n'
           '3. Perlindungan Rekaman Layar\n'
           'Aplikasi dilengkapi proteksi keamanan layar saat memutar konten berhak cipta.',
+      endpoint: '/legal/privacy',
     );
+  }
+
+  Future<String> _fetchLegalBody(String endpoint, String fallback) async {
+    try {
+      final client = apiClient ?? ApiClient(dio: Dio());
+      final res = await client.get(endpoint);
+      final raw = res.data;
+      if (raw is Map) {
+        final data = raw['data'];
+        if (data is Map) {
+          final content =
+              data['content']?.toString() ?? data['body']?.toString();
+          if (content != null && content.trim().isNotEmpty) {
+            return content.trim();
+          }
+        }
+      }
+    } catch (_) {}
+    return fallback;
   }
 
   void _showPolicySheet(
     BuildContext context,
     SirkuitColors tokens,
     String title,
-    String body,
-  ) {
+    String fallbackBody, {
+    required String endpoint,
+  }) {
     final bool isDark = ThemeManager.isDark(context);
+    final futureBody = _fetchLegalBody(endpoint, fallbackBody);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -221,9 +249,13 @@ class AboutPage extends StatelessWidget {
               const SizedBox(height: SirkuitSpacing.s12),
               Flexible(
                 child: SingleChildScrollView(
-                  child: Text(
-                    body,
-                    style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                  child: FutureBuilder<String>(
+                    future: futureBody,
+                    initialData: fallbackBody,
+                    builder: (_, snapshot) => Text(
+                      snapshot.data ?? fallbackBody,
+                      style: SirkuitTypography.bodyMd(tokens.textSecondary),
+                    ),
                   ),
                 ),
               ),

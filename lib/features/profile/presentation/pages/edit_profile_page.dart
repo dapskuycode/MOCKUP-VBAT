@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
@@ -83,6 +85,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
   String? _selectedProvinsi;
   String? _selectedKota;
   bool _isSaving = false;
+  Map<String, int> _provinceIdByName = const {};
+  List<String> _remoteProvinces = const [];
+  List<String> _remoteCities = const [];
 
   @override
   void initState() {
@@ -106,6 +111,47 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _selectedGender = SessionManager.gender;
     _selectedProvinsi = SessionManager.province;
     _selectedKota = SessionManager.city;
+    _loadProvinces();
+  }
+
+  Future<void> _loadProvinces() async {
+    try {
+      final res = await ApiClient(dio: Dio()).get('/regions/provinces');
+      final body = res.data is Map ? res.data as Map : const {};
+      final raw = body['data'] is List ? body['data'] as List : const [];
+      final Map<String, int> idMap = {};
+      final List<String> names = [];
+      for (final item in raw.whereType<Map>()) {
+        final name = item['name']?.toString().trim() ?? '';
+        final id = (item['id'] as num?)?.toInt();
+        if (name.isNotEmpty && id != null) {
+          idMap[name] = id;
+          names.add(name);
+        }
+      }
+      if (!mounted || names.isEmpty) return;
+      setState(() {
+        _provinceIdByName = idMap;
+        _remoteProvinces = names;
+      });
+    } catch (_) {}
+  }
+
+  Future<List<String>> _loadCitiesForProvince(String provinceName) async {
+    final provinceId = _provinceIdByName[provinceName];
+    if (provinceId == null) return _kotaList;
+    try {
+      final res = await ApiClient(dio: Dio()).get('/regions/cities/$provinceId');
+      final body = res.data is Map ? res.data as Map : const {};
+      final raw = body['data'] is List ? body['data'] as List : const [];
+      final names = raw
+          .whereType<Map>()
+          .map((e) => e['name']?.toString().trim() ?? '')
+          .where((e) => e.isNotEmpty)
+          .toList(growable: false);
+      if (names.isNotEmpty) return names;
+    } catch (_) {}
+    return _kotaList;
   }
 
   @override
@@ -191,11 +237,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
     String? tempProv = _selectedProvinsi;
     String? tempKota = _selectedKota;
 
-    final provOptions = List<String>.from(_provinsiList);
+    final provOptions = List<String>.from(
+      _remoteProvinces.isNotEmpty ? _remoteProvinces : _provinsiList,
+    );
     if (tempProv != null && tempProv.isNotEmpty && !provOptions.contains(tempProv)) {
       provOptions.insert(0, tempProv);
     }
-    final kotaOptions = List<String>.from(_kotaList);
+    List<String> kotaOptions = List<String>.from(
+      _remoteCities.isNotEmpty ? _remoteCities : _kotaList,
+    );
     if (tempKota != null && tempKota.isNotEmpty && !kotaOptions.contains(tempKota)) {
       kotaOptions.insert(0, tempKota);
     }
@@ -247,7 +297,20 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       hint: 'Pilih provinsi',
                       items: provOptions,
                       selected: tempProv,
-                      onChanged: (val) => setModalState(() => tempProv = val),
+                      onChanged: (val) async {
+                        setModalState(() {
+                          tempProv = val;
+                          tempKota = null;
+                        });
+                        if (val != null) {
+                          final cities = await _loadCitiesForProvince(val);
+                          if (!ctx.mounted) return;
+                          setModalState(() {
+                            _remoteCities = cities;
+                            kotaOptions = List<String>.from(cities);
+                          });
+                        }
+                      },
                     ),
                     const SizedBox(height: SirkuitSpacing.s12),
                     _buildDropdownField(
