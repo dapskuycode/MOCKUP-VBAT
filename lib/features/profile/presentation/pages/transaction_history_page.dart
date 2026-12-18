@@ -5,9 +5,12 @@ import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repository.dart';
 
 class TransactionHistoryPage extends StatefulWidget {
-  const TransactionHistoryPage({super.key});
+  final PaymentRepository? repository;
+
+  const TransactionHistoryPage({super.key, this.repository});
 
   @override
   State<TransactionHistoryPage> createState() => _TransactionHistoryPageState();
@@ -72,11 +75,55 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
   ];
 
   String _selectedFilter = 'Semua';
+  List<_TransactionItem> _remoteTransactions = const [];
+  bool _hasRemoteData = false;
 
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    _loadRemoteTransactions();
+  }
+
+  Future<void> _loadRemoteTransactions() async {
+    try {
+      final repo = widget.repository ?? PaymentRepository();
+      final list = await repo.fetchTransactions();
+      if (!mounted) return;
+      setState(() {
+        _hasRemoteData = true;
+        _remoteTransactions = list.map((tx) {
+          final (SirkuitStatusKind kind, String label, String cat) =
+              switch (tx.status) {
+                'settlement' => (
+                  SirkuitStatusKind.success,
+                  'Berhasil',
+                  'Berhasil',
+                ),
+                'pending' => (
+                  SirkuitStatusKind.pending,
+                  'Menunggu pembayaran',
+                  'Menunggu',
+                ),
+                _ => (SirkuitStatusKind.failed, 'Dibatalkan', 'Gagal'),
+              };
+          final dateStr = tx.createdAt != null
+              ? '${tx.createdAt!.day}/${tx.createdAt!.month}/${tx.createdAt!.year}'
+              : '-';
+          return _TransactionItem(
+            id: tx.externalReference,
+            title: tx.packageName,
+            meta: '$dateStr · Midtrans · ${tx.paymentMethod.toUpperCase()}',
+            amount: PaymentRepository.formatRupiah(tx.amount),
+            status: kind,
+            statusLabel: label,
+            filterCategory: cat,
+          );
+        }).toList(growable: false);
+      });
+    } catch (_) {
+      // Keep fallback UI gracefully when offline / unauthenticated in tests.
+    }
   }
 
   void _onThemeChanged() {
@@ -90,8 +137,9 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
   }
 
   List<_TransactionItem> get _filteredTransactions {
-    if (_selectedFilter == 'Semua') return _transactions;
-    return _transactions
+    final source = _hasRemoteData ? _remoteTransactions : _transactions;
+    if (_selectedFilter == 'Semua') return source;
+    return source
         .where((item) => item.filterCategory == _selectedFilter)
         .toList();
   }

@@ -151,6 +151,7 @@ class AppRouter {
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>?;
           return CheckoutPage(
+            packageId: extra?['packageId'] as int?,
             packageTitle: extra?['title'] as String? ?? 'Paket Bundling',
             packagePrice: extra?['price'] as String? ?? 'Rp2.500.000',
             packageSummary: extra?['summary'] as String?,
@@ -165,6 +166,8 @@ class AppRouter {
             initialStatus:
                 extra?['status'] as PaymentResultStatus? ??
                 PaymentResultStatus.success,
+            transactionId: extra?['transactionId'] as int?,
+            redirectUrl: extra?['redirectUrl'] as String?,
             packageTitle:
                 extra?['packageTitle'] as String? ?? 'Paket Bundling',
             referenceNumber:

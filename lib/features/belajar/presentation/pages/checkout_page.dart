@@ -1,22 +1,29 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repository.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/payment_status_page.dart';
 
 class CheckoutPage extends StatefulWidget {
+  final int? packageId;
   final String packageTitle;
   final String packagePrice;
   final String? packageSummary;
+  final PaymentRepository? repository;
 
   const CheckoutPage({
     super.key,
+    this.packageId,
     this.packageTitle = 'Paket Bundling',
     this.packagePrice = 'Rp2.500.000',
     this.packageSummary,
+    this.repository,
   });
 
   @override
@@ -68,35 +75,96 @@ class _CheckoutPageState extends State<CheckoutPage> {
     };
   }
 
+  String get _selectedMethodCode {
+    return switch (_selectedMethodIndex) {
+      0 => 'va_bca',
+      1 => 'qris',
+      _ => 'all',
+    };
+  }
+
   Future<void> _submitPayment() async {
+    final repo = widget.repository ?? PaymentRepository();
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => const Center(child: CircularProgressIndicator()),
     );
 
-    final pkg = widget.packageTitle.toLowerCase();
-    final activated = await SessionManager.activateMembershipOnBackend(pkg);
+    try {
+      int? resolvedPackageId = widget.packageId;
+      if (resolvedPackageId == null) {
+        final packages = await repo.fetchPackages();
+        final needle = widget.packageTitle.toLowerCase();
+        for (final pkg in packages) {
+          if (pkg.name.toLowerCase().contains(needle) ||
+              needle.contains(pkg.code.toLowerCase())) {
+            resolvedPackageId = pkg.id;
+            break;
+          }
+        }
+        resolvedPackageId ??= packages.isNotEmpty ? packages.first.id : null;
+      }
 
-    if (!mounted) return;
-    Navigator.pop(context);
+      if (resolvedPackageId == null) {
+        if (!mounted) return;
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Paket belajar belum tersedia di server.'),
+          ),
+        );
+        return;
+      }
 
-    final orderRef =
-        'TRX-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
-    final paid = await context.push<bool>(
-      '/payment-status',
-      extra: {
-        'status': activated
-            ? PaymentResultStatus.success
-            : PaymentResultStatus.pending,
-        'packageTitle': widget.packageTitle,
-        'referenceNumber': orderRef,
-        'paymentMethod': _selectedMethodLabel,
-        'totalPrice': widget.packagePrice,
-      },
-    );
+      final created = await repo.createTransaction(
+        packageId: resolvedPackageId,
+        paymentMethod: _selectedMethodCode,
+      );
 
-    if (paid == true && mounted) context.pop(true);
+      if (!mounted) return;
+      Navigator.pop(context);
+
+      final redirect = created.redirectUrl?.trim() ?? '';
+      if (redirect.isNotEmpty) {
+        final uri = Uri.tryParse(redirect);
+        if (uri != null && uri.scheme == 'https') {
+          await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+        }
+      }
+
+      if (!mounted) return;
+      final paid = await context.push<bool>(
+        '/payment-status',
+        extra: {
+          'status': PaymentResultStatus.pending,
+          'transactionId': created.transactionId,
+          'redirectUrl': created.redirectUrl,
+          'packageTitle': widget.packageTitle,
+          'referenceNumber': created.orderId,
+          'paymentMethod': _selectedMethodLabel,
+          'totalPrice': PaymentRepository.formatRupiah(created.amount),
+        },
+      );
+
+      if (paid == true && mounted) context.pop(true);
+    } on DioException catch (e) {
+      if (!mounted) return;
+      Navigator.pop(context);
+      final raw = e.response?.data;
+      final msg = (raw is Map && raw['message'] is String)
+          ? raw['message'] as String
+          : 'Gagal membuat transaksi pembayaran. Silakan coba lagi.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    } catch (_) {
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Terjadi kesalahan jaringan saat memulai pembayaran.'),
+        ),
+      );
+    }
   }
 
   @override

@@ -5,23 +5,30 @@ import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repository.dart';
 
 enum PaymentResultStatus { success, pending, failed }
 
 class PaymentStatusPage extends StatefulWidget {
   final PaymentResultStatus initialStatus;
+  final int? transactionId;
+  final String? redirectUrl;
   final String packageTitle;
   final String referenceNumber;
   final String paymentMethod;
   final String totalPrice;
+  final PaymentRepository? repository;
 
   const PaymentStatusPage({
     super.key,
     this.initialStatus = PaymentResultStatus.success,
+    this.transactionId,
+    this.redirectUrl,
     this.packageTitle = 'Paket Bundling',
     this.referenceNumber = 'TRX-001234',
     this.paymentMethod = 'BCA Virtual Account',
     this.totalPrice = 'Rp2.500.000',
+    this.repository,
   });
 
   @override
@@ -42,6 +49,50 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
     if (_checking) return;
     setState(() => _checking = true);
     final tokens = ThemeManager.tokens(context);
+
+    if (widget.transactionId != null) {
+      try {
+        final repo = widget.repository ?? PaymentRepository();
+        final detail = await repo.fetchTransactionDetail(widget.transactionId!);
+        final nextStatus = switch (detail.status) {
+          'settlement' => PaymentResultStatus.success,
+          'failed' || 'cancelled' || 'expired' || 'refund' =>
+            PaymentResultStatus.failed,
+          _ => PaymentResultStatus.pending,
+        };
+        if (nextStatus == PaymentResultStatus.success) {
+          await SessionManager.fetchProfileFromBackend();
+        }
+        if (!mounted) return;
+        setState(() {
+          _checking = false;
+          _status = nextStatus;
+        });
+        if (nextStatus == PaymentResultStatus.pending) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'Pembayaran masih menunggu konfirmasi dari Midtrans.',
+              ),
+              backgroundColor: tokens.textBrand,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _checking = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Gagal memeriksa status transaksi di server.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    }
+
     final activated = await SessionManager.activateMembershipOnBackend(
       widget.packageTitle.toLowerCase(),
     );
