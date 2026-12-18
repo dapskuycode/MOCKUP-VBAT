@@ -91,8 +91,11 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         backgroundColor: tokens.bgCanvas,
         appBar: AppBar(
           backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
             onPressed: () {
@@ -123,6 +126,12 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
               ),
             ),
           ],
+          bottom: isDark
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(1),
+                  child: Container(height: 1, color: tokens.borderDefault),
+                )
+              : null,
         ),
         body: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),

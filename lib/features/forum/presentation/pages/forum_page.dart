@@ -759,9 +759,13 @@ class _ForumPageState extends State<ForumPage> {
                         ),
                       ),
                       const SizedBox(width: SirkuitSpacing.s8),
-                      Text(
-                        data['date'] as String,
-                        style: SirkuitTypography.bodySm(tokens.textTertiary),
+                      Expanded(
+                        child: Text(
+                          data['date'] as String,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SirkuitTypography.bodySm(tokens.textTertiary),
+                        ),
                       ),
                     ],
                   ),
@@ -774,13 +778,23 @@ class _ForumPageState extends State<ForumPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Lihat selengkapnya',
-                        style: SirkuitTypography.labelMd(tokens.textSecondary),
+                      Expanded(
+                        child: Text(
+                          'Lihat selengkapnya',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SirkuitTypography.labelMd(tokens.textSecondary),
+                        ),
                       ),
-                      Text(
-                        ctaLabel,
-                        style: SirkuitTypography.labelMd(tokens.textBrand),
+                      const SizedBox(width: SirkuitSpacing.s8),
+                      Flexible(
+                        child: Text(
+                          ctaLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: SirkuitTypography.labelMd(tokens.textBrand),
+                        ),
                       ),
                     ],
                   ),

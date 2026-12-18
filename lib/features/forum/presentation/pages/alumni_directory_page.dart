@@ -145,6 +145,12 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
                 'Konter alumni',
                 style: SirkuitTypography.titleSm(tokens.textPrimary),
               ),
+              bottom: isDark
+                  ? PreferredSize(
+                      preferredSize: const Size.fromHeight(1),
+                      child: Container(height: 1, color: tokens.borderDefault),
+                    )
+                  : null,
             ),
             body: SafeArea(
               top: false,
