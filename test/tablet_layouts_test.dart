@@ -20,6 +20,7 @@ import 'package:vbat_ponsel/features/belajar/data/repositories/quiz_repository.d
 import 'package:vbat_ponsel/features/belajar/data/repositories/results_repository.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/checkout_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_syllabus_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/ebook_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/free_course_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_results_page.dart';
@@ -2005,6 +2006,105 @@ void main() {
       );
       expect(tester.takeException(), isNull);
 
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 100));
+    },
+  );
+
+  testWidgets(
+    'Tablet Dark Mode (153:6780): VbatNavRail and TB01-TB23 landscape (1194x834) & portrait (834x1194) render cleanly',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+
+      // Test VbatNavRail in Dark Mode on 1194x834 landscape
+      _setLogicalSize(tester, const Size(1194, 834));
+      await tester.pumpWidget(
+        _wrapRouter(
+          themeMode: ThemeMode.dark,
+          home: Scaffold(
+            backgroundColor: SirkuitColors.dark.bgCanvas,
+            body: Row(
+              children: [
+                VbatNavRail(
+                  activeLogicalIndex: 0,
+                  tokens: SirkuitColors.dark,
+                  onSelectLogicalIndex: (_) {},
+                ),
+                const Expanded(child: HomePage()),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final Container railContainer = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byType(VbatNavRail),
+              matching: find.byWidgetPredicate(
+                (w) =>
+                    w is Container &&
+                    w.decoration is BoxDecoration &&
+                    (w.decoration! as BoxDecoration).border is Border &&
+                    ((w.decoration! as BoxDecoration).border! as Border).right !=
+                        BorderSide.none,
+              ),
+            )
+            .first,
+      );
+      final BoxDecoration railDeco = railContainer.decoration! as BoxDecoration;
+      expect(railDeco.color, SirkuitColors.dark.bgSurface);
+      expect(
+        (railDeco.border! as Border).right.color,
+        SirkuitColors.dark.borderDefault,
+      );
+      expect(tester.takeException(), isNull);
+
+      for (final size in const [Size(1194, 834), Size(834, 1194)]) {
+        _setLogicalSize(tester, size);
+
+        // TB01 Home, TB05 Shop, TB08 Profile, TB11 BestDeals, TB12 Brand,
+        // TB13 Wishlist, TB14 OfficialStore, TB15 Search, TB16 Ebook, TB22 FreeCourse
+        for (final page in <Widget>[
+          const HomePage(),
+          const ShopPage(),
+          const ProfilePage(),
+          const SponsorDetailPage(
+            sponsorData: {
+              'name': 'BraderParts',
+              'tier': 'DIAMOND',
+              'location': 'Jakarta Barat',
+              'rating': '4.9',
+            },
+          ),
+          const BestDealsPage(),
+          const BrandPage(),
+          const WishlistPage(),
+          const OfficialStorePage(),
+          const GlobalSearchPage(),
+          const EbookPage(),
+          const FreeCoursePage(),
+          const ForumPage(),
+        ]) {
+          await tester.pumpWidget(
+            _wrapRouter(home: page, themeMode: ThemeMode.dark),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(
+            tester
+                .widget<Scaffold>(find.byType(Scaffold).first)
+                .backgroundColor,
+            SirkuitColors.dark.bgCanvas,
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+
+      // Advance timers cleanly before disposal
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 100));
     },
