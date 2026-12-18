@@ -40,6 +40,12 @@ class BadgesPage extends StatelessWidget {
                 'Badge & pencapaian',
                 style: SirkuitTypography.titleSm(tokens.textPrimary),
               ),
+              bottom: isDark
+                  ? PreferredSize(
+                      preferredSize: const Size.fromHeight(1),
+                      child: Container(height: 1, color: tokens.borderDefault),
+                    )
+                  : null,
             ),
             body: SafeArea(
               top: false,
@@ -62,7 +68,7 @@ class BadgesPage extends StatelessWidget {
                         return ListView(
                           padding: const EdgeInsets.all(SirkuitSpacing.s16),
                           children: [
-                            _buildStreakCard(tokens, streakDays),
+                            _buildStreakCard(tokens, streakDays, isDark),
                             const SizedBox(height: SirkuitSpacing.s16),
                             Text(
                               'Sudah didapat · ${earned.length}',
@@ -81,6 +87,9 @@ class BadgesPage extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(
                                     SirkuitSpacing.r16,
                                   ),
+                                  border: isDark
+                                      ? Border.all(color: tokens.borderDefault)
+                                      : null,
                                 ),
                                 child: Text(
                                   'Belum ada badge didapat. Mulai tonton materi pertamamu hari ini.',
@@ -131,12 +140,17 @@ class BadgesPage extends StatelessWidget {
     );
   }
 
-  Widget _buildStreakCard(SirkuitColors tokens, int streakDays) {
+  Widget _buildStreakCard(
+    SirkuitColors tokens,
+    int streakDays,
+    bool isDark,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: isDark ? Border.all(color: tokens.borderDefault) : null,
       ),
       child: Row(
         children: [
@@ -240,6 +254,7 @@ class BadgesPage extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+        border: Border.all(color: tokens.borderDefault),
       ),
       child: Column(
         children: [
