@@ -42,11 +42,35 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
     }
   }
 
-  Future<void> _openWhatsApp(String title) async {
+  Future<void> _openPrimaryAction(
+    String title, {
+    String? externalUrl,
+    String? whatsappNumber,
+  }) async {
+    final trimmedUrl = externalUrl?.trim() ?? '';
+    if (trimmedUrl.isNotEmpty) {
+      final uri = Uri.tryParse(trimmedUrl);
+      if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
+        if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
+            mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Gagal membuka tautan eksternal')),
+          );
+        }
+        return;
+      }
+    }
+
+    final digits = (whatsappNumber ?? '62811268717').replaceAll(
+      RegExp(r'[^0-9]'),
+      '',
+    );
     final text = Uri.encodeComponent(
       'Halo Admin VBAT Ponsel, saya ingin bertanya & bergabung terkait informasi: $title',
     );
-    final uri = Uri.parse('https://wa.me/6281234567890?text=$text');
+    final uri = Uri.parse(
+      'https://wa.me/${digits.isEmpty ? '62811268717' : digits}?text=$text',
+    );
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -256,7 +280,11 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
               padding: const EdgeInsets.all(SirkuitSpacing.s16),
               child: SirkuitButton(
                 label: actionLabel,
-                onPressed: () => _openWhatsApp(title),
+                onPressed: () => _openPrimaryAction(
+                  title,
+                  externalUrl: infoData['externalUrl']?.toString(),
+                  whatsappNumber: infoData['whatsappNumber']?.toString(),
+                ),
               ),
             ),
           ),

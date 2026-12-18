@@ -138,6 +138,19 @@ class _ForumPageState extends State<ForumPage> {
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: tokens.bgCanvas,
+        floatingActionButton: ValueListenableBuilder<String>(
+          valueListenable: SessionManager.userRoleNotifier,
+          builder: (context, role, _) {
+            if (role != 'super_admin') return const SizedBox.shrink();
+            return FloatingActionButton.extended(
+              onPressed: () => context.push('/create-thread'),
+              backgroundColor: tokens.actionPrimary,
+              foregroundColor: tokens.actionOnPrimary,
+              icon: const Icon(Icons.campaign_rounded),
+              label: const Text('Buat Informasi'),
+            );
+          },
+        ),
         body: SafeArea(
           child: SirkuitAdaptiveBody(
             maxWidth: isWideTablet ? 1200 : 960,

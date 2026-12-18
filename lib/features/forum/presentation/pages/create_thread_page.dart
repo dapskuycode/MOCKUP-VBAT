@@ -1,512 +1,324 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
-import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/features/forum/data/repositories/info_repository.dart';
 
+/// Halaman Buat Postingan Pusat Informasi satu arah (khusus Super Admin).
 class CreateThreadPage extends StatefulWidget {
-  // Flag ini menentukan apakah yang membuka halaman ini admin atau bukan
-  final bool isAdmin;
+  final InfoRepository? repository;
 
-  const CreateThreadPage({super.key, this.isAdmin = false});
+  const CreateThreadPage({super.key, this.repository});
 
   @override
   State<CreateThreadPage> createState() => _CreateThreadPageState();
 }
 
 class _CreateThreadPageState extends State<CreateThreadPage> {
-  bool get _isDark => ThemeManager.isDark(context);
-  SirkuitColors get _tokens => ThemeManager.tokens(context);
-  Color get _primaryBlue => _tokens.actionPrimary;
-  Color get _bgLight => _tokens.bgCanvas;
-  Color get _cardColor => _tokens.bgSurface;
-  Color get _textDark => _tokens.textPrimary;
-  Color get _textGray => _tokens.textSecondary;
-  Color get _borderColor => _tokens.borderDefault;
+  late final InfoRepository _repository;
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  final _bodyController = TextEditingController();
+  final _ctaLabelController = TextEditingController();
+  final _externalUrlController = TextEditingController();
+  final _whatsappController = TextEditingController();
 
-  // States
-  String _selectedCategory = "Pilih Kategori";
-  bool _pinPost = false;
-  bool _sendNotification = false;
+  String _selectedCategory = InfoRepository.categories.first;
+  bool _isFeaturedPopup = false;
+  bool _submitting = false;
+  String? _serverError;
 
   @override
   void initState() {
     super.initState();
-    ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    _repository = widget.repository ?? InfoRepository();
   }
 
   @override
   void dispose() {
-    ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
+    _titleController.dispose();
+    _bodyController.dispose();
+    _ctaLabelController.dispose();
+    _externalUrlController.dispose();
+    _whatsappController.dispose();
     super.dispose();
   }
 
-  void _onThemeChanged() {
-    if (mounted) setState(() {});
+  Future<void> _publish() async {
+    setState(() => _serverError = null);
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _submitting = true);
+    try {
+      await _repository.createInfo(
+        title: _titleController.text,
+        category: _selectedCategory,
+        body: _bodyController.text,
+        ctaLabel: _ctaLabelController.text,
+        externalUrl: _externalUrlController.text,
+        whatsappNumber: _whatsappController.text,
+        isFeaturedPopup: _isFeaturedPopup,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Informasi berhasil dipublikasikan.')),
+      );
+      if (context.canPop()) {
+        context.pop(true);
+      } else {
+        context.go('/main');
+      }
+    } on DioException catch (e) {
+      if (!mounted) return;
+      final dynamic raw = e.response?.data;
+      String msg = 'Gagal mempublikasikan informasi.';
+      if (raw is Map && raw['message'] is String) {
+        msg = raw['message'] as String;
+      } else if (e.response?.statusCode == 403) {
+        msg = 'Akses ditolak. Hanya Super Admin yang dapat mempublikasikan informasi.';
+      }
+      setState(() {
+        _serverError = msg;
+        _submitting = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _serverError = 'Terjadi kesalahan jaringan. Coba lagi.';
+        _submitting = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _cardColor,
-      appBar: AppBar(
-        backgroundColor: _cardColor,
-        elevation: 0,
-        leadingWidth: 100,
-        leading: TextButton.icon(
-          onPressed: () => Navigator.pop(context),
-          icon: Icon(Icons.close_rounded, color: _tokens.textBrand, size: 20),
-          label: Text(
-            "Batal",
-            style: TextStyle(color: _tokens.textBrand, fontWeight: FontWeight.bold),
+    final tokens = ThemeManager.tokens(context);
+    final isDark = ThemeManager.isDark(context);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(
+          backgroundColor: tokens.bgSurface,
+          foregroundColor: tokens.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 56,
+          leading: IconButton(
+            icon: Icon(Icons.close_rounded, color: tokens.textPrimary),
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
-        ),
-        title: Text(
-          "Buat Thread",
-          style: TextStyle(
-            color: _textDark,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+          title: Text(
+            'Buat Postingan Informasi',
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
           ),
-        ),
-        centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: _borderColor, height: 1),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              // Logika Publish Post
-            },
-            child: Text(
-              "Posting",
-              style: TextStyle(
-                color: _tokens.textBrand,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          children: [
-            // --- 1. Admin Indicator (Muncul HANYA jika Admin) ---
-            if (widget.isAdmin)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                color: _primaryBlue,
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.verified_rounded,
-                      color: _tokens.actionOnPrimary,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        "Mode Admin — Postingan ditandai Resmi VBat",
-                        style: TextStyle(
-                          color: _tokens.actionOnPrimary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-            // --- 2. Form Input (Judul & Konten) ---
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  TextField(
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: _textDark,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: widget.isAdmin
-                          ? "Judul pengumuman..."
-                          : "Judul thread...",
-                      hintStyle: TextStyle(
-                        color: Colors.grey.shade400,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      border: InputBorder.none,
-                    ),
-                  ),
-
-                  // Text Formatting Toolbar
-                  Container(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: _borderColor),
-                      ),
-                    ),
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          icon: Icon(
-                            Icons.format_bold_rounded,
-                            color: _textGray,
-                          ),
-                          onPressed: () {},
-                          constraints: const BoxConstraints(),
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.format_italic_rounded,
-                            color: _textGray,
-                          ),
-                          onPressed: () {},
-                          constraints: const BoxConstraints(),
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.format_list_bulleted_rounded,
-                            color: _textGray,
-                          ),
-                          onPressed: () {},
-                          constraints: const BoxConstraints(),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.link_rounded, color: _textGray),
-                          onPressed: () {},
-                          constraints: const BoxConstraints(),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Text Area Content
-                  TextField(
-                    maxLines: 8,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: _textDark,
-                      height: 1.5,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: widget.isAdmin
-                          ? "Tuliskan detail pengumuman di sini..."
-                          : "Bagikan pertanyaan, tips, atau masalahmu di sini...",
-                      hintStyle: TextStyle(color: _textGray.withValues(alpha: 0.7)),
-                      border: InputBorder.none,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Divider(height: 1, color: _borderColor),
-
-            // --- 3. Media Attachment ---
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: InkWell(
-                onTap: () {
-                  // Logika unggah gambar
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  height: 160,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: _isDark ? Colors.black26 : _bgLight,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _borderColor,
-                      style: BorderStyle.solid,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.image_outlined, size: 40, color: _textGray),
-                      const SizedBox(height: 8),
-                      Text(
-                        widget.isAdmin
-                            ? "Tambahkan Gambar Banner"
-                            : "Tambahkan Foto (Opsional)",
-                        style: TextStyle(
-                          color: _textDark,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        "Maks. 5MB (JPG, PNG)",
-                        style: TextStyle(color: _textGray, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Divider(height: 1, color: _borderColor),
-
-            // --- 4. Kategori & Opsi ---
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "Kategori",
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: _textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Kategori Selector (Berbeda antara Admin & User)
-                  if (widget.isAdmin)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _isDark ? Colors.black26 : _bgLight,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        children: [
-                          const SirkuitIcon(
-                            SirkuitIconName.megaphone,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              "Pengumuman Resmi",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: _textDark,
-                              ),
-                            ),
-                          ),
-                          Icon(Icons.lock_rounded, color: _textGray, size: 18),
-                        ],
-                      ),
-                    )
-                  else
-                    InkWell(
-                      onTap:
-                          _showCategoryBottomSheet, // Munculkan pilihan kategori untuk user biasa
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _cardColor,
-                          border: Border.all(color: _borderColor),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              _selectedCategory,
-                              style: TextStyle(
-                                color: _selectedCategory == "Pilih Kategori"
-                                    ? _textGray
-                                    : _textDark,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            Icon(
-                              Icons.arrow_drop_down_rounded,
-                              color: _textGray,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                  const SizedBox(height: 24),
-
-                  // Opsi Tambahan (Hanya muncul jika Admin)
-                  if (widget.isAdmin) ...[
-                    _buildAdminOption(
-                      title: "Sematkan di atas feed (Pin)",
-                      subtitle:
-                          "Postingan akan selalu berada di urutan teratas",
-                      value: _pinPost,
-                      onChanged: (val) => setState(() => _pinPost = val),
-                    ),
-                    const SizedBox(height: 16),
-                    _buildAdminOption(
-                      title: "Kirim notifikasi ke semua user",
-                      subtitle:
-                          "Push notification akan dikirimkan secara instan",
-                      value: _sendNotification,
-                      onChanged: (val) =>
-                          setState(() => _sendNotification = val),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                ],
-              ),
-            ),
-
-            // --- 5. Primary Actions ---
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _primaryBlue,
-                        foregroundColor: _tokens.actionOnPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: const Text(
-                        "Publikasikan Sekarang",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton(
-                      onPressed: () {},
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: _isDark ? Colors.blue.shade300 : _primaryBlue, width: 2),
-                        foregroundColor: _isDark ? Colors.blue.shade300 : _primaryBlue,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: const Text(
-                        "Simpan sebagai Draft",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+          actions: [
+            TextButton(
+              onPressed: _submitting ? null : _publish,
+              child: Text(
+                _submitting ? 'Mengirim...' : 'Publikasikan',
+                style: SirkuitTypography.labelLg(tokens.textBrand),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  // --- Helper Widgets ---
-
-  Widget _buildAdminOption({
-    required String title,
-    required String subtitle,
-    required bool value,
-    required Function(bool) onChanged,
-  }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                  color: _textDark,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(subtitle, style: TextStyle(fontSize: 12, color: _textGray)),
-            ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(height: 1, color: tokens.borderDefault),
           ),
         ),
-        Switch.adaptive(
-          value: value,
-          activeThumbColor: _primaryBlue,
-          onChanged: onChanged,
-        ),
-      ],
-    );
-  }
-
-  // Bottom Sheet untuk memilih Kategori (Bagi User Biasa)
-  void _showCategoryBottomSheet() {
-    final List<String> categories = [
-      "Tips & Trik",
-      "Tanya Jawab",
-      "Diskusi Umum",
-    ];
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: _cardColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "Pilih Kategori",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: _textDark,
+        body: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(SirkuitSpacing.s16),
+            child: SirkuitAdaptiveBody(
+              maxWidth: 720,
+              padding: EdgeInsets.zero,
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_serverError != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: tokens.statusDanger.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _serverError!,
+                          style: SirkuitTypography.bodySm(tokens.statusDanger),
+                        ),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s16),
+                    ],
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: tokens.bgSurface,
+                        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                        border: Border.all(color: tokens.borderDefault),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Kategori Informasi',
+                            style: SirkuitTypography.labelMd(
+                              tokens.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: InfoRepository.categories
+                                .map(
+                                  (cat) => SirkuitChip(
+                                    label: cat,
+                                    selected: _selectedCategory == cat,
+                                    onTap: () => setState(
+                                      () => _selectedCategory = cat,
+                                    ),
+                                  ),
+                                )
+                                .toList(growable: false),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _titleController,
+                            decoration: const InputDecoration(
+                              labelText: 'Judul informasi',
+                              hintText:
+                                  'Contoh: Live Bedah Skema iPhone di YouTube',
+                            ),
+                            validator: (v) {
+                              if (v == null || v.trim().length < 4) {
+                                return 'Judul minimal 4 karakter.';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            controller: _bodyController,
+                            maxLines: 6,
+                            decoration: const InputDecoration(
+                              labelText: 'Isi informasi',
+                              hintText:
+                                  'Tulis detail pengumuman, jadwal, atau arahan untuk pengguna...',
+                              alignLabelWithHint: true,
+                            ),
+                            validator: (v) {
+                              if (v == null || v.trim().length < 10) {
+                                return 'Isi informasi minimal 10 karakter.';
+                              }
+                              return null;
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: tokens.bgSurface,
+                        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                        border: Border.all(color: tokens.borderDefault),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Tautan Eksternal (Opsional)',
+                            style: SirkuitTypography.titleSm(
+                              tokens.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Arahkan pengguna ke Facebook, YouTube, formulir, atau situs resmi (wajib https://).',
+                            style: SirkuitTypography.bodySm(
+                              tokens.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _externalUrlController,
+                            keyboardType: TextInputType.url,
+                            decoration: const InputDecoration(
+                              labelText: 'URL Tautan (https://...)',
+                              hintText: 'https://youtube.com/...',
+                            ),
+                            validator: (v) {
+                              final raw = v?.trim() ?? '';
+                              if (raw.isEmpty) return null;
+                              final uri = Uri.tryParse(raw);
+                              if (uri == null ||
+                                  uri.scheme != 'https' ||
+                                  uri.host.isEmpty) {
+                                return 'Tautan wajib menggunakan URL https:// yang valid.';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _ctaLabelController,
+                            decoration: const InputDecoration(
+                              labelText: 'Label tombol tautan (opsional)',
+                              hintText: 'Contoh: Tonton di YouTube',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _whatsappController,
+                            keyboardType: TextInputType.phone,
+                            decoration: const InputDecoration(
+                              labelText: 'Nomor WhatsApp CTA (opsional)',
+                              hintText: '62811268717',
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Material(
+                            type: MaterialType.transparency,
+                            child: SwitchListTile.adaptive(
+                              contentPadding: EdgeInsets.zero,
+                              value: _isFeaturedPopup,
+                              onChanged: (v) =>
+                                  setState(() => _isFeaturedPopup = v),
+                              title: Text(
+                                'Tampilkan di Pop-up Info Beranda',
+                                style: SirkuitTypography.bodyMd(
+                                  tokens.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SirkuitButton(
+                      label: _submitting
+                          ? 'Mempublikasikan...'
+                          : 'Publikasikan Informasi',
+                      onPressed: _submitting ? null : _publish,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
-              ...categories.map(
-                (cat) => ListTile(
-                  title: Text(
-                    cat,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontWeight: FontWeight.w500, color: _textDark),
-                  ),
-                  onTap: () {
-                    setState(() => _selectedCategory = cat);
-                    Navigator.pop(context);
-                  },
-                ),
-              ),
-            ],
+            ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
