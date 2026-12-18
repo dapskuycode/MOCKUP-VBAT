@@ -329,7 +329,10 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
                     final double itemWidth =
                         (constraints.maxWidth - 32 - ((columns - 1) * 12)) /
                         columns;
-                    final double aspectRatio = itemWidth / 308.0;
+                    final bool largeText =
+                        MediaQuery.textScalerOf(context).scale(1) > 1.35;
+                    final double mainAxisExtent =
+                        itemWidth + (largeText ? 168.0 : 132.0);
 
                     return CustomScrollView(
                       slivers: [
@@ -380,10 +383,7 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
                                     crossAxisCount: columns,
                                     mainAxisSpacing: 12,
                                     crossAxisSpacing: 12,
-                                    childAspectRatio: aspectRatio.clamp(
-                                      0.50,
-                                      0.72,
-                                    ),
+                                    mainAxisExtent: mainAxisExtent,
                                   ),
                               delegate: SliverChildBuilderDelegate((
                                 context,
