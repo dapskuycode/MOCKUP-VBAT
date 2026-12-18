@@ -309,6 +309,12 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
                   onPressed: _openFilterSheet,
                 ),
               ],
+              bottom: isDark
+                  ? PreferredSize(
+                      preferredSize: const Size.fromHeight(1),
+                      child: Container(height: 1, color: tokens.borderDefault),
+                    )
+                  : null,
             ),
             body: SafeArea(
               top: false,
@@ -445,6 +451,7 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
+        border: Border.all(color: tokens.borderInput),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
@@ -514,6 +521,10 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
         PopupMenuButton<String>(
           onSelected: (value) => setState(() => _sortBy = value),
           color: tokens.bgSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: tokens.borderDefault),
+          ),
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'newest', child: Text('Terbaru')),
             PopupMenuItem(value: 'price_asc', child: Text('Termurah')),
