@@ -120,6 +120,12 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
               'Bacaan',
               style: SirkuitTypography.titleSm(tokens.textPrimary),
             ),
+            bottom: isDark
+                ? PreferredSize(
+                    preferredSize: const Size.fromHeight(1),
+                    child: Container(height: 1, color: tokens.borderDefault),
+                  )
+                : null,
           ),
           body: SafeArea(
             child: Padding(
@@ -196,6 +202,12 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
                   ),
                 ),
               ],
+              bottom: isDark
+                  ? PreferredSize(
+                      preferredSize: const Size.fromHeight(1),
+                      child: Container(height: 1, color: tokens.borderDefault),
+                    )
+                  : null,
             ),
             body: Column(
               children: [

@@ -452,8 +452,14 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
   }
 
   Widget _buildHeader(BuildContext context, SirkuitColors tokens) {
+    final bool isDark = ThemeManager.isDark(context);
     return Container(
-      color: tokens.bgSurface,
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        border: isDark
+            ? Border(bottom: BorderSide(color: tokens.borderDefault))
+            : null,
+      ),
       child: SafeArea(
         bottom: false,
         child: Padding(
