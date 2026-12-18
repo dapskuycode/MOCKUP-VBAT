@@ -31,6 +31,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_header_sliver.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
+import 'package:vbat_ponsel/features/main_navigation/presentation/widgets/app_tour_overlay.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/about_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/guest_profile_page.dart';
@@ -1837,6 +1838,75 @@ void main() {
     final BoxDecoration l3Deco = l3Card.decoration! as BoxDecoration;
     expect(l3Deco.color, SirkuitColors.dark.bgSurface);
     expect(l3Deco.border, Border.all(color: SirkuitColors.dark.borderDefault));
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('Auth S3, S4, and S8 Compact Dark render #171D28 surface and bordered tour bubble', (
+    tester,
+  ) async {
+    _setLogicalSize(tester, const Size(393, 852));
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const LoginPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    final Scaffold s3Scaffold =
+        tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(s3Scaffold.backgroundColor, SirkuitColors.dark.bgSurface);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _wrapRouter(home: const RegisterPage(), themeMode: ThemeMode.dark),
+    );
+    await tester.pump();
+    final Scaffold s4Scaffold =
+        tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(s4Scaffold.backgroundColor, SirkuitColors.dark.bgSurface);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _wrapRouter(
+        themeMode: ThemeMode.dark,
+        home: Scaffold(
+          backgroundColor: SirkuitColors.dark.bgCanvas,
+          body: Stack(
+            children: [
+              const SizedBox.expand(),
+              AppTourOverlay(
+                stepIndex: 0,
+                useRail: false,
+                destinationKeys: const {},
+                onNext: () {},
+                onSkip: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('1 dari 4'), findsOneWidget);
+    final Container bubbleCard = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('1 dari 4'),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration! as BoxDecoration).borderRadius ==
+                      BorderRadius.circular(SirkuitSpacing.r16),
+            ),
+          )
+          .first,
+    );
+    final BoxDecoration bubbleDeco = bubbleCard.decoration! as BoxDecoration;
+    expect(bubbleDeco.color, SirkuitColors.dark.bgSurface);
+    expect(bubbleDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
