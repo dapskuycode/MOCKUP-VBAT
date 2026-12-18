@@ -46,7 +46,9 @@ class LatestInfoPopupDialog extends StatelessWidget {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Info Terbaru',
-      barrierColor: const Color(0x8C0F172A),
+      barrierColor: ThemeManager.isDark(context)
+          ? const Color(0x9E0F141C)
+          : const Color(0x8C0F141C),
       transitionDuration: const Duration(milliseconds: 260),
       transitionBuilder: (ctx, anim, secondAnim, child) {
         return FadeTransition(

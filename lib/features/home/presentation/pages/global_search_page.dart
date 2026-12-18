@@ -354,7 +354,12 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
           children: [
             // --- 1. Header Putih/Surface + Search Input + "Batal" (Figma 17:1361) ---
             Container(
-              color: tokens.bgSurface,
+              decoration: BoxDecoration(
+                color: tokens.bgSurface,
+                border: isDark
+                    ? Border(bottom: BorderSide(color: tokens.borderDefault))
+                    : null,
+              ),
               child: SafeArea(
                 bottom: false,
                 child: Padding(
@@ -565,11 +570,16 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Pencarian populer',
-              style: SirkuitTypography.titleSm(tokens.textPrimary),
+            Expanded(
+              child: Text(
+                'Pencarian populer',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SirkuitTypography.titleSm(tokens.textPrimary),
+              ),
             ),
-            if (_recentSearches.isNotEmpty)
+            if (_recentSearches.isNotEmpty) ...[
+              const SizedBox(width: SirkuitSpacing.s8),
               GestureDetector(
                 onTap: () => setState(() => _recentSearches.clear()),
                 child: Text(
@@ -577,6 +587,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                   style: SirkuitTypography.labelMd(tokens.textBrand),
                 ),
               ),
+            ],
           ],
         ),
         const SizedBox(height: SirkuitSpacing.s12),
@@ -765,7 +776,15 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: SirkuitTypography.titleSm(tokens.textPrimary)),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: SirkuitTypography.titleSm(tokens.textPrimary),
+          ),
+        ),
+        const SizedBox(width: SirkuitSpacing.s8),
         GestureDetector(
           onTap: () => setState(() => _selectedTab = targetTab),
           child: Text(
