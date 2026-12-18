@@ -199,6 +199,7 @@ class _AppTourOverlayState extends State<AppTourOverlay> {
               decoration: BoxDecoration(
                 color: tokens.bgSurface,
                 borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                border: isDark ? Border.all(color: tokens.borderDefault) : null,
                 boxShadow: SirkuitShadows.card(isDark),
               ),
               child: Column(
