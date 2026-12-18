@@ -7,6 +7,7 @@ import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
 import 'package:vbat_ponsel/core/utils/push_notification_service.dart';
 import 'package:vbat_ponsel/core/config/app_config.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
+import 'package:vbat_ponsel/features/profile/data/repositories/gamification_repository.dart';
 
 class SessionManager {
   static final ValueNotifier<bool> isLoggedIn = ValueNotifier<bool>(false);
@@ -435,6 +436,15 @@ class SessionManager {
   static Future<Map<String, dynamic>> forgotPasswordWithApi(String email) =>
       _passwordPost('/auth/forgot-password', {'email': email.trim()});
 
+  /// Pra-verifikasi kode 6 digit sebelum layar reset password (POST /api/v1/auth/verify-reset-code).
+  static Future<Map<String, dynamic>> verifyResetCodeWithApi({
+    required String email,
+    required String code,
+  }) => _passwordPost('/auth/verify-reset-code', {
+    'email': email.trim(),
+    'code': code.trim(),
+  });
+
   /// Setel kata sandi baru dengan kode 6 digit (POST /api/v1/auth/reset-password).
   static Future<Map<String, dynamic>> resetPasswordWithApi({
     required String email,
@@ -688,6 +698,7 @@ class SessionManager {
       isLoggedIn.value = true;
       checkAndNotifyProfileComplete();
       await refreshAccess();
+      syncGamificationFromBackend();
       return version == _sessionVersion && currentToken == token;
     } on DioException catch (e) {
       if (version != _sessionVersion || currentToken != token) return false;
@@ -702,6 +713,23 @@ class SessionManager {
       if (version == _sessionVersion && currentToken == token) _clearMemory();
       return false;
     }
+  }
+
+  /// Sinkronisasi streak & badge dari endpoint gamifikasi server (/streaks & /achievements).
+  static Future<void> syncGamificationFromBackend({
+    GamificationRepository? repository,
+  }) async {
+    if (!isLoggedIn.value) return;
+    final version = _sessionVersion;
+    try {
+      final repo = repository ?? GamificationRepository();
+      final snap = await repo.fetchUserGamification();
+      if (version != _sessionVersion || !isLoggedIn.value) return;
+      streakDaysNotifier.value = snap.streakDays;
+      if (snap.unlockedBadgeCodes.isNotEmpty) {
+        unlockedBadgeCodes.value = snap.unlockedBadgeCodes;
+      }
+    } catch (_) {}
   }
 
   /// Sync data profil lengkap ke Laravel Web Database (POST /api/v1/user/demographics)

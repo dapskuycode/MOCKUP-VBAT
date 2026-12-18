@@ -62,11 +62,33 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
   }
 
-  // The server checks the code only at reset; this page just collects it.
-  void _continue() => context.push(
-    '/reset-password',
-    extra: (email: widget.email, code: _code),
-  );
+  bool _verifying = false;
+
+  Future<void> _continue() async {
+    if (_verifying || _code.length != 6) return;
+    setState(() => _verifying = true);
+    final res = await SessionManager.verifyResetCodeWithApi(
+      email: widget.email,
+      code: _code,
+    );
+    if (!mounted) return;
+    setState(() => _verifying = false);
+    if (res['success'] != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            (res['message'] as String?) ??
+                'Kode verifikasi tidak valid atau sudah kedaluwarsa.',
+          ),
+        ),
+      );
+      return;
+    }
+    context.push(
+      '/reset-password',
+      extra: (email: widget.email, code: _code),
+    );
+  }
 
   Future<void> _resend() async {
     if (_resending || _secondsRemaining > 0) return;
