@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 // Pages Import
+import 'package:vbat_ponsel/features/admin/presentation/pages/admin_users_page.dart';
 import 'package:vbat_ponsel/features/onboarding/presentation/pages/splash_page.dart';
 import 'package:vbat_ponsel/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:vbat_ponsel/features/auth/presentation/pages/login_page.dart';
@@ -58,6 +59,19 @@ class AppRouter {
     redirect: (context, state) {
       final bool isLoggedIn = SessionManager.isLoggedIn.value;
       final String path = state.matchedLocation;
+
+      // Halaman khusus Super Admin
+      final List<String> superAdminRoutes = [
+        '/admin/users',
+        '/create-thread',
+      ];
+      final bool isSuperAdminRoute = superAdminRoutes.any(
+        (route) => path == route || path.startsWith('$route/'),
+      );
+      if (isSuperAdminRoute) {
+        if (!isLoggedIn) return '/login';
+        if (!SessionManager.isSuperAdmin) return '/main';
+      }
 
       // Halaman yang berkaitan dengan identitas pengguna
       final List<String> identityRoutes = [
@@ -345,6 +359,10 @@ class AppRouter {
           final data = state.extra as Map<String, dynamic>?;
           return ForumDetailPage(data: data);
         },
+      ),
+      GoRoute(
+        path: '/admin/users',
+        builder: (context, state) => const AdminUsersPage(),
       ),
       GoRoute(
         path: '/create-thread',

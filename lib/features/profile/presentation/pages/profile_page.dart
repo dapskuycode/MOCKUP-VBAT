@@ -450,6 +450,37 @@ class _ProfilePageState extends State<ProfilePage> {
                           },
                         ),
 
+                        // --- 7B. Panel Superadmin (khusus role super_admin) ---
+                        ValueListenableBuilder<String>(
+                          valueListenable: SessionManager.userRoleNotifier,
+                          builder: (context, role, _) {
+                            if (role != 'super_admin') {
+                              return const SizedBox.shrink();
+                            }
+                            return _buildMenuSection(
+                              'PANEL SUPERADMIN',
+                              tokens,
+                              [
+                                _buildMenuItem(
+                                  SirkuitIconName.users,
+                                  SirkuitIconHue.blue,
+                                  'Manajemen & Tambah User',
+                                  tokens,
+                                  trailingText: 'Admin',
+                                  onTap: () => context.push('/admin/users'),
+                                ),
+                                _buildMenuItem(
+                                  SirkuitIconName.megaphone,
+                                  SirkuitIconHue.orange,
+                                  'Buat Postingan Informasi',
+                                  tokens,
+                                  onTap: () => context.push('/create-thread'),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+
                         // --- 8. Menu: PENGATURAN & LAINNYA (`12:985`) ---
                         _buildMenuSection(
                           'PENGATURAN & LAINNYA',

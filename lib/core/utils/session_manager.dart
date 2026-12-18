@@ -149,6 +149,13 @@ class SessionManager {
     0.0,
   );
 
+  // Role state (synced strictly from backend /auth/me)
+  static final ValueNotifier<String> userRoleNotifier = ValueNotifier<String>(
+    '',
+  );
+  static bool get isSuperAdmin =>
+      isLoggedIn.value && userRoleNotifier.value == 'super_admin';
+
   // Membership & KTA state (Permanent upon purchasing Android/iPhone/Bundling)
   static final ValueNotifier<String> membershipNumberNotifier =
       ValueNotifier<String>('');
@@ -237,6 +244,7 @@ class SessionManager {
     userEmail = null;
     userId = null;
     userRole = null;
+    userRoleNotifier.value = '';
     userNameNotifier.value = '';
     activeEntitlements.value = {'free_class'};
     membershipNumberNotifier.value = '';
@@ -659,6 +667,7 @@ class SessionManager {
       }
       userId = data['id'] as int;
       userRole = data['role'] as String?;
+      userRoleNotifier.value = userRole ?? '';
       userName = data['name'] as String?;
       userEmail = data['email'] as String;
       birthDate = DateTime.tryParse(data['birth_date']?.toString() ?? '');
