@@ -294,7 +294,8 @@ class _RegisterPageState extends State<RegisterPage> {
               ? SystemUiOverlayStyle.light
               : SystemUiOverlayStyle.dark,
           child: Scaffold(
-            backgroundColor: isDark ? tokens.bgCanvas : tokens.bgSurface,
+            backgroundColor:
+                (isDark && isSplit) ? tokens.bgCanvas : tokens.bgSurface,
             body: SafeArea(
               child: isSplit
                   ? Row(

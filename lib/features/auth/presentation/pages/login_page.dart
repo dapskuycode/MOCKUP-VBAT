@@ -337,12 +337,16 @@ class _LoginPageState extends State<LoginPage> {
               ? SystemUiOverlayStyle.light
               : SystemUiOverlayStyle.dark,
           child: Scaffold(
-            backgroundColor: isDark ? tokens.bgCanvas : tokens.bgSurface,
+            backgroundColor:
+                (isDark && isSplit) ? tokens.bgCanvas : tokens.bgSurface,
             appBar: (canPop && !isSplit)
                 ? AppBar(
                     backgroundColor: tokens.bgSurface,
                     surfaceTintColor: Colors.transparent,
                     elevation: 0,
+                    shape: isDark
+                        ? Border(bottom: BorderSide(color: tokens.borderDefault))
+                        : null,
                     leading: IconButton(
                       icon: Icon(
                         Icons.arrow_back_rounded,
@@ -418,9 +422,13 @@ class _LoginPageState extends State<LoginPage> {
           children: [
             leading,
             const SizedBox(width: 10),
-            Text(
-              label,
-              style: SirkuitTypography.labelLg(tokens.textPrimary),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SirkuitTypography.labelLg(tokens.textPrimary),
+              ),
             ),
           ],
         ),
