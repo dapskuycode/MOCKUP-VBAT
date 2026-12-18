@@ -124,12 +124,12 @@ void main() {
                 'server_time': serverNow.toIso8601String(),
                 'status': 'active',
                 'download_url':
-                    'https://api.vbat.test/api/v1/lms/offline/licenses/lic-501-alpha/download',
+                    'https://api.vbat.test/api/v1/lms/offline/licenses/lic-501-alpha/file',
               },
             });
           }
           if (options.path ==
-              '/lms/offline/licenses/lic-501-alpha/download') {
+              '/lms/offline/licenses/lic-501-alpha/file') {
             return ResponseBody.fromBytes(
               pdfBytes,
               200,
@@ -260,7 +260,7 @@ void main() {
               },
             });
           }
-          if (options.path == '/lms/offline/licenses/lic-601/download') {
+          if (options.path == '/lms/offline/licenses/lic-601/file') {
             return ResponseBody.fromBytes(pdfBytes, 200);
           }
           if (options.path == '/lms/offline/sync' && options.method == 'POST') {
@@ -363,7 +363,7 @@ void main() {
               },
             });
           }
-          if (options.path == '/lms/offline/licenses/lic-701/download') {
+          if (options.path == '/lms/offline/licenses/lic-701/file') {
             return ResponseBody.fromBytes(pdfBytes, 200);
           }
           return _jsonResponse({'status': 'success'});

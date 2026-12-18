@@ -476,7 +476,7 @@ class OfflineMediaManager {
     Response<List<int>> downloadRes;
     try {
       downloadRes = await dio.get<List<int>>(
-        '/lms/offline/licenses/${license.licenseId}/download',
+        '/lms/offline/licenses/${license.licenseId}/file',
         queryParameters: {'device_id': currentDeviceId},
         options: Options(responseType: ResponseType.bytes),
       );
