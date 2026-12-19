@@ -767,13 +767,11 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                     if (tierLabel.isNotEmpty) ...[
                       SponsorTierBadge(
                         rawTier: tierLabel,
+                        size: TierBadgeSize.l,
                         tierColor: _sponsor["tier_color"] is Color
                             ? _sponsor["tier_color"] as Color
                             : null,
                         iconSource: SponsorTierStore.iconFor(tierLabel),
-                        fontSize: 11,
-                        iconSize: 14,
-                        padding: const EdgeInsets.fromLTRB(10, 4, 8, 4),
                       ),
                       const SizedBox(width: SirkuitSpacing.s8),
                     ],

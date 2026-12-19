@@ -819,8 +819,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     children: [
                       SponsorTierBadge(
                         rawTier: _partnerTier,
+                        size: TierBadgeSize.s,
                         iconOnly: true,
-                        iconSize: 12,
                         iconSource: SponsorTierStore.iconFor(_partnerTier),
                       ),
                       const SizedBox(width: 6),

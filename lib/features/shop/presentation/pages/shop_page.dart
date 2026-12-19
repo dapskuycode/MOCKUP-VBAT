@@ -1546,8 +1546,7 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                             children: [
                               SponsorTierBadge(
                                 rawTier: pTier,
-                                fontSize: 10,
-                                iconSize: 12,
+                                size: TierBadgeSize.m,
                                 iconSource: SponsorTierStore.iconFor(pTier),
                               ),
                               const SizedBox(height: 2),
