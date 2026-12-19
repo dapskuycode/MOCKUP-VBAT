@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 
@@ -140,6 +141,7 @@ class AdLinkHandler {
     final Map<String, dynamic>? image = _asMap(data['image']);
     final String sponsorName =
         (_asMap(data['sponsor'])?['name'] ?? '').toString();
+    final String partnerLogo = extractSponsorLogo(data);
 
     context.push('/product-detail', extra: <String, dynamic>{
       ...data,
@@ -156,6 +158,9 @@ class AdLinkHandler {
         data['link'],
       ]),
       'sponsor_name': sponsorName,
+      'partner': sponsorName,
+      'partner_logo': partnerLogo,
+      'sponsor_logo': partnerLogo,
       'isFromAd': true,
     });
   }
