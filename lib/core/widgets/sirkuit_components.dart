@@ -409,6 +409,14 @@ class SirkuitProgressBar extends StatelessWidget {
 
 /// Kartu produk tunggal standar Figma `ProductCard` (`49:1302`).
 class SirkuitProductCard extends StatelessWidget {
+  /// Rasio aspek grid seragam di seluruh layar (Beranda, Belanja, Best Deal,
+  /// Event Diskon, Detail Produk, Kunjungi Toko, Pencarian) agar tinggi kartu
+  /// tidak kepanjangan atau menyisakan ruang kosong berlebih.
+  static double gridAspectRatio(BuildContext context) {
+    final bool largeText = MediaQuery.textScalerOf(context).scale(14) > 16;
+    return largeText ? 0.48 : 0.56;
+  }
+
   final String title;
   final String price;
   final String? originalPrice;
