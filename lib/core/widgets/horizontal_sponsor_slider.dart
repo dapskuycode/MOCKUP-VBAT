@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/video_preview_widget.dart';
 import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
@@ -127,7 +128,9 @@ class _HorizontalSponsorSliderState extends State<HorizontalSponsorSlider> {
                     final banner = items[sIndex];
                     final String tier = (banner['tier'] ?? 'PARTNER').toString().toUpperCase();
 
-                    final String imgPath = (banner['image'] ?? banner['media_path'] ?? '').toString();
+                    final String imgPath = resolveMediaUrl(
+                      banner['image'] ?? banner['media_path'] ?? '',
+                    );
                     final String mediaType = (banner['media_type'] ?? 'image').toString();
                     final bool isVideo = mediaType == 'video' ||
                         imgPath.endsWith('.mp4') ||
