@@ -30,10 +30,8 @@ class _ShopPageState extends State<ShopPage> {
 
   bool get _isDark => ThemeManager.isDark(context);
   Color get _bgLight => _tokens.bgCanvas;
-  Color get _cardColor => _tokens.bgSurface;
   Color get _textDark => _tokens.textPrimary;
   Color get _textGray => _tokens.textSecondary;
-  Color get _borderColor => _tokens.borderDefault;
 
   // Active Discount Event from Web Database (Synced dynamically with Laravel Web)
   Map<String, dynamic>? _activeEvent = {
@@ -505,66 +503,6 @@ class _ShopPageState extends State<ShopPage> {
 
             // --- 4. Brand & Mitra Resmi (`StoreRow` `10:510` · `CW-09`) ---
             const SliverToBoxAdapter(child: _BrandPartnerShowcase()),
-
-            // --- 4.1 Toko Resmi VBAT (`94:5901`) ---
-            SliverToBoxAdapter(
-              child: Material(
-                color: _cardColor,
-                child: InkWell(
-                  onTap: () => context.push('/official-store'),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SirkuitSpacing.s16,
-                      vertical: SirkuitSpacing.s12,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: _borderColor),
-                        bottom: BorderSide(color: _borderColor),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: _tokens.bgBrandSubtle,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          alignment: Alignment.center,
-                          child: const SirkuitIcon(
-                            SirkuitIconName.ebook,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: SirkuitSpacing.s12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Toko Resmi VBAT',
-                                style: SirkuitTypography.labelLg(_textDark),
-                              ),
-                              Text(
-                                'E-book, kaos & merchandise alumni',
-                                style: SirkuitTypography.bodySm(_textGray),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: _tokens.textTertiary,
-                          size: 22,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
 
             const SliverToBoxAdapter(child: SizedBox(height: SirkuitSpacing.s20)),
 

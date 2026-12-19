@@ -860,7 +860,7 @@ void main() {
     final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
     expect(find.byType(HomeHeaderSliver), findsOneWidget);
-    expect(find.text('Toko Resmi VBAT'), findsOneWidget);
+    expect(find.text('Toko Resmi VBAT'), findsNothing);
     expect(find.text('Best Deal'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
 
