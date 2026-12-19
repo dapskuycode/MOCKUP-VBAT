@@ -675,11 +675,11 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: 0.59,
+                childAspectRatio: SirkuitProductCard.gridAspectRatio(context),
               ),
               itemCount: _filteredProducts.length,
               itemBuilder: (context, index) =>

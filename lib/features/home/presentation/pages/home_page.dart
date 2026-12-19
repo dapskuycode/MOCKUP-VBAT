@@ -85,109 +85,8 @@ class _HomePageState extends State<HomePage> {
   bool _isLoadingMore = false;
   bool _loadMoreError = false;
 
-  // Template data untuk 2-kolom grid rekomendasi
-  final List<Map<String, dynamic>> _productTemplates = [
-    {
-      "type": "product",
-      "name": "LCD iPhone 11 Pro Max Original Pull",
-      "price": "Rp 1.250.000",
-      "rating": "",
-      "sold": "120",
-      "image": "assets/images/product_lcd.png",
-      "isMitra": true,
-      "partner": "BraderParts",
-    },
-    {
-      "type": "product",
-      "name": "Baterai Xiaomi Redmi Note 10 Pro BN53",
-      "price": "Rp 145.000",
-      "rating": "4.8",
-      "sold": "350",
-      "image": "assets/images/product_battery.png",
-      "isMitra": true,
-      "partner": "BraderParts",
-    },
-    {
-      "type": "product",
-      "name": "Obeng Set Presisi 24 in 1 Magnetik",
-      "price": "Rp 45.000",
-      "rating": "4.7",
-      "sold": "500",
-      "image": "assets/images/product_1.png",
-      "isMitra": true,
-      "partner": "TITAN Tools",
-    },
-    {
-      "type": "product",
-      "name": "Flux Amtech RMA-223 Original 100g",
-      "price": "Rp 85.000",
-      "rating": "",
-      "sold": "210",
-      "image": "assets/images/product_1.png",
-      "isMitra": true,
-      "partner": "BT-ACC",
-    },
-    {
-      "type": "product",
-      "name": "Kawat Jumper 0.01mm Sunshine Ultra Thin",
-      "price": "Rp 15.000",
-      "rating": "4.6",
-      "sold": "890",
-      "image": "assets/images/product_1.png",
-      "isMitra": false,
-      "partner": "",
-    },
-    {
-      "type": "product",
-      "name": "Timah Gulung Mechanic 0.3mm 40g 63/37",
-      "price": "Rp 35.000",
-      "rating": "4.8",
-      "sold": "440",
-      "image": "assets/images/product_1.png",
-      "isMitra": false,
-      "partner": "",
-    },
-    {
-      "type": "product",
-      "name": "Pinset Lengkung anti statik ESD-15",
-      "price": "Rp 25.000",
-      "rating": "4.7",
-      "sold": "670",
-      "image": "assets/images/product_1.png",
-      "isMitra": true,
-      "partner": "TITAN Tools",
-    },
-    {
-      "type": "product",
-      "name": "Isopropil Alkohol 99.9% 500ml Pembersih PCB",
-      "price": "Rp 55.000",
-      "rating": "",
-      "sold": "310",
-      "image": "assets/images/product_1.png",
-      "isMitra": false,
-      "partner": "",
-    },
-    {
-      "type": "product",
-      "name": "Lem Touchscreen T7000 Hitam 50ml",
-      "price": "Rp 20.000",
-      "rating": "4.8",
-      "sold": "1.1K",
-      "image": "assets/images/product_1.png",
-      "isMitra": false,
-      "partner": "",
-    },
-    {
-      "type": "product",
-      "name": "Solder Wick Goot Wick 2.5mm 1.5m",
-      "price": "Rp 18.000",
-      "rating": "",
-      "sold": "780",
-      "image": "assets/images/product_1.png",
-      "isMitra": true,
-      "partner": "TITAN Tools",
-    },
-  ];
+  // Produk rekomendasi Beranda murni diisi dari API (/feed/home & /shop/products)
+  final List<Map<String, dynamic>> _productTemplates = [];
 
   // Template data untuk kursus pembelajaran (otomatis disematkan link YouTube)
   final List<Map<String, dynamic>> _learningTemplates = [
@@ -583,15 +482,15 @@ class _HomePageState extends State<HomePage> {
           // Slot 'x' pertama = banner sponsor
           items.add({'type': 'banner_sponsor'});
           bannerPlaced = true;
-        } else if (type == 'x') {
-          // Slot 'x' berikutnya = product card (portrait, sama ukuran dengan banner)
+        } else if (type == 'x' && _productTemplates.isNotEmpty) {
+          // Slot 'x' berikutnya = product card asli dari API
           items.add(
             Map<String, dynamic>.from(
               _productTemplates[random.nextInt(_productTemplates.length)],
             ),
           );
         } else {
-          // Slot 'y' = course card (1:1 square)
+          // Slot 'y' (atau cadangan saat produk API belum tersedia) = course card
           items.add(
             Map<String, dynamic>.from(
               _learningTemplates[random.nextInt(_learningTemplates.length)],
@@ -670,6 +569,65 @@ class _HomePageState extends State<HomePage> {
     } catch (_) {}
   }
 
+  Future<void> _fetchCatalogProducts() async {
+    try {
+      final dio = Dio(
+        BaseOptions(
+          baseUrl: SessionManager.apiBaseUrl,
+          connectTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
+        ),
+      );
+      final res = await dio.get('/shop/products');
+      final list = res.data is Map ? res.data['data'] : null;
+      if (list is List && list.isNotEmpty && mounted) {
+        bool added = false;
+        setState(() {
+          for (final raw in list.whereType<Map>()) {
+            final item = Map<String, dynamic>.from(raw);
+            final name = (item['name'] ?? '').toString().trim();
+            if (name.isEmpty) continue;
+            if (!_productTemplates.any((p) => p['name'] == name)) {
+              final partnerLogo = extractSponsorLogo(item);
+              final sponsorName =
+                  (item['sponsor']?['name'] ?? item['partner'] ?? '').toString();
+              final tier =
+                  (item['sponsor']?['tier'] ?? item['tier'] ?? 'PARTNER')
+                      .toString();
+              _productTemplates.add({
+                "id": item['id'],
+                "type": "product",
+                "name": name,
+                "description": item['description'] ?? "",
+                "price": _formatRupiah(item['discount_price'] ?? item['price'] ?? 0),
+                if (item['discount_price'] != null &&
+                    item['discount_price'] != item['price'])
+                  "original_price": _formatRupiah(item['price'] ?? 0),
+                "rating": item['rating']?.toString() ?? "",
+                "sold": item['sold']?.toString() ?? "",
+                "image": resolveMediaUrl(item['image']),
+                "isMitra": sponsorName.isNotEmpty,
+                "partner": sponsorName,
+                "tier": tier,
+                "partner_logo": partnerLogo,
+                "sponsor_logo": partnerLogo,
+                if (item['sponsor'] is Map) "sponsor": item['sponsor'],
+                "link": item['shopee_url'] ?? item['tokopedia_url'] ?? "https://shopee.co.id",
+              });
+              added = true;
+            }
+          }
+          if (added && _mosaicBlocks.isNotEmpty) {
+            _mosaicBlocks
+              ..clear()
+              ..add(_generateMosaicBlock())
+              ..add(_generateMosaicBlock());
+          }
+        });
+      }
+    } catch (_) {}
+  }
+
   Future<void> _loadInitialHome() async {
     try {
       await Future.wait([
@@ -679,6 +637,7 @@ class _HomePageState extends State<HomePage> {
         _fetchShopHorizontalBanners(),
         _fetchCardSliders(),
         _fetchHomeFeed(),
+        _fetchCatalogProducts(),
       ]).timeout(const Duration(milliseconds: 1200), onTimeout: () => []);
     } catch (_) {
     } finally {
@@ -699,6 +658,7 @@ class _HomePageState extends State<HomePage> {
         _fetchBestDeals(),
         _fetchCardSliders(),
         _fetchHomeFeed(),
+        _fetchCatalogProducts(),
       ]);
     } finally {
       if (mounted) {
@@ -886,9 +846,10 @@ class _HomePageState extends State<HomePage> {
                           discPrice,
                           origPrice,
                           discPercent,
-                          item['image'] ?? 'assets/images/product_battery.png',
+                          resolveMediaUrl(item['image']),
                           partner: partnerName,
                           tier: tier,
+                          rawItem: item,
                         );
                       },
                     ),
@@ -1803,6 +1764,7 @@ class _HomePageState extends State<HomePage> {
     String assetImage, {
     required String partner,
     String tier = 'DIAMOND',
+    Map<String, dynamic>? rawItem,
   }) {
     final bool hasDiscount = discount != '0%' && discount != '0';
     final String? discountChip =
@@ -1844,7 +1806,25 @@ class _HomePageState extends State<HomePage> {
         storeTier: tier,
         storeTierIcon: SponsorTierStore.iconFor(tier),
         image: imageWidget,
-        onTap: () => context.push('/best-deals'),
+        onTap: () {
+          final partnerLogo = extractSponsorLogo(rawItem);
+          context.push(
+            '/product-detail',
+            extra: {
+              ...?rawItem,
+              'name': name,
+              'price': price.replaceAll('Rp ', 'Rp'),
+              if (hasDiscount)
+                'original_price': originalPrice.replaceAll('Rp ', 'Rp'),
+              'discount_label': ?discountChip,
+              'image': assetImage,
+              'partner': partner,
+              'tier': tier,
+              'partner_logo': partnerLogo,
+              'sponsor_logo': partnerLogo,
+            },
+          );
+        },
       ),
     );
   }
