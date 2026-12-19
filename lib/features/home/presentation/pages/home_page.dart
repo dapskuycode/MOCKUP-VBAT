@@ -323,18 +323,19 @@ class _HomePageState extends State<HomePage> {
               _promoBanners = [];
             } else {
               _promoBanners = list.map((item) {
+                final map = Map<String, dynamic>.from(item);
                 return {
-                  "id": item['id'],
-                  "title": item['title'] ?? '',
-                  "description": item['description'] ?? '',
-                  "image": item['media_path'] ?? '',
-                  "thumbnail": item['thumbnail_url'] ?? '',
-                  "sponsor": item['sponsor_name'] ?? item['sponsor']?['name'] ?? '',
-                  "tier": (item['tier'] ?? item['sponsor']?['tier'] ?? '').toString().toUpperCase(),
-                  "logo": item['sponsor']?['logo'] ?? '',
-                  "target_url": item['target_url'] ?? '',
-                  "link": item['target_url'] ?? '',
-                  "media_type": item['media_type'] ?? 'image',
+                  "id": map['id'],
+                  "title": map['title'] ?? '',
+                  "description": map['description'] ?? '',
+                  "image": resolveMediaUrl(map['media_path']),
+                  "thumbnail": resolveMediaUrl(map['thumbnail_url']),
+                  "sponsor": map['sponsor_name'] ?? map['sponsor']?['name'] ?? '',
+                  "tier": (map['tier'] ?? map['sponsor']?['tier'] ?? '').toString().toUpperCase(),
+                  "logo": extractSponsorLogo(map),
+                  "target_url": map['target_url'] ?? '',
+                  "link": map['target_url'] ?? '',
+                  "media_type": map['media_type'] ?? 'image',
                 };
               }).toList();
             }
@@ -362,18 +363,19 @@ class _HomePageState extends State<HomePage> {
               _horizontalSponsorBanners = [];
             } else {
               _horizontalSponsorBanners = list.map((item) {
+                final map = Map<String, dynamic>.from(item);
                 return {
-                  "id": item['id'],
-                  "title": item['title'] ?? '',
-                  "description": item['description'] ?? '',
-                  "image": item['media_path'] ?? '',
-                  "thumbnail": item['thumbnail_url'] ?? '',
-                  "sponsor": item['sponsor_name'] ?? item['sponsor']?['name'] ?? '',
-                  "tier": (item['tier'] ?? item['sponsor']?['tier'] ?? '').toString().toUpperCase(),
-                  "logo": item['sponsor']?['logo'] ?? '',
-                  "target_url": item['target_url'] ?? '',
-                  "link": item['target_url'] ?? '',
-                  "media_type": item['media_type'] ?? 'image',
+                  "id": map['id'],
+                  "title": map['title'] ?? '',
+                  "description": map['description'] ?? '',
+                  "image": resolveMediaUrl(map['media_path']),
+                  "thumbnail": resolveMediaUrl(map['thumbnail_url']),
+                  "sponsor": map['sponsor_name'] ?? map['sponsor']?['name'] ?? '',
+                  "tier": (map['tier'] ?? map['sponsor']?['tier'] ?? '').toString().toUpperCase(),
+                  "logo": extractSponsorLogo(map),
+                  "target_url": map['target_url'] ?? '',
+                  "link": map['target_url'] ?? '',
+                  "media_type": map['media_type'] ?? 'image',
                 };
               }).toList();
             }
@@ -401,18 +403,21 @@ class _HomePageState extends State<HomePage> {
               _cardSliders = [];
             } else {
               _cardSliders = list.map((item) {
+                final map = Map<String, dynamic>.from(item);
+                final mediaUrl = resolveMediaUrl(map['media_path']);
                 return {
-                  "id": item['id'],
-                  "title": item['title'] ?? '',
-                  "description": item['description'] ?? '',
-                  "image": item['media_path'] ?? '',
-                  "media_path": item['media_path'] ?? '',
-                  "media_type": (item['media_type'] ?? 'image').toString().toLowerCase(),
-                  "thumbnail_url": item['thumbnail_url'] ?? item['thumbnail_path'] ?? '',
-                  "sponsor": item['sponsor_name'] ?? item['sponsor']?['name'] ?? '',
-                  "tier": (item['tier'] ?? item['sponsor']?['tier'] ?? 'PARTNER').toString().toUpperCase(),
-                  "target_url": item['target_url'] ?? '',
-                  "link": item['target_url'] ?? '',
+                  "id": map['id'],
+                  "title": map['title'] ?? '',
+                  "description": map['description'] ?? '',
+                  "image": mediaUrl,
+                  "media_path": mediaUrl,
+                  "media_type": (map['media_type'] ?? 'image').toString().toLowerCase(),
+                  "thumbnail_url": resolveMediaUrl(map['thumbnail_url'] ?? map['thumbnail_path']),
+                  "sponsor": map['sponsor_name'] ?? map['sponsor']?['name'] ?? '',
+                  "logo": extractSponsorLogo(map),
+                  "tier": (map['tier'] ?? map['sponsor']?['tier'] ?? 'PARTNER').toString().toUpperCase(),
+                  "target_url": map['target_url'] ?? '',
+                  "link": map['target_url'] ?? '',
                 };
               }).toList();
             }
@@ -1599,29 +1604,13 @@ class _HomePageState extends State<HomePage> {
 
 
 
-  static const List<Map<String, dynamic>> _defaultSeparatorBanners = [
-    {
-      'title': 'Promo Sparepart & Tools Teknisi VBAT',
-      'sponsor': 'VBAT Official Partner',
-      'tier': 'DIAMOND',
-      'image': 'assets/images/banner_promo_diskon.png',
-      'target_url': 'https://shopee.co.id',
-      'media_type': 'image',
-    },
-    {
-      'title': 'Katalog BraderParts · Garansi Resmi',
-      'sponsor': 'BraderParts',
-      'tier': 'GOLD',
-      'image': 'assets/images/banner_braderparts.png',
-      'target_url': 'https://shopee.co.id',
-      'media_type': 'image',
-    },
-  ];
-
+  /// Sumber banner pemisah 3:1 (Slot B) murni dari API:
+  /// utamakan `/banners/shop-horizontal`, cadangan `/banners/hero` bila belum ada
+  /// banner horizontal terpisah. Tidak ada banner contoh lokal statis.
   List<Map<String, dynamic>> get _effectiveSeparatorBanners {
     if (_horizontalSponsorBanners.isNotEmpty) return _horizontalSponsorBanners;
     if (_promoBanners.isNotEmpty) return _promoBanners;
-    return _defaultSeparatorBanners;
+    return const [];
   }
 
   // ---- SEPARATOR BANNER (3:1 Figma 45:4046; 2x 3:1 di Tablet TB01 64:609) ----
@@ -1629,6 +1618,7 @@ class _HomePageState extends State<HomePage> {
     final bool isWideTablet =
         MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
     final banners = _effectiveSeparatorBanners;
+    if (banners.isEmpty) return const SizedBox.shrink();
     final sliderKey = blockIdx == 0
         ? const ValueKey('home_bottom_horizontal_separator_slider')
         : ValueKey('home_horizontal_separator_slider_$blockIdx');
