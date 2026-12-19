@@ -935,7 +935,9 @@ class _HomePageState extends State<HomePage> {
       );
       slivers.add(
         SliverToBoxAdapter(
-          child: SirkuitAdaptiveBody(child: _buildStaticSeparatorBanner()),
+          child: SirkuitAdaptiveBody(
+            child: _buildStaticSeparatorBanner(blockIdx: blockIdx),
+          ),
         ),
       );
     }
@@ -1590,18 +1592,51 @@ class _HomePageState extends State<HomePage> {
 
 
 
+  static const List<Map<String, dynamic>> _defaultSeparatorBanners = [
+    {
+      'title': 'Promo Sparepart & Tools Teknisi VBAT',
+      'sponsor': 'VBAT Official Partner',
+      'tier': 'DIAMOND',
+      'image': 'assets/images/banner_promo_diskon.png',
+      'target_url': 'https://shopee.co.id',
+      'media_type': 'image',
+    },
+    {
+      'title': 'Katalog BraderParts · Garansi Resmi',
+      'sponsor': 'BraderParts',
+      'tier': 'GOLD',
+      'image': 'assets/images/banner_braderparts.png',
+      'target_url': 'https://shopee.co.id',
+      'media_type': 'image',
+    },
+  ];
+
+  List<Map<String, dynamic>> get _effectiveSeparatorBanners {
+    if (_horizontalSponsorBanners.isNotEmpty) return _horizontalSponsorBanners;
+    if (_promoBanners.isNotEmpty) return _promoBanners;
+    return _defaultSeparatorBanners;
+  }
+
   // ---- SEPARATOR BANNER (3:1 Figma 45:4046; 2x 3:1 di Tablet TB01 64:609) ----
-  Widget _buildStaticSeparatorBanner() {
+  Widget _buildStaticSeparatorBanner({int blockIdx = 0}) {
     final bool isWideTablet =
         MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
-    if (isWideTablet && _horizontalSponsorBanners.length >= 2) {
+    final banners = _effectiveSeparatorBanners;
+    final sliderKey = blockIdx == 0
+        ? const ValueKey('home_bottom_horizontal_separator_slider')
+        : ValueKey('home_horizontal_separator_slider_$blockIdx');
+
+    if (isWideTablet && banners.length >= 2) {
+      final int firstIdx = (blockIdx * 2) % banners.length;
+      final int secondIdx = (firstIdx + 1) % banners.length;
       return Padding(
+        key: sliderKey,
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
         child: Row(
           children: [
             Expanded(
               child: HorizontalSponsorSlider(
-                banners: [_horizontalSponsorBanners[0]],
+                banners: [banners[firstIdx]],
                 margin: EdgeInsets.zero,
                 aspectRatio: 3.0,
                 borderRadius: 12,
@@ -1611,7 +1646,7 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(width: 16),
             Expanded(
               child: HorizontalSponsorSlider(
-                banners: [_horizontalSponsorBanners[1]],
+                banners: [banners[secondIdx]],
                 margin: EdgeInsets.zero,
                 aspectRatio: 3.0,
                 borderRadius: 12,
@@ -1624,8 +1659,8 @@ class _HomePageState extends State<HomePage> {
     }
 
     return HorizontalSponsorSlider(
-      key: const ValueKey('home_bottom_horizontal_separator_slider'),
-      banners: _horizontalSponsorBanners,
+      key: sliderKey,
+      banners: banners,
       margin: EdgeInsets.fromLTRB(
         isWideTablet ? 24 : 16,
         12,
