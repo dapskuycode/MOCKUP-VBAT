@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/analytics_tracker.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
+import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
@@ -34,97 +36,51 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   bool _isFollowingStore = false;
 
   final ScrollController _scrollController = ScrollController();
+  late Map<String, dynamic> _product;
   final List<Map<String, dynamic>> _recommendations = [];
-  bool _isLoadingMore = false;
+  final bool _isLoadingMore = false;
 
-  final List<Map<String, dynamic>> _recommendationTemplates = [
-    {
-      "type": "product",
-      "name": "Baterai Infinix Hot 10 Play BL-58BX Original",
-      "price": "Rp145.000",
-      "original_price": "Rp180.000",
-      "discount_label": "-19%",
-      "rating": "4.9",
-      "sold": "1,5 rb",
-      "partner": "BraderParts",
-      "tier": "DIAMOND",
-      "image": "assets/images/product_battery.png",
-      "link":
-          "https://shopee.co.id/Braderparts-Baterai-Battery-Batre-BL-58BX-for-Infinix-Hot-9-Play-Hot-10-Play-Hot-10S-Hot-11-Play-Hot-12-Play-i.57356590.22913463095",
-    },
-    {
-      "type": "product",
-      "name": "LCD iPhone 11 Pro Max OLED Original Quality",
-      "price": "Rp1.250.000",
-      "rating": "4.8",
-      "sold": "850",
-      "partner": "BraderParts",
-      "tier": "DIAMOND",
-      "image": "assets/images/product_lcd.png",
-      "link":
-          "https://shopee.co.id/brader_parts?categoryId=100013&entryPoint=ShopByPDP&itemId=22913463095",
-    },
-    {
-      "type": "product",
-      "name": "Obeng Set Magnetik 24 in 1 Presisi S2 Steel",
-      "price": "Rp45.000",
-      "rating": "4.8",
-      "sold": "3,2 rb",
-      "partner": "TITAN Tools",
-      "tier": "PLATINUM",
-      "image": "assets/images/product_1.png",
-      "link": "https://shopee.co.id/brader_parts",
-    },
-    {
-      "type": "product",
-      "name": "Flux Amtech NC-559-ASM Original 10cc",
-      "price": "Rp85.000",
-      "original_price": "Rp105.000",
-      "discount_label": "-18%",
-      "rating": "4.9",
-      "sold": "4,5 rb",
-      "partner": "TITAN Tools",
-      "tier": "PLATINUM",
-      "image": "assets/images/product_1.png",
-      "link": "https://shopee.co.id/brader_parts",
-    },
-    {
-      "type": "product",
-      "name": "Blower Quick 857D Hot Air Gun Digital",
-      "price": "Rp850.000",
-      "rating": "4.9",
-      "sold": "190",
-      "partner": "Pragmafix",
-      "tier": "GOLD",
-      "image": "assets/images/product_1.png",
-      "link": "https://shopee.co.id/brader_parts",
-    },
-  ];
+  String _formatRupiah(dynamic raw) {
+    if (raw == null) return 'Rp0';
+    if (raw is String && raw.trim().startsWith('Rp')) {
+      return raw.trim().replaceAll('Rp ', 'Rp');
+    }
+    final numVal = raw is num
+        ? raw
+        : (double.tryParse(raw.toString().replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0);
+    final str = numVal.toInt().toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < str.length; i++) {
+      if (i > 0 && (str.length - i) % 3 == 0) {
+        buffer.write('.');
+      }
+      buffer.write(str[i]);
+    }
+    return 'Rp${buffer.toString()}';
+  }
 
-  String get _productName =>
-      (widget.productData?["name"] ??
-              "LCD iPhone 11 Pro Max OLED Kualitas Original")
-          .toString();
+  String get _productName => (_product["name"] ?? '').toString();
 
-  String get _productPrice =>
-      (widget.productData?["price"] ?? "Rp1.250.000")
-          .toString()
-          .replaceAll('Rp ', 'Rp');
+  String get _productPrice {
+    final raw = _product["price"];
+    if (raw == null || raw.toString().trim().isEmpty) return 'Rp0';
+    return _formatRupiah(raw);
+  }
 
   String? get _originalPrice {
-    final raw = widget.productData?["original_price"]?.toString().trim();
+    final raw = _product["original_price"]?.toString().trim();
     if (raw == null || raw.isEmpty || raw == _productPrice) return null;
-    return raw.replaceAll('Rp ', 'Rp');
+    return _formatRupiah(raw);
   }
 
   String? get _promoBadgeLabel {
-    final custom = widget.productData?["badge_label"]?.toString().trim();
+    final custom = _product["badge_label"]?.toString().trim();
     if (custom != null && custom.isNotEmpty) return custom;
-    final discLabel = widget.productData?["discount_label"]?.toString().trim();
+    final discLabel = _product["discount_label"]?.toString().trim();
     if (discLabel != null && discLabel.isNotEmpty && discLabel != '0%') {
       return discLabel;
     }
-    final disc = widget.productData?["discount"]?.toString().trim();
+    final disc = _product["discount"]?.toString().trim();
     if (disc != null && disc.isNotEmpty && disc != '0%' && disc != '0') {
       return disc.startsWith('-') ? disc : '-$disc';
     }
@@ -133,19 +89,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   }
 
   String get _productImage {
-    final img =
-        widget.productData?["image"] ?? widget.productData?["image_path"];
-    if (img != null && img.toString().trim().isNotEmpty) {
-      return img.toString().trim();
-    }
+    final img = _product["image"] ?? _product["image_path"];
+    final resolved = resolveMediaUrl(img);
+    if (resolved.isNotEmpty) return resolved;
     return "assets/images/product_lcd.png";
   }
 
   List<String> get _galleryImages {
-    final rawList = widget.productData?["images"];
+    final rawList = _product["images"];
     if (rawList is List && rawList.isNotEmpty) {
       final parsed = rawList
-          .map((e) => e.toString().trim())
+          .map((e) => resolveMediaUrl(e))
           .where((e) => e.isNotEmpty)
           .toList();
       if (parsed.isNotEmpty) return parsed;
@@ -155,80 +109,202 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   String get _productLink {
     final raw =
-        widget.productData?["link"] ??
-        widget.productData?["shopee_url"] ??
-        widget.productData?["tokopedia_url"];
+        _product["link"] ?? _product["shopee_url"] ?? _product["tokopedia_url"];
     if (raw != null && raw.toString().trim().isNotEmpty) {
       return raw.toString().trim();
     }
-    return "https://shopee.co.id/brader_parts";
+    return "https://shopee.co.id";
   }
 
   bool get _isTokopedia => _productLink.toLowerCase().contains("tokopedia");
   String get _marketplaceName => _isTokopedia ? "Tokopedia" : "Shopee";
 
-  String get _partnerName =>
-      (widget.productData?["partner"] ?? "BraderParts Indonesia").toString();
+  String get _partnerName {
+    final nested = _product["sponsor"];
+    if (nested is Map && (nested["name"]?.toString().trim().isNotEmpty ?? false)) {
+      return nested["name"].toString().trim();
+    }
+    final direct = (_product["partner"] ?? _product["sponsor_name"] ?? '').toString().trim();
+    return direct.isNotEmpty ? direct : 'Mitra VBAT';
+  }
 
-  String get _partnerTier =>
-      (widget.productData?["tier"] ?? "DIAMOND").toString().toUpperCase();
+  String get _partnerTier {
+    final nested = _product["sponsor"];
+    if (nested is Map && (nested["tier"]?.toString().trim().isNotEmpty ?? false)) {
+      return nested["tier"].toString().trim().toUpperCase();
+    }
+    return (_product["tier"] ?? "PARTNER").toString().toUpperCase();
+  }
 
-  String get _partnerLogo => extractSponsorLogo(widget.productData);
+  String get _partnerLogo => extractSponsorLogo(_product);
 
-  String get _productRating =>
-      (widget.productData?["rating"] ?? '').toString().trim();
+  String get _productRating => (_product["rating"] ?? '').toString().trim();
 
-  String get _productSold =>
-      (widget.productData?["sold"] ?? '').toString().trim();
+  String get _productSold => (_product["sold"] ?? '').toString().trim();
 
   String? get _partnerProductCount {
-    final raw = widget.productData?["partner_product_count"]?.toString().trim();
+    final raw = _product["partner_product_count"]?.toString().trim();
     if (raw != null && raw.isNotEmpty) return raw;
     return null;
   }
 
   String get _productDescription {
-    if (widget.productData?["description"] != null &&
-        widget.productData!["description"].toString().trim().isNotEmpty) {
-      return widget.productData!["description"].toString();
+    if (_product["description"] != null &&
+        _product["description"].toString().trim().isNotEmpty) {
+      return _product["description"].toString();
     }
-    final nameLower = _productName.toLowerCase();
-    if (nameLower.contains("baterai") ||
-        nameLower.contains("battery") ||
-        nameLower.contains("batre")) {
-      return "Kapasitas standar pabrik, double IC protection original. Cocok untuk penggunaan harian dan garansi distributor resmi.";
-    } else if (nameLower.contains("obeng") ||
-        nameLower.contains("flux") ||
-        nameLower.contains("blower") ||
-        nameLower.contains("solder") ||
-        nameLower.contains("pinset")) {
-      return "Alat servis presisi industrial grade dengan material tahan panas dan proteksi anti-statis ESD.";
-    }
-    return "Layar OLED kualitas original dengan sentuhan presisi dan dukungan kalibrasi warna True Tone.";
+    return "Produk resmi dari $_partnerName. Kunjungi toko mitra untuk detail spesifikasi dan ketersediaan stok terbaru.";
   }
 
   @override
   void initState() {
     super.initState();
+    _product = Map<String, dynamic>.from(widget.productData ?? const {});
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
     _isWishlisted = WishlistHelper.items.any((x) => x["name"] == _productName);
 
-    _generateRecommendations(count: 6);
-
-    final productId = widget.productData?['id'] is int
-        ? widget.productData!['id'] as int
-        : null;
+    final productId = _product['id'] is int
+        ? _product['id'] as int
+        : int.tryParse((_product['id'] ?? '').toString());
     AnalyticsTracker.trackProductClick(
       productId: productId,
       productName: _productName,
     );
 
-    _scrollController.addListener(() {
-      if (_scrollController.position.pixels >=
-          _scrollController.position.maxScrollExtent - 500) {
-        _loadMoreRecommendations();
-      }
-    });
+    _fetchLiveProductAndRecommendations(productId);
+  }
+
+  Future<void> _fetchLiveProductAndRecommendations(int? productId) async {
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: SessionManager.apiBaseUrl,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 5),
+        headers: {'Accept': 'application/json'},
+      ),
+    );
+
+    // 1. Hydrate detail produk & logo sponsor asli dari server jika punya ID
+    if (productId != null && productId > 0) {
+      try {
+        final res = await dio.get('/products/$productId');
+        final data = res.data is Map ? res.data['data'] : null;
+        if (data is Map && mounted) {
+          final map = Map<String, dynamic>.from(data);
+          final String logo = extractSponsorLogo(map);
+          final List<Map<String, dynamic>> related = [];
+          if (map['related_products'] is List) {
+            for (final r in (map['related_products'] as List).whereType<Map>()) {
+              related.add(_normalizeApiProduct(Map<String, dynamic>.from(r)));
+            }
+          }
+          setState(() {
+            _product = {
+              ..._product,
+              ...map,
+              'price': _formatRupiah(
+                map['event_price'] ?? map['discount_price'] ?? map['price'],
+              ),
+              if (map['discount_price'] != null || map['event_price'] != null)
+                'original_price': _formatRupiah(map['price']),
+              if (resolveMediaUrl(map['image_path'] ?? map['image']).isNotEmpty)
+                'image': resolveMediaUrl(map['image_path'] ?? map['image']),
+              if (logo.isNotEmpty) 'partner_logo': logo,
+              if (logo.isNotEmpty) 'sponsor_logo': logo,
+            };
+            if (related.isNotEmpty) {
+              _recommendations
+                ..clear()
+                ..addAll(related);
+            }
+          });
+        }
+      } catch (_) {}
+    }
+
+    // 2. Muat rekomendasi produk asli dari API `/shop/products` bila belum terisi
+    if (_recommendations.isEmpty) {
+      try {
+        final res = await dio.get('/shop/products');
+        final list = res.data is Map ? res.data['data'] : null;
+        if (list is List && mounted) {
+          final parsed = list
+              .whereType<Map>()
+              .map((e) => _normalizeApiProduct(Map<String, dynamic>.from(e)))
+              .where((e) =>
+                  (productId == null || e['id'] != productId) &&
+                  e['name'] != _productName)
+              .take(8)
+              .toList();
+          if (parsed.isNotEmpty) {
+            setState(() {
+              _recommendations
+                ..clear()
+                ..addAll(parsed);
+            });
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 3. Bila logo sponsor masih kosong, cocokan nama toko ke `/sponsors/partners`
+    if (_partnerLogo.isEmpty && _partnerName.isNotEmpty) {
+      try {
+        final res = await dio.get('/sponsors/partners');
+        final list = res.data is Map ? res.data['data'] : null;
+        if (list is List && mounted) {
+          final targetLower = _partnerName.toLowerCase();
+          for (final s in list.whereType<Map>()) {
+            final sName = (s['name'] ?? '').toString().trim().toLowerCase();
+            if (sName == targetLower ||
+                sName.contains(targetLower) ||
+                targetLower.contains(sName)) {
+              final sLogo = extractSponsorLogo(Map<String, dynamic>.from(s));
+              if (sLogo.isNotEmpty) {
+                setState(() {
+                  _product = {
+                    ..._product,
+                    'partner': (s['name'] ?? _partnerName).toString(),
+                    'partner_logo': sLogo,
+                    'sponsor_logo': sLogo,
+                    if ((s['tier'] ?? '').toString().isNotEmpty)
+                      'tier': s['tier'].toString(),
+                  };
+                });
+              }
+              break;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  Map<String, dynamic> _normalizeApiProduct(Map<String, dynamic> raw) {
+    final sponsor = raw['sponsor'] is Map
+        ? Map<String, dynamic>.from(raw['sponsor'] as Map)
+        : null;
+    final logo = extractSponsorLogo(raw);
+    final basePrice = raw['price'];
+    final discPrice = raw['event_price'] ?? raw['discount_price'] ?? basePrice;
+    final discPct = raw['discount_percentage'];
+    return {
+      ...raw,
+      'type': 'product',
+      'name': (raw['name'] ?? '').toString(),
+      'price': _formatRupiah(discPrice),
+      if (discPrice != basePrice && basePrice != null)
+        'original_price': _formatRupiah(basePrice),
+      if (discPct is num && discPct > 0) 'discount_label': '-${discPct.toInt()}%',
+      'image': resolveMediaUrl(raw['image'] ?? raw['image_path']),
+      'partner': (sponsor?['name'] ?? raw['partner'] ?? raw['sponsor_name'] ?? 'Mitra VBAT').toString(),
+      'tier': (sponsor?['tier'] ?? raw['tier'] ?? 'PARTNER').toString().toUpperCase(),
+      'partner_logo': logo,
+      'sponsor_logo': logo,
+      'rating': (raw['rating'] ?? '').toString(),
+      'sold': (raw['sold'] ?? '').toString(),
+      'link': (raw['shopee_url'] ?? raw['tokopedia_url'] ?? raw['link'] ?? 'https://shopee.co.id').toString(),
+    };
   }
 
   void _onThemeChanged() {
@@ -240,30 +316,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
     _scrollController.dispose();
     super.dispose();
-  }
-
-  void _generateRecommendations({required int count}) {
-    final Random random = Random();
-    for (int i = 0; i < count; i++) {
-      final template =
-          _recommendationTemplates[random.nextInt(
-            _recommendationTemplates.length,
-          )];
-      _recommendations.add(Map<String, dynamic>.from(template));
-    }
-  }
-
-  void _loadMoreRecommendations() {
-    if (_isLoadingMore) return;
-    setState(() => _isLoadingMore = true);
-
-    Future.delayed(const Duration(milliseconds: 650), () {
-      if (!mounted) return;
-      setState(() {
-        _generateRecommendations(count: 6);
-        _isLoadingMore = false;
-      });
-    });
   }
 
   void _toggleWishlist() {
@@ -375,7 +427,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     final tokens = _tokens;
     final bool isDark = _isDark;
     final double screenWidth = MediaQuery.sizeOf(context).width;
-    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
     final bool isSplit = screenWidth >= SirkuitBreakpoints.mediumMax;
     final double gridHPad =
         isSplit ? max(24.0, (screenWidth - 1120) / 2) : 16.0;
@@ -702,7 +753,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   ),
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: largeText ? 0.46 : 0.55,
+                  childAspectRatio: SirkuitProductCard.gridAspectRatio(context),
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) =>
@@ -722,7 +773,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ),
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: largeText ? 0.46 : 0.55,
+                    childAspectRatio: SirkuitProductCard.gridAspectRatio(context),
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (_, _) => const ProductCardSkeleton(),

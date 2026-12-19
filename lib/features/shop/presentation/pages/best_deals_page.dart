@@ -106,80 +106,7 @@ class _BestDealsPageState extends State<BestDealsPage> {
   void _fallbackDeals() {
     if (!mounted) return;
     setState(() {
-      _products = [
-        {
-          "id": 1,
-          "name": "LCD iPhone 11 Pro Max Original Quality",
-          "category": "LCD",
-          "description":
-              "Layar jernih true-tone display dengan respon sentuh 120Hz.",
-          "price": 1250000,
-          "discount_price": 1062500,
-          "discount_percentage": 15,
-          "is_event_discount": true,
-          "badge": "DISKON 15%",
-          "image": "assets/images/product_lcd.png",
-          "shopee_url": "https://shopee.co.id/brader_parts",
-          "tokopedia_url": "https://tokopedia.com/braderparts",
-          "rating": "4.9",
-          "sold": "250+",
-          "sponsor": {"name": "BraderParts Indonesia", "tier": "PLATINUM"},
-        },
-        {
-          "id": 2,
-          "name": "Baterai Infinix Hot 9/10/11 Play BL-58BX Original",
-          "category": "Baterai",
-          "description":
-              "Baterai replacement berkapasitas 6000mAh pure original IC protection.",
-          "price": 145000,
-          "discount_price": 123250,
-          "discount_percentage": 15,
-          "is_event_discount": true,
-          "badge": "DISKON 15%",
-          "image": "assets/images/product_battery.png",
-          "shopee_url": "https://shopee.co.id/brader_parts",
-          "tokopedia_url": "https://tokopedia.com/braderparts",
-          "rating": "4.9",
-          "sold": "1.2k+",
-          "sponsor": {"name": "BraderParts Indonesia", "tier": "PLATINUM"},
-        },
-        {
-          "id": 3,
-          "name": "Solder Listrik T12 Digital Auto Sleep C210 Fast Heating",
-          "category": "Tools",
-          "description":
-              "Pemanasan super cepat dalam 2 detik dengan kontrol digital presisi.",
-          "price": 389000,
-          "discount_price": 330650,
-          "discount_percentage": 15,
-          "is_event_discount": true,
-          "badge": "HOT DEAL",
-          "image": "assets/images/product_1.png",
-          "shopee_url": "https://shopee.co.id/titan_tools",
-          "tokopedia_url": "https://tokopedia.com/titantools",
-          "rating": "4.8",
-          "sold": "540+",
-          "sponsor": {"name": "TITAN Tools", "tier": "GOLD"},
-        },
-        {
-          "id": 4,
-          "name": "Blower Quick 857D Hot Air Gun Digital SMD Rework",
-          "category": "Tools",
-          "description":
-              "Stasiun blower suhu presisi aliran udara halus tidak mudah melepuhkan PCB.",
-          "price": 850000,
-          "discount_price": 722500,
-          "discount_percentage": 15,
-          "is_event_discount": true,
-          "badge": "BEST SELLER",
-          "image": "assets/images/product_1.png",
-          "shopee_url": "https://shopee.co.id/titan_tools",
-          "tokopedia_url": "https://tokopedia.com/titantools",
-          "rating": "5.0",
-          "sold": "890+",
-          "sponsor": {"name": "TITAN Tools", "tier": "GOLD"},
-        },
-      ];
+      _products = [];
       _isLoading = false;
     });
   }
@@ -341,7 +268,6 @@ class _BestDealsPageState extends State<BestDealsPage> {
     final displayProducts = _filteredProducts;
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final int cols = SirkuitBreakpoints.productColumns(screenWidth);
-    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -517,7 +443,7 @@ class _BestDealsPageState extends State<BestDealsPage> {
                         crossAxisCount: cols,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        childAspectRatio: largeText ? 0.46 : 0.535,
+                        childAspectRatio: SirkuitProductCard.gridAspectRatio(context),
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (_, _) => const ProductCardSkeleton(),
@@ -547,7 +473,7 @@ class _BestDealsPageState extends State<BestDealsPage> {
                         crossAxisCount: cols,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        childAspectRatio: largeText ? 0.46 : 0.535,
+                        childAspectRatio: SirkuitProductCard.gridAspectRatio(context),
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) => _buildBestDealCard(

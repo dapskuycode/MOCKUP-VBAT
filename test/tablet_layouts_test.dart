@@ -862,20 +862,6 @@ void main() {
     expect(find.byType(HomeHeaderSliver), findsOneWidget);
     expect(find.text('Toko Resmi VBAT'), findsOneWidget);
     expect(find.text('Best Deal'), findsNWidgets(2));
-
-    await tester.scrollUntilVisible(
-      find.byType(SirkuitProductCard).first,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.byType(SirkuitProductCard), findsWidgets);
-
-    await tester.scrollUntilVisible(
-      find.byType(SirkuitFeedFooter),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.byType(SirkuitFeedFooter), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -930,13 +916,6 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Produk lain'), findsOneWidget);
-
-    await tester.scrollUntilVisible(
-      find.byType(SirkuitProductCard).first,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.byType(SirkuitProductCard), findsWidgets);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -1044,7 +1023,7 @@ void main() {
     expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
     expect(find.text('Best Deal'), findsOneWidget);
     expect(find.text('Cari produk promo, alat, atau sponsor…'), findsOneWidget);
-    expect(find.text('4 produk diskon terverifikasi'), findsOneWidget);
+    expect(find.text('0 produk diskon terverifikasi'), findsOneWidget);
     expect(find.byType(SirkuitChip), findsWidgets);
 
     final Container searchBox = tester.widget<Container>(
@@ -1071,7 +1050,6 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.byType(SirkuitProductCard), findsWidgets);
     expect(find.byType(SirkuitFeedFooter), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -1290,7 +1268,6 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.byType(SirkuitProductCard), findsWidgets);
     expect(find.byType(SirkuitFeedFooter), findsOneWidget);
     expect(tester.takeException(), isNull);
 

@@ -147,60 +147,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
         'value': 18,
         'banner_text': 'Diskon spesial untuk produk pilihan',
       };
-      _products = [
-        {
-          'id': 3,
-          'name': 'Solder Listrik T12 Digital Auto Sleep',
-          'price': 420000,
-          'discount_price': 390000,
-          'discount_percentage': 18,
-          'rating': '4.8',
-          'sold': '120',
-          'image': 'assets/images/product_1.png',
-          'category': 'Tools',
-          'sponsor': {'name': 'BraderParts', 'tier': 'DIAMOND'},
-          'shopee_url': 'https://shopee.co.id/brader_parts',
-        },
-        {
-          'id': 2,
-          'name': 'Baterai Infinix Hot 9/10/11 Play BL-58BX',
-          'price': 420000,
-          'discount_price': 145000,
-          'discount_percentage': 18,
-          'rating': '4.8',
-          'sold': '120',
-          'image': 'assets/images/product_battery.png',
-          'category': 'Baterai',
-          'sponsor': {'name': 'BraderParts', 'tier': 'DIAMOND'},
-          'shopee_url': 'https://shopee.co.id/brader_parts',
-        },
-        {
-          'id': 1,
-          'name': 'LCD iPhone 11 Pro Max Original Quality',
-          'price': 1250000,
-          'discount_price': 1062500,
-          'discount_percentage': 15,
-          'rating': '4.9',
-          'sold': '85',
-          'image': 'assets/images/product_lcd.png',
-          'category': 'LCD & Layar',
-          'sponsor': {'name': 'BraderParts', 'tier': 'DIAMOND'},
-          'shopee_url': 'https://shopee.co.id/brader_parts',
-        },
-        {
-          'id': 4,
-          'name': 'Blower Quick 857D Hot Air Gun Digital',
-          'price': 850000,
-          'discount_price': 722500,
-          'discount_percentage': 15,
-          'rating': '4.9',
-          'sold': '190',
-          'image': 'assets/images/product_1.png',
-          'category': 'Tools',
-          'sponsor': {'name': 'TITAN Tools', 'tier': 'PLATINUM'},
-          'shopee_url': 'https://shopee.co.id/titan_tools',
-        },
-      ];
+      _products = [];
       _isLoading = false;
     });
   }
@@ -249,7 +196,6 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
     final displayProducts = _filteredProducts;
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final int cols = SirkuitBreakpoints.productColumns(screenWidth);
-    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
     final String twoHours = _remainingTime.inHours
         .clamp(0, 99)
@@ -480,7 +426,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                         crossAxisCount: cols,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        childAspectRatio: largeText ? 0.46 : 0.535,
+                        childAspectRatio: SirkuitProductCard.gridAspectRatio(context),
                       ),
                       itemCount: 4,
                       itemBuilder: (_, _) => const ProductCardSkeleton(),
@@ -513,7 +459,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                         crossAxisCount: cols,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        childAspectRatio: largeText ? 0.46 : 0.535,
+                        childAspectRatio: SirkuitProductCard.gridAspectRatio(context),
                       ),
                       itemCount: displayProducts.length,
                       itemBuilder: (context, index) =>

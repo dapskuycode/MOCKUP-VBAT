@@ -183,7 +183,6 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
     final tokens = _tokens;
     final bool isDark = _isDark;
     final double screenWidth = MediaQuery.sizeOf(context).width;
-    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
     // CW-02: tier selalu dibersihkan lewat SponsorTierBadge supaya tidak ada
     // lagi tulisan "PLATINUM SPONSOR" di mana pun.
@@ -501,7 +500,7 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                     ),
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: largeText ? 0.46 : 0.55,
+                    childAspectRatio: SirkuitProductCard.gridAspectRatio(context),
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (context, index) => _buildProductCard(

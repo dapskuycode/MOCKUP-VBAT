@@ -66,79 +66,8 @@ class _ShopPageState extends State<ShopPage> {
   // Dynamic all store products for main catalog
   List<Map<String, dynamic>> _catalogProducts = [];
 
-  // Dynamic products for Flash Sale & Event Diskon (Synced with Web Backend)
-  List<Map<String, dynamic>> _bestDeals = [
-    {
-      "name": "LCD iPhone 11 Pro Max Original Quality",
-      "price": 1250000,
-      "discount_price": 1250000,
-      "discount_percentage": 0,
-      "image": "assets/images/product_lcd.png",
-      "partner": "BraderParts",
-      "tier": "DIAMOND",
-      "link": "https://shopee.co.id/brader_parts",
-    },
-    {
-      "name": "Baterai Infinix Hot 9/10/11 Play BL-58BX",
-      "price": 145000,
-      "discount_price": 145000,
-      "discount_percentage": 0,
-      "image": "assets/images/product_battery.png",
-      "partner": "BraderParts",
-      "tier": "DIAMOND",
-      "link": "https://shopee.co.id/brader_parts",
-    },
-    {
-      "name": "Obeng Set Magnetik 24 in 1 Presisi S2",
-      "price": 45000,
-      "discount_price": 45000,
-      "discount_percentage": 0,
-      "image": "assets/images/product_1.png",
-      "partner": "TITAN Tools",
-      "tier": "PLATINUM",
-      "link": "https://shopee.co.id/titan_tools",
-    },
-    {
-      "name": "Flux Amtech NC-559-ASM 10cc",
-      "price": 85000,
-      "discount_price": 85000,
-      "discount_percentage": 0,
-      "image": "assets/images/product_1.png",
-      "partner": "TITAN Tools",
-      "tier": "PLATINUM",
-      "link": "https://shopee.co.id/titan_tools",
-    },
-    {
-      "name": "Solder Listrik T12 Digital Auto Sleep",
-      "price": 389000,
-      "discount_price": 389000,
-      "discount_percentage": 0,
-      "image": "assets/images/product_1.png",
-      "partner": "TITAN Tools",
-      "tier": "PLATINUM",
-      "link": "https://shopee.co.id/titan_tools",
-    },
-    {
-      "name": "Blower Quick 857D Hot Air Gun Digital",
-      "price": 850000,
-      "discount_price": 850000,
-      "discount_percentage": 0,
-      "image": "assets/images/product_1.png",
-      "partner": "TITAN Tools",
-      "tier": "PLATINUM",
-      "link": "https://shopee.co.id/titan_tools",
-    },
-    {
-      "name": "Baterai Samsung S20 Ultra Original IC",
-      "price": 249000,
-      "discount_price": 249000,
-      "discount_percentage": 0,
-      "image": "assets/images/product_battery.png",
-      "partner": "BT-ACC",
-      "tier": "GOLD",
-      "link": "https://shopee.co.id",
-    },
-  ];
+  // Dynamic products for Flash Sale & Event Diskon murni dari API `/shop/best-deals`
+  List<Map<String, dynamic>> _bestDeals = [];
 
   // --- State untuk kategori yang dipilih ---
   String _selectedCategory = "Semua";
@@ -863,7 +792,6 @@ class _ShopPageState extends State<ShopPage> {
     List<Map<String, String>> products,
   ) {
     final double screenWidth = MediaQuery.sizeOf(context).width;
-    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
     final int cols = SirkuitBreakpoints.productColumns(screenWidth);
     List<Widget> slivers = [];
     int groupSize = 6;
@@ -889,7 +817,7 @@ class _ShopPageState extends State<ShopPage> {
               crossAxisCount: cols,
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: largeText ? 0.46 : 0.55,
+              childAspectRatio: SirkuitProductCard.gridAspectRatio(context),
             ),
             delegate: SliverChildBuilderDelegate((context, index) {
               if (appendTailCard && index == count) {
