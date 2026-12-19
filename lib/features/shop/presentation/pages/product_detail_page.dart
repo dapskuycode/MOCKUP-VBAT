@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/analytics_tracker.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
@@ -172,8 +173,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   String get _partnerTier =>
       (widget.productData?["tier"] ?? "DIAMOND").toString().toUpperCase();
 
-  String get _partnerLogo =>
-      (widget.productData?["partner_logo"] ?? '').toString().trim();
+  String get _partnerLogo => extractSponsorLogo(widget.productData);
 
   String get _productRating =>
       (widget.productData?["rating"] ?? '').toString().trim();

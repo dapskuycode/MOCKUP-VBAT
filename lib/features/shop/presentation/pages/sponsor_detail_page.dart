@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
@@ -955,8 +956,11 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
         ),
       ),
       onTap: () {
+        final String sponsorLogo = extractSponsorLogo(_sponsor);
         context.push('/product-detail', extra: {
+          "id": product["id"],
           "name": pTitle,
+          "description": product["description"],
           "price": pPrice,
           "price_raw": priceNum,
           "image": pImage,
@@ -964,6 +968,8 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
           "rating": pRating,
           "sold": pSold,
           "partner": sponsorName,
+          "partner_logo": sponsorLogo,
+          "sponsor_logo": sponsorLogo,
           "tier": rawTier,
           "link": pLink,
         });

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
@@ -59,6 +60,7 @@ class _BrandPageState extends State<BrandPage> {
   final TextEditingController _searchController = TextEditingController();
   final Map<String, GlobalKey> _sectionKeys = {};
   List<String> _remoteAllBrands = const [];
+  final Map<String, String> _remoteBrandLogos = {};
 
   bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
@@ -77,13 +79,24 @@ class _BrandPageState extends State<BrandPage> {
       final body = res.data is Map ? res.data as Map : const {};
       final data = body['data'];
       if (data is Map && data['all'] is List) {
-        final names = (data['all'] as List)
-            .whereType<Map>()
-            .map((e) => e['name']?.toString().trim() ?? '')
-            .where((n) => n.isNotEmpty)
-            .toList(growable: false);
+        final names = <String>[];
+        final logos = <String, String>{};
+        for (final entry in (data['all'] as List).whereType<Map>()) {
+          final name = entry['name']?.toString().trim() ?? '';
+          if (name.isEmpty) continue;
+          names.add(name);
+          final logoUrl = resolveMediaUrl(entry['logo_url'] ?? entry['logo']);
+          if (logoUrl.isNotEmpty) {
+            logos[name.toLowerCase()] = logoUrl;
+          }
+        }
         if (mounted && names.isNotEmpty) {
-          setState(() => _remoteAllBrands = names);
+          setState(() {
+            _remoteAllBrands = names;
+            _remoteBrandLogos
+              ..clear()
+              ..addAll(logos);
+          });
         }
       }
     } catch (_) {}
@@ -468,12 +481,39 @@ class _BrandPageState extends State<BrandPage> {
     );
   }
 
+  Widget _buildBrandLogoImage(String name, double fallbackIconSize) {
+    final String remoteLogo = _remoteBrandLogos[name.toLowerCase()] ?? '';
+    final Widget fallback = Center(
+      child: SirkuitIcon(SirkuitIconName.phone, size: fallbackIconSize),
+    );
+    if (remoteLogo.startsWith('http')) {
+      return Image.network(
+        remoteLogo,
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => _brandsWithLogo.contains(name.toLowerCase())
+            ? Image.asset(
+                'assets/images/brand_${name.toLowerCase()}.png',
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => fallback,
+              )
+            : fallback,
+      );
+    }
+    if (_brandsWithLogo.contains(name.toLowerCase())) {
+      return Image.asset(
+        'assets/images/brand_${name.toLowerCase()}.png',
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => fallback,
+      );
+    }
+    return fallback;
+  }
+
   Widget _buildPopularBrand(
     BuildContext context,
     String name,
     SirkuitColors tokens,
   ) {
-    final bool hasLogo = _brandsWithLogo.contains(name.toLowerCase());
     return GestureDetector(
       onTap: () => context.push('/brand-detail/$name'),
       behavior: HitTestBehavior.opaque,
@@ -489,17 +529,7 @@ class _BrandPageState extends State<BrandPage> {
             ),
             clipBehavior: Clip.antiAlias,
             padding: const EdgeInsets.all(6),
-            child: hasLogo
-                ? Image.asset(
-                    'assets/images/brand_${name.toLowerCase()}.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const Center(
-                      child: SirkuitIcon(SirkuitIconName.phone, size: 24),
-                    ),
-                  )
-                : const Center(
-                    child: SirkuitIcon(SirkuitIconName.phone, size: 24),
-                  ),
+            child: _buildBrandLogoImage(name, 24),
           ),
           const SizedBox(height: 6),
           Text(
@@ -519,7 +549,9 @@ class _BrandPageState extends State<BrandPage> {
     String name,
     SirkuitColors tokens,
   ) {
-    final bool hasLogo = _brandsWithLogo.contains(name.toLowerCase());
+    final bool hasLogo =
+        (_remoteBrandLogos[name.toLowerCase()] ?? '').isNotEmpty ||
+        _brandsWithLogo.contains(name.toLowerCase());
     return InkWell(
       onTap: () => context.push('/brand-detail/$name'),
       child: Container(
@@ -540,17 +572,7 @@ class _BrandPageState extends State<BrandPage> {
               clipBehavior: Clip.antiAlias,
               padding: hasLogo ? const EdgeInsets.all(2) : EdgeInsets.zero,
               alignment: Alignment.center,
-              child: hasLogo
-                  ? Image.asset(
-                      'assets/images/brand_${name.toLowerCase()}.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Center(
-                        child: SirkuitIcon(SirkuitIconName.phone, size: 16),
-                      ),
-                    )
-                  : const Center(
-                      child: SirkuitIcon(SirkuitIconName.phone, size: 16),
-                    ),
+              child: _buildBrandLogoImage(name, 16),
             ),
             const SizedBox(width: SirkuitSpacing.s12),
             Expanded(

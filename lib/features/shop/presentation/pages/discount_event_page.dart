@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
@@ -638,17 +639,22 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
       storeTierIcon: SponsorTierStore.iconFor(tier),
       image: imageWidget,
       onTap: () {
+        final String partnerLogo = extractSponsorLogo(prod);
         context.push(
           '/product-detail',
           extra: {
             'id': prod['id'],
             'name': name,
+            'description': prod['description'],
             'price': formattedDisc,
             'original_price': hasDiscount ? _formatRupiah(origPrice) : null,
             'discount_label': discountLabel,
             'rating': rating,
             'sold': sold,
             'partner': sponsor,
+            'partner_logo': partnerLogo,
+            'sponsor_logo': partnerLogo,
+            if (prod['sponsor'] is Map) 'sponsor': prod['sponsor'],
             'tier': tier,
             'image': imgPath.isNotEmpty ? imgPath : 'assets/images/product_1.png',
             'shopee_url': prod['shopee_url']?.toString(),

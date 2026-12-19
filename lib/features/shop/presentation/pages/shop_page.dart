@@ -8,6 +8,7 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/horizontal_sponsor_slider.dart';
@@ -742,6 +743,7 @@ class _ShopPageState extends State<ShopPage> {
                           item['image'] ?? 'assets/images/product_battery.png',
                           partnerName: partnerName,
                           partnerTier: partnerTier,
+                          partnerLogo: extractSponsorLogo(item),
                           link: (item['shopee_url'] ??
                                   item['link'] ??
                                   'https://shopee.co.id/brader_parts')
@@ -1015,6 +1017,7 @@ class _ShopPageState extends State<ShopPage> {
     String assetImage, {
     required String partnerName,
     required String partnerTier,
+    String partnerLogo = '',
     required String link,
   }) {
     final Widget imageWidget = Container(
@@ -1054,10 +1057,15 @@ class _ShopPageState extends State<ShopPage> {
             extra: {
               'name': name,
               'price': price,
+              'original_price': discount != null ? originalPrice : null,
+              'discount_label': discount,
               'image': assetImage,
               'rating': '4.9',
               'sold': '250+',
               'partner': partnerName,
+              'tier': partnerTier,
+              'partner_logo': partnerLogo,
+              'sponsor_logo': partnerLogo,
               'link': link,
             },
           );
