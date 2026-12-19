@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
-import 'package:vbat_ponsel/core/widgets/profile_bubble_chat.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/features/profile/presentation/widgets/gamification_badges_section.dart';
@@ -270,26 +269,6 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ),
                               ),
                             ),
-                          ),
-                          ValueListenableBuilder<bool>(
-                            valueListenable:
-                                SessionManager.isProfileCompleteNotifier,
-                            builder: (context, isComplete, _) {
-                              return ValueListenableBuilder<bool>(
-                                valueListenable: SessionManager.isLoggedIn,
-                                builder: (context, isLoggedIn, _) {
-                                  if (isLoggedIn && !isComplete) {
-                                    return Positioned(
-                                      right: 76,
-                                      child: ProfileBubbleChat(
-                                        onTap: _openEditProfile,
-                                      ),
-                                    );
-                                  }
-                                  return const SizedBox.shrink();
-                                },
-                              );
-                            },
                           ),
                         ],
                       ),
