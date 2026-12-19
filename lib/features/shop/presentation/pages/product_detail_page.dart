@@ -90,9 +90,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   String get _productImage {
     final img = _product["image"] ?? _product["image_path"];
-    final resolved = resolveMediaUrl(img);
-    if (resolved.isNotEmpty) return resolved;
-    return "assets/images/product_lcd.png";
+    return resolveMediaUrl(img);
   }
 
   List<String> get _galleryImages {
@@ -365,61 +363,32 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     BoxFit fit = BoxFit.cover,
     double iconSize = 64,
   }) {
-    final raw = image.trim();
-    final n = _productName.toLowerCase();
-    String fallbackAsset = "assets/images/product_1.png";
-    if (n.contains("lcd") ||
-        n.contains("layar") ||
-        n.contains("screen") ||
-        n.contains("oled")) {
-      fallbackAsset = "assets/images/product_lcd.png";
-    } else if (n.contains("baterai") ||
-        n.contains("battery") ||
-        n.contains("batre") ||
-        n.contains("bl-58bx")) {
-      fallbackAsset = "assets/images/product_battery.png";
-    }
+    final raw = resolveMediaUrl(image);
+    final Widget fallback = Center(
+      child: Icon(
+        Icons.inventory_2_outlined,
+        size: iconSize,
+        color: _tokens.textTertiary,
+      ),
+    );
 
     if (raw.startsWith("http://") || raw.startsWith("https://")) {
       return Image.network(
         raw,
         fit: fit,
-        errorBuilder: (_, _, _) => Image.asset(
-          fallbackAsset,
-          fit: fit,
-          errorBuilder: (_, _, _) => Center(
-            child: Icon(
-              Icons.inventory_2_outlined,
-              size: iconSize,
-              color: _tokens.textTertiary,
-            ),
-          ),
-        ),
+        errorBuilder: (_, _, _) => fallback,
       );
     }
 
-    String assetPath = raw;
-    if (assetPath.isEmpty ||
-        assetPath.contains("brand_apple") ||
-        assetPath.contains("brand_infinix")) {
-      assetPath = fallbackAsset;
+    if (raw.startsWith("assets/")) {
+      return Image.asset(
+        raw,
+        fit: fit,
+        errorBuilder: (_, _, _) => fallback,
+      );
     }
 
-    return Image.asset(
-      assetPath,
-      fit: fit,
-      errorBuilder: (_, _, _) => Image.asset(
-        fallbackAsset,
-        fit: fit,
-        errorBuilder: (_, _, _) => Center(
-          child: Icon(
-            Icons.inventory_2_outlined,
-            size: iconSize,
-            color: _tokens.textTertiary,
-          ),
-        ),
-      ),
-    );
+    return fallback;
   }
 
   @override
@@ -1040,8 +1009,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     BuildContext context,
     Map<String, dynamic> item,
   ) {
-    final String img = (item['image'] ?? 'assets/images/product_1.png')
-        .toString();
+    final String img = resolveMediaUrl(item['image']);
     final String rating = (item['rating'] ?? '').toString().trim();
     final String sold = (item['sold'] ?? '').toString().trim();
     final String? ratingInfo = rating.isNotEmpty

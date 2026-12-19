@@ -555,14 +555,21 @@ class _BestDealsPageState extends State<BestDealsPage> {
                 ),
               ),
             )
-          : Image.asset(
-              imgPath.isNotEmpty ? imgPath : 'assets/images/product_1.png',
+          : imgPath.startsWith('assets/')
+          ? Image.asset(
+              imgPath,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => Center(
                 child: Icon(
                   Icons.broken_image_outlined,
                   color: _tokens.textTertiary,
                 ),
+              ),
+            )
+          : Center(
+              child: Icon(
+                Icons.inventory_2_outlined,
+                color: _tokens.textTertiary,
               ),
             ),
     );
@@ -588,8 +595,7 @@ class _BestDealsPageState extends State<BestDealsPage> {
           wishlistItem: {
             'name': name,
             'price': formattedDisc,
-            'image':
-                imgPath.isNotEmpty ? imgPath : 'assets/images/product_1.png',
+            'image': imgPath,
             'link': (prod['shopee_url'] ??
                     prod['tokopedia_url'] ??
                     'https://shopee.co.id')

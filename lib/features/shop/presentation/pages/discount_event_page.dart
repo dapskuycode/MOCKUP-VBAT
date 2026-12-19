@@ -562,14 +562,21 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                 ),
               ),
             )
-          : Image.asset(
-              imgPath.isNotEmpty ? imgPath : 'assets/images/product_1.png',
+          : imgPath.startsWith('assets/')
+          ? Image.asset(
+              imgPath,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => Center(
                 child: Icon(
                   Icons.broken_image_outlined,
                   color: tokens.textTertiary,
                 ),
+              ),
+            )
+          : Center(
+              child: Icon(
+                Icons.inventory_2_outlined,
+                color: tokens.textTertiary,
               ),
             ),
     );
@@ -602,7 +609,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
             'sponsor_logo': partnerLogo,
             if (prod['sponsor'] is Map) 'sponsor': prod['sponsor'],
             'tier': tier,
-            'image': imgPath.isNotEmpty ? imgPath : 'assets/images/product_1.png',
+            'image': imgPath,
             'shopee_url': prod['shopee_url']?.toString(),
             'tokopedia_url': prod['tokopedia_url']?.toString(),
             'link':

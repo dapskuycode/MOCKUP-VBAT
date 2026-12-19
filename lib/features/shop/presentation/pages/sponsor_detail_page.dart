@@ -122,60 +122,32 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
     String name,
     SirkuitColors tokens,
   ) {
-    final raw = (image ?? "").trim();
-    String fallbackAsset = "assets/images/product_1.png";
-    final n = name.toLowerCase();
-    if (n.contains("lcd") ||
-        n.contains("layar") ||
-        n.contains("screen") ||
-        n.contains("oled")) {
-      fallbackAsset = "assets/images/product_lcd.png";
-    } else if (n.contains("baterai") ||
-        n.contains("battery") ||
-        n.contains("batre")) {
-      fallbackAsset = "assets/images/product_battery.png";
-    }
+    final raw = resolveMediaUrl(image);
+    final Widget fallback = Center(
+      child: Icon(
+        Icons.inventory_2_outlined,
+        color: tokens.textTertiary,
+        size: 32,
+      ),
+    );
 
     if (raw.startsWith("http://") || raw.startsWith("https://")) {
       return Image.network(
         raw,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Image.asset(
-          fallbackAsset,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => Center(
-            child: Icon(
-              Icons.inventory_2_outlined,
-              color: tokens.textTertiary,
-              size: 32,
-            ),
-          ),
-        ),
+        errorBuilder: (_, _, _) => fallback,
       );
     }
 
-    String assetPath = raw;
-    if (assetPath.isEmpty ||
-        assetPath.contains("brand_apple") ||
-        assetPath.contains("brand_infinix")) {
-      assetPath = fallbackAsset;
+    if (raw.startsWith("assets/")) {
+      return Image.asset(
+        raw,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
+      );
     }
 
-    return Image.asset(
-      assetPath,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Image.asset(
-        fallbackAsset,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Center(
-          child: Icon(
-            Icons.inventory_2_outlined,
-            color: tokens.textTertiary,
-            size: 32,
-          ),
-        ),
-      ),
-    );
+    return fallback;
   }
 
   @override
@@ -935,7 +907,7 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
           WishlistHelper.toggleWishlist(context, {
             "name": pTitle,
             "price": pPrice,
-            "image": pImage ?? "assets/images/product_lcd.png",
+            "image": pImage ?? "",
             "link": pLink,
           });
           setState(() {});

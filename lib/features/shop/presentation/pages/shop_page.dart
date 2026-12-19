@@ -102,9 +102,10 @@ class _ShopPageState extends State<ShopPage> {
         "rating": (p['rating'] ?? '4.9').toString(),
         "sold": (p['sold'] ?? '250+').toString(),
         "category": (p['category'] ?? 'Tools').toString(),
-        "image": (p['image'] ?? 'assets/images/product_1.png').toString(),
-        "link": (p['shopee_url'] ?? p['link'] ?? 'https://shopee.co.id/brader_parts').toString(),
+        "image": resolveMediaUrl(p['image']),
+        "link": (p['shopee_url'] ?? p['link'] ?? 'https://shopee.co.id').toString(),
         "partner": (p['sponsor'] != null && p['sponsor']['name'] != null ? p['sponsor']['name'] : (p['partner'] ?? 'Mitra VBAT')).toString(),
+        "partner_logo": extractSponsorLogo(p),
         "tier": rawTier.toString().toUpperCase(),
       };
     }).toList();
@@ -609,7 +610,7 @@ class _ShopPageState extends State<ShopPage> {
                           discPrice,
                           origPrice,
                           discLabel,
-                          item['image'] ?? 'assets/images/product_battery.png',
+                          resolveMediaUrl(item['image']),
                           partnerName: partnerName,
                           partnerTier: partnerTier,
                           partnerLogo: extractSponsorLogo(item),
@@ -1105,7 +1106,7 @@ class _ShopPageState extends State<ShopPage> {
     final String price = product['price'] ?? '';
     final String rating = product['rating'] ?? '';
     final String sold = product['sold'] ?? '';
-    final String image = product['image'] ?? 'assets/images/product_1.png';
+    final String image = resolveMediaUrl(product['image']);
     final String storeName = (product['partner'] ?? 'Mitra VBAT').toString();
     final String storeTier = (product['tier'] ?? 'PARTNER').toString();
 

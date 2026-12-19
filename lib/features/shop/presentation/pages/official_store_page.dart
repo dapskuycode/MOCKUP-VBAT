@@ -80,99 +80,10 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
     }
     if (!mounted) return;
     setState(() {
-      _items = _defaultCatalog;
+      _items = const [];
       _isLoading = false;
     });
   }
-
-  static const List<Map<String, dynamic>> _defaultCatalog = [
-    {
-      'id': 901,
-      'name': 'E-book Skema Power Android',
-      'category': 'E-book',
-      'price': 79000,
-      'badge': 'Resmi',
-      'ratingInfo': 'Baca di aplikasi',
-      'store': 'VBAT Official',
-      'tier': 'Diamond',
-      'is_in_app': true,
-      'description':
-          'Panduan lengkap membaca skema jalur power Android dari titik ukur dasar hingga analisa short.',
-    },
-    {
-      'id': 902,
-      'name': 'Kaos VBAT Teknisi · Hitam',
-      'category': 'Kaos',
-      'price': 125000,
-      'badge': 'Resmi',
-      'ratingInfo': 'Beli di marketplace',
-      'store': 'VBAT Official',
-      'tier': 'Diamond',
-      'is_in_app': false,
-      'shopee_url': 'https://shopee.co.id/vbatponsel',
-      'tokopedia_url': 'https://tokopedia.com/vbatponsel',
-      'description':
-          'Kaos resmi teknisi VBAT berbahan cotton combed 24s nyaman dipakai servis harian.',
-    },
-    {
-      'id': 903,
-      'name': 'E-book Reball IC untuk Pemula',
-      'category': 'E-book',
-      'price': 99000,
-      'badge': 'Resmi',
-      'ratingInfo': 'Baca di aplikasi',
-      'store': 'VBAT Official',
-      'tier': 'Diamond',
-      'is_in_app': true,
-      'description':
-          'Langkah praktis angkat, bersihkan, cetak kaki, dan pasang ulang IC BGA secara presisi.',
-    },
-    {
-      'id': 904,
-      'name': 'Kaos VBAT Alumni · Navy',
-      'category': 'Kaos',
-      'price': 125000,
-      'badge': 'Resmi',
-      'ratingInfo': 'Beli di marketplace',
-      'store': 'VBAT Official',
-      'tier': 'Diamond',
-      'is_in_app': false,
-      'shopee_url': 'https://shopee.co.id/vbatponsel',
-      'tokopedia_url': 'https://tokopedia.com/vbatponsel',
-      'description':
-          'Kaos edisi alumni VBAT Ponsel warna navy dengan sablon tahan cuci.',
-    },
-    {
-      'id': 905,
-      'name': 'Sticker Pack & Lanyard VBAT',
-      'category': 'Merchandise',
-      'price': 45000,
-      'badge': 'Resmi',
-      'ratingInfo': 'Beli di marketplace',
-      'store': 'VBAT Official',
-      'tier': 'Diamond',
-      'is_in_app': false,
-      'shopee_url': 'https://shopee.co.id/vbatponsel',
-      'tokopedia_url': 'https://tokopedia.com/vbatponsel',
-      'description':
-          'Set lanyard pengenal alumni dan stiker vinyl anti gores untuk meja kerja.',
-    },
-    {
-      'id': 906,
-      'name': 'Multitester Pouch VBAT',
-      'category': 'Merchandise',
-      'price': 85000,
-      'badge': 'Resmi',
-      'ratingInfo': 'Beli di marketplace',
-      'store': 'VBAT Official',
-      'tier': 'Diamond',
-      'is_in_app': false,
-      'shopee_url': 'https://shopee.co.id/vbatponsel',
-      'tokopedia_url': 'https://tokopedia.com/vbatponsel',
-      'description':
-          'Pouch pelindung multitester dan obeng presisi untuk servis panggilan.',
-    },
-  ];
 
   String _formatRupiah(num value) {
     final str = value.toInt().toString();
