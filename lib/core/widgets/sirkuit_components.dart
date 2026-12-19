@@ -252,6 +252,66 @@ class SirkuitChip extends StatelessWidget {
   }
 }
 
+enum SirkuitBadgeVariant { promo, premium, locked, newItem }
+
+/// Badge kecil standar Figma `Badge` (`2:32`):
+/// - `promo` (`BEST DEAL`): latar `#FD761A`, teks `#1A0B00`.
+/// - `premium` (`PREMIUM`): latar `#1B4F9B`, teks `#FFFFFF`.
+/// - `locked` (`TERKUNCI`): latar `bgMuted`, border `1px borderStrong`, teks `textSecondary`.
+/// - `newItem` (`BARU`): latar `#10B981`, teks `#1A0B00`.
+class SirkuitBadge extends StatelessWidget {
+  final String label;
+  final SirkuitBadgeVariant variant;
+
+  const SirkuitBadge({
+    super.key,
+    required this.label,
+    this.variant = SirkuitBadgeVariant.promo,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    final (Color bg, Color fg, Border? border) = switch (variant) {
+      SirkuitBadgeVariant.promo => (
+        tokens.badgePromo,
+        tokens.badgeOnPromo,
+        null,
+      ),
+      SirkuitBadgeVariant.premium => (
+        tokens.bgBrand,
+        tokens.textOnBrand,
+        null,
+      ),
+      SirkuitBadgeVariant.locked => (
+        tokens.bgMuted,
+        tokens.textSecondary,
+        Border.all(color: tokens.borderStrong),
+      ),
+      SirkuitBadgeVariant.newItem => (
+        tokens.statusSuccess,
+        tokens.badgeOnPromo,
+        null,
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
+        border: border,
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: SirkuitTypography.labelSm(fg),
+      ),
+    );
+  }
+}
+
 enum SirkuitStatusKind { success, pending, review, failed }
 
 /// Pill status standar Sirkuit (Figma `StatusPill` `2:45`).
@@ -409,21 +469,9 @@ class SirkuitProductCard extends StatelessWidget {
                       Positioned(
                         top: SirkuitSpacing.s8,
                         left: SirkuitSpacing.s8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: tokens.badgePromo,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            discountLabel!,
-                            style: SirkuitTypography.labelSm(
-                              tokens.badgeOnPromo,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                          ),
+                        child: SirkuitBadge(
+                          label: discountLabel!,
+                          variant: SirkuitBadgeVariant.promo,
                         ),
                       ),
                     if (topRightOverlay != null)
@@ -510,7 +558,7 @@ class SirkuitProductCard extends StatelessWidget {
                             if (storeTier != null && storeTier!.isNotEmpty) ...[
                               SponsorTierBadge(
                                 rawTier: storeTier!,
-                                iconSize: 10,
+                                size: TierBadgeSize.s,
                                 iconOnly: true,
                                 iconSource: storeTierIcon,
                               ),

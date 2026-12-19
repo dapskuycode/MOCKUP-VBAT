@@ -79,11 +79,17 @@ Color? tierColorFromHex(String? raw) {
   return value == null ? null : Color(value);
 }
 
-/// Badge tier sponsor.
+/// Ukuran standar Figma `TierBadge` (`26:81`):
+/// - [TierBadgeSize.s]: ikon saja (`18×18`, radius `5`, glyph `12`).
+/// - [TierBadgeSize.m]: kartu toko/produk (`22×22`, radius `6`, glyph `14`, teks `11` ExtraBold).
+/// - [TierBadgeSize.l]: header toko (`28×28`, radius `7`, glyph `18`, teks `13` ExtraBold).
+enum TierBadgeSize { s, m, l }
+
+/// Badge tier sponsor standar Figma `TierBadge` (`26:81`).
 ///
-/// Desain mengikuti usulan PO: kotak ikon berwarna di kiri, label gelap
-/// menempel di kanan dengan sudut luar membulat. Bentuk ini sama dengan badge
-/// resmi pada aplikasi marketplace sehingga langsung dikenali pengguna.
+/// Desain mengikuti usulan PO (gaya badge Mall): kotak ikon bergradasi warna
+/// tier di lapisan depan (`z: 2`) dengan sorotan atas halus dan bayangan lembut,
+/// menumpuk `4 dp` di atas pill label gelap `#15161A` di lapisan belakang (`z: 1`).
 ///
 /// Ikon diambil dari server lebih dahulu ([TierIconSource.url]). Bila server
 /// belum mengirim ikon, ikon bawaan Flutter yang dipakai. Ikon dari server
@@ -94,6 +100,10 @@ class SponsorTierBadge extends StatelessWidget {
   final double fontSize;
   final double iconSize;
   final EdgeInsetsGeometry padding;
+
+  /// Ukuran resmi Figma (`S`, `M`, `L`). Jika `null`, disimpulkan otomatis
+  /// dari [iconOnly], [fontSize], dan [iconSize] demi kompatibilitas pemanggil lama.
+  final TierBadgeSize? size;
 
   /// Warna dari server (`badge_color`).
   final Color? tierColor;
@@ -133,9 +143,10 @@ class SponsorTierBadge extends StatelessWidget {
   const SponsorTierBadge({
     super.key,
     required this.rawTier,
-    this.fontSize = 9.0,
-    this.iconSize = 11.0,
+    this.fontSize = 11.0,
+    this.iconSize = 14.0,
     this.padding = const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    this.size,
     this.tierColor,
     this.tierLabelOverride,
     this.iconSource,
@@ -195,6 +206,51 @@ class SponsorTierBadge extends StatelessWidget {
     return fromServer ?? getFallbackColor(tierName);
   }
 
+  /// Gradasi vertikal resmi Figma `TierBadge` (`26:81`) bila server tidak
+  /// mengirim warna khusus. Jika [fromServer] ada, gradasi diturunkan dari
+  /// warna server tersebut agar tetap berkilau seragam.
+  static List<Color> getTierGradientColors(
+    String tierName, {
+    Color? fromServer,
+  }) {
+    if (fromServer != null) {
+      return [
+        Color.lerp(fromServer, Colors.white, 0.16) ?? fromServer,
+        Color.lerp(fromServer, Colors.black, 0.08) ?? fromServer,
+      ];
+    }
+    switch (tierName.toLowerCase()) {
+      case 'diamond':
+        return const [Color(0xFF38C8E1), Color(0xFF00A9C8)];
+      case 'platinum':
+        return const [Color(0xFF9980E7), Color(0xFF7255CE)];
+      case 'gold':
+        return const [Color(0xFFE7BB4D), Color(0xFFCE9B19)];
+      case 'silver':
+        return const [Color(0xFFA4AEBB), Color(0xFF7F8B9B)];
+      case 'bronze':
+        return const [Color(0xFFCF9D72), Color(0xFFB27744)];
+      case 'kontribusi':
+        return const [Color(0xFF7FA8BB), Color(0xFF54849B)];
+      case 'free':
+        return const [Color(0xFFB2B7C1), Color(0xFF9096A1)];
+      default:
+        final base = getFallbackColor(tierName);
+        return [
+          Color.lerp(base, Colors.white, 0.16) ?? base,
+          Color.lerp(base, Colors.black, 0.08) ?? base,
+        ];
+    }
+  }
+
+  /// Resolusi ukuran resmi Figma (`S`, `M`, `L`).
+  TierBadgeSize get resolvedSize {
+    if (size != null) return size!;
+    if (iconOnly) return TierBadgeSize.s;
+    if (fontSize >= 12.5 || iconSize >= 16.0) return TierBadgeSize.l;
+    return TierBadgeSize.m;
+  }
+
   /// Ikon cadangan bila server tidak mengirim ikon.
   static IconData getFallbackIcon(String tierName) {
     final lower = tierName.toLowerCase();
@@ -221,79 +277,131 @@ class SponsorTierBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String tierName = tierLabelOverride ?? cleanTierName(rawTier);
-    final Color color = getTierColor(
+    final Color? serverColor = tierColor ?? iconSource?.color;
+    final List<Color> gradientColors = getTierGradientColors(
       tierName,
-      fromServer: tierColor ?? iconSource?.color,
+      fromServer: serverColor,
     );
+    final TierBadgeSize activeSize = resolvedSize;
 
-    // Ukuran kotak ikon dan label dihitung dari `iconSize`/`fontSize` supaya
-    // proporsinya tetap sama di semua tempat pemakaian.
-    final double boxSize = (iconSize * 2.5).clamp(18.0, 40.0);
-    final double glyphSize = (iconSize * 1.55).clamp(11.0, 26.0);
-    final double radius = (boxSize * 0.26).clamp(4.0, 11.0);
-    final EdgeInsets labelPad = EdgeInsets.symmetric(
-      horizontal: (padding.horizontal / 2 + 8).clamp(7.0, 16.0),
-      vertical: (padding.vertical / 2 + 3).clamp(3.0, 8.0),
-    );
+    // Dimensi presisi Figma `TierBadge` (`26:81`):
+    // S: 18×18, r5, glyph 12 (ikon saja)
+    // M: 22×22, r6, glyph 14, overlap 4, label pl:12 pr:8 py:4 r7, text 11 w800
+    // L: 28×28, r7, glyph 18, overlap 4, label pl:14 pr:10 py:6 r8, text 13 w800
+    final (
+      double boxSize,
+      double boxRadius,
+      double glyphSize,
+      EdgeInsets labelPad,
+      double labelRightRadius,
+      double labelFontSize,
+    ) = switch (activeSize) {
+      TierBadgeSize.s => (
+        18.0,
+        5.0,
+        12.0,
+        EdgeInsets.zero,
+        0.0,
+        0.0,
+      ),
+      TierBadgeSize.m => (
+        22.0,
+        6.0,
+        14.0,
+        const EdgeInsets.fromLTRB(12, 4, 8, 4),
+        7.0,
+        11.0,
+      ),
+      TierBadgeSize.l => (
+        28.0,
+        7.0,
+        18.0,
+        const EdgeInsets.fromLTRB(14, 6, 10, 6),
+        8.0,
+        13.0,
+      ),
+    };
 
-    final Widget glyph = _buildGlyph(
-      tierName: tierName,
-      size: iconOnly ? (iconSize * 0.96).clamp(8.0, 20.0) : glyphSize,
-    );
-
-    final double compactBox = iconOnly
-        ? (iconSize * 1.44).clamp(14.0, 32.0)
-        : boxSize;
-    final double compactRadius = iconOnly ? 4.0 : radius;
+    const double overlap = 4.0;
+    final Widget glyph = _buildGlyph(tierName: tierName, size: glyphSize);
 
     final Widget iconBox = Container(
-      width: compactBox,
-      height: compactBox,
+      width: boxSize,
+      height: boxSize,
       decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(compactRadius),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(boxRadius),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
+            color: Color(0x29000000),
             blurRadius: 2,
-            offset: const Offset(0, 1),
+            offset: Offset(0, 1),
           ),
         ],
       ),
-      alignment: Alignment.center,
-      child: glyph,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(boxRadius),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: gradientColors,
+                ),
+              ),
+            ),
+            // Sorotan atas halus (`inset 0px 1px 0px 0px #FFFFFF59` Figma)
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 1,
+              child: ColoredBox(color: Color(0x59FFFFFF)),
+            ),
+            Center(child: glyph),
+          ],
+        ),
+      ),
     );
 
-    if (iconOnly) return iconBox;
+    if (iconOnly || activeSize == TierBadgeSize.s) {
+      return iconBox;
+    }
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
+    // Urutan Stack: label gelap (#15161A) di belakang (z: 1) masuk 4 dp di bawah
+    // sisi kanan kotak ikon, dan kotak ikon di depan (z: 2) sesuai Figma `26:81`.
+    return Stack(
+      alignment: Alignment.centerLeft,
+      clipBehavior: Clip.none,
       children: [
-        iconBox,
-        Transform.translate(
-          offset: Offset(-boxSize * 0.16, 0),
+        Padding(
+          padding: EdgeInsets.only(left: boxSize - overlap),
           child: Container(
             padding: labelPad,
             decoration: BoxDecoration(
               color: const Color(0xFF15161A),
               borderRadius: BorderRadius.only(
-                topRight: Radius.circular(radius + 1),
-                bottomRight: Radius.circular(radius + 1),
+                topRight: Radius.circular(labelRightRadius),
+                bottomRight: Radius.circular(labelRightRadius),
               ),
             ),
             child: Text(
               tierName,
+              maxLines: 1,
+              softWrap: false,
               style: TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w800,
-                fontSize: fontSize,
+                fontSize: labelFontSize,
                 letterSpacing: -0.2,
                 height: 1.0,
               ),
             ),
           ),
         ),
+        iconBox,
       ],
     );
   }
