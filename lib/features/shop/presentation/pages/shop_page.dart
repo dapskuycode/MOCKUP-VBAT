@@ -313,14 +313,16 @@ class _ShopPageState extends State<ShopPage> {
               _horizontalSponsorBanners = [];
             } else {
               _horizontalSponsorBanners = list.map((item) {
+                final map = Map<String, dynamic>.from(item);
                 return {
-                  "id": item['id'],
-                  "title": item['title'] ?? '',
-                  "sponsor": item['sponsor_name'] ?? item['sponsor']?['name'] ?? 'Sponsor',
-                  "tier": (item['tier'] ?? item['sponsor']?['tier'] ?? 'PARTNER').toString().toUpperCase(),
-                  "image": item['media_path'] ?? 'assets/images/banner_braderparts.png',
-                  "media_type": item['media_type'] ?? 'image',
-                  "link": item['target_url'] ?? 'https://shopee.co.id',
+                  "id": map['id'],
+                  "title": map['title'] ?? '',
+                  "sponsor": map['sponsor_name'] ?? map['sponsor']?['name'] ?? 'Sponsor',
+                  "tier": (map['tier'] ?? map['sponsor']?['tier'] ?? 'PARTNER').toString().toUpperCase(),
+                  "image": resolveMediaUrl(map['media_path']),
+                  "logo": extractSponsorLogo(map),
+                  "media_type": map['media_type'] ?? 'image',
+                  "link": map['target_url'] ?? 'https://shopee.co.id',
                 };
               }).toList();
             }
@@ -980,23 +982,8 @@ class _ShopPageState extends State<ShopPage> {
     );
   }
 
-  // Backlog 2.2: Dynamic horizontal sponsor banners (1 - 6 slides)
-  List<Map<String, dynamic>> _horizontalSponsorBanners = [
-    {
-      "title": "Diskon Akbar BraderParts 30%",
-      "sponsor": "BraderParts Indonesia",
-      "tier": "PLATINUM",
-      "image": "assets/images/banner_braderparts.png",
-      "link": "https://shopee.co.id/brader_parts",
-    },
-    {
-      "title": "TITAN Tools: Peralatan Presisi Teknisi",
-      "sponsor": "TITAN Tools Official",
-      "tier": "GOLD",
-      "image": "assets/images/banner_promo_diskon.png",
-      "link": "https://tokopedia.com",
-    },
-  ];
+  // Backlog 2.2: Dynamic horizontal sponsor banners dari API `/banners/shop-horizontal`
+  List<Map<String, dynamic>> _horizontalSponsorBanners = [];
 
   // --- Sponsor Banner Carousel (disisipkan setiap 12 card produk - rasio sama persis dengan Beranda) ---
   Widget _buildSponsorBanner(int groupIndex) {
