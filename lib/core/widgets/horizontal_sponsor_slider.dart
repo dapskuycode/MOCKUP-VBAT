@@ -138,10 +138,20 @@ class _HorizontalSponsorSliderState extends State<HorizontalSponsorSlider> {
                         imgPath.endsWith('.mov');
 
                     Widget mediaWidget;
+                    final Widget fallbackBanner = Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xFF1B4F9B), Color(0xFF0D284F)],
+                        ),
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.broken_image_rounded, color: Colors.white54, size: 36),
+                      ),
+                    );
                     if (isVideo) {
                       mediaWidget = VideoPreviewWidget(
                         videoUrl: imgPath,
-                        fallbackImage: 'assets/images/banner_braderparts.png',
+                        fallbackImage: '',
                         priority: widget.figmaCleanStyle ? 10 : 5,
                         showMuteButton: true,
                         showProgressBar: true,
@@ -150,32 +160,16 @@ class _HorizontalSponsorSliderState extends State<HorizontalSponsorSlider> {
                       mediaWidget = Image.network(
                         imgPath,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Color(0xFF1B4F9B), Color(0xFF0D284F)],
-                            ),
-                          ),
-                          child: const Center(
-                            child: Icon(Icons.broken_image_rounded, color: Colors.white54, size: 36),
-                          ),
-                        ),
+                        errorBuilder: (_, _, _) => fallbackBanner,
+                      );
+                    } else if (imgPath.startsWith('assets/')) {
+                      mediaWidget = Image.asset(
+                        imgPath,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => fallbackBanner,
                       );
                     } else {
-                      mediaWidget = Image.asset(
-                        imgPath.isNotEmpty ? imgPath : 'assets/images/banner_braderparts.png',
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Color(0xFF1B4F9B), Color(0xFF0D284F)],
-                            ),
-                          ),
-                          child: const Center(
-                            child: Icon(Icons.broken_image_rounded, color: Colors.white54, size: 36),
-                          ),
-                        ),
-                      );
+                      mediaWidget = fallbackBanner;
                     }
 
                     final String targetUrl = (banner['link'] ?? banner['target_url'] ?? 'https://shopee.co.id').toString();

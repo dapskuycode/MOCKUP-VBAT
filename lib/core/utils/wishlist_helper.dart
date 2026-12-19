@@ -75,9 +75,13 @@ class WishlistHelper {
             items.clear();
             for (final item in backendData) {
               items.add({
+                'id': item['id'],
                 'name': item['name']?.toString() ?? '',
                 'price': item['price']?.toString() ?? '',
-                'image': item['image']?.toString() ?? 'assets/images/product_battery.png',
+                'image': item['image']?.toString() ?? '',
+                'partner': item['partner']?.toString() ?? '',
+                'tier': item['tier']?.toString() ?? '',
+                'partner_logo': item['partner_logo']?.toString() ?? '',
                 'link': item['link']?.toString() ?? '',
               });
             }
@@ -104,14 +108,17 @@ class WishlistHelper {
 
   static Widget buildThumbnail(String? image, String name, {double size = 60}) {
     final raw = (image ?? "").trim();
-    final n = name.toLowerCase();
-
-    String fallbackAsset = "assets/images/product_1.png";
-    if (n.contains("lcd") || n.contains("layar") || n.contains("screen") || n.contains("oled")) {
-      fallbackAsset = "assets/images/product_lcd.png";
-    } else if (n.contains("baterai") || n.contains("battery") || n.contains("batre") || n.contains("bl-58bx")) {
-      fallbackAsset = "assets/images/product_battery.png";
-    }
+    final Widget fallbackIcon = SizedBox(
+      width: size,
+      height: size,
+      child: const Center(
+        child: Icon(
+          Icons.inventory_2_outlined,
+          color: Colors.grey,
+          size: 24,
+        ),
+      ),
+    );
 
     if (raw.startsWith("http://") || raw.startsWith("https://")) {
       return Image.network(
@@ -135,44 +142,21 @@ class WishlistHelper {
             ),
           );
         },
-        errorBuilder: (context, error, stackTrace) => Image.asset(
-          fallbackAsset,
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) => const Icon(
-            Icons.inventory_2_outlined,
-            color: Colors.grey,
-            size: 24,
-          ),
-        ),
+        errorBuilder: (context, error, stackTrace) => fallbackIcon,
       );
     }
 
-    String assetPath = raw;
-    if (assetPath.isEmpty ||
-        assetPath.contains("brand_apple") ||
-        assetPath.contains("brand_infinix")) {
-      assetPath = fallbackAsset;
-    }
-
-    return Image.asset(
-      assetPath,
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      errorBuilder: (context, error, stackTrace) => Image.asset(
-        fallbackAsset,
+    if (raw.startsWith("assets/")) {
+      return Image.asset(
+        raw,
         width: size,
         height: size,
         fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => const Icon(
-          Icons.inventory_2_outlined,
-          color: Colors.grey,
-          size: 24,
-        ),
-      ),
-    );
+        errorBuilder: (context, error, stackTrace) => fallbackIcon,
+      );
+    }
+
+    return fallbackIcon;
   }
 
   static bool isWishlisted(String productName) {
