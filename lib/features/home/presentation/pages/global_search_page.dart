@@ -927,11 +927,13 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => _buildPlaceholder(tokens),
             )
-          : Image.asset(
-              image.isNotEmpty ? image : 'assets/images/product_lcd.png',
+          : image.startsWith('assets/')
+          ? Image.asset(
+              image,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => _buildPlaceholder(tokens),
-            ),
+            )
+          : _buildPlaceholder(tokens),
     );
   }
 

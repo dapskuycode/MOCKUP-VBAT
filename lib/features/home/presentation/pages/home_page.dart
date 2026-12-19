@@ -837,7 +837,7 @@ class _HomePageState extends State<HomePage> {
                             item['sponsor'] != null &&
                                 item['sponsor']['name'] != null
                             ? item['sponsor']['name'].toString()
-                            : (item['partner'] ?? 'BraderParts');
+                            : (item['partner'] ?? 'Mitra VBAT');
                         final tier =
                             (item['sponsor']?['tier'] ?? item['tier'] ?? 'PARTNER')
                                 .toString();
@@ -1355,14 +1355,18 @@ class _HomePageState extends State<HomePage> {
                 child: SirkuitIcon(SirkuitIconName.box, size: 32),
               ),
             )
-          : Image.asset(
-              img.isNotEmpty ? img : 'assets/images/product_1.png',
+          : img.startsWith('assets/')
+          ? Image.asset(
+              img,
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
               errorBuilder: (_, _, _) => const Center(
                 child: SirkuitIcon(SirkuitIconName.box, size: 32),
               ),
+            )
+          : const Center(
+              child: SirkuitIcon(SirkuitIconName.box, size: 32),
             ),
     );
 

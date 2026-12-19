@@ -195,7 +195,7 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
         : 0.7;
 
     final String storeName =
-        (widget.item['sponsor_name'] ?? widget.item['partner'] ?? 'BraderParts')
+        (widget.item['sponsor_name'] ?? widget.item['partner'] ?? 'Mitra VBAT')
             .toString()
             .trim();
     final String ctaLabel =
