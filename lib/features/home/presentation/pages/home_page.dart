@@ -8,6 +8,7 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/features/shop/data/repositories/feed_repository.dart';
@@ -638,17 +639,23 @@ class _HomePageState extends State<HomePage> {
             } else if (type == 'product') {
               final name = item['name'] ?? '';
               if (!_productTemplates.any((p) => p['name'] == name)) {
+                final String partnerLogo = extractSponsorLogo(item);
                 _productTemplates.insert(0, {
                   "id": item['id'],
                   "type": "product",
                   "name": name,
+                  "description": item['description'] ?? "",
                   "price": _formatRupiah(item['price'] ?? 0),
-                  "rating": "",
-                  "sold": "",
-                  "image": item['image'] ?? "",
+                  "rating": item['rating']?.toString() ?? "",
+                  "sold": item['sold']?.toString() ?? "",
+                  "image": resolveMediaUrl(item['image']),
                   "isMitra": true,
                   "partner": item['sponsor']?['name'] ?? "",
-                  "link": item['shopee_url'] ?? "https://shopee.co.id/brader_parts",
+                  "tier": item['sponsor']?['tier'] ?? "",
+                  "partner_logo": partnerLogo,
+                  "sponsor_logo": partnerLogo,
+                  if (item['sponsor'] is Map) "sponsor": item['sponsor'],
+                  "link": item['shopee_url'] ?? item['tokopedia_url'] ?? "https://shopee.co.id/brader_parts",
                 });
               }
             }

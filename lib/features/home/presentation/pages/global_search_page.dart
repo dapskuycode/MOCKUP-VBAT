@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
@@ -965,25 +966,30 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                   border: Border.all(color: tokens.borderDefault),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: logo.startsWith('http')
-                    ? Image.network(
-                        logo,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Icon(
-                          Icons.storefront_rounded,
-                          color: tokens.textBrand,
-                        ),
-                      )
-                    : Image.asset(
-                        logo.isNotEmpty
-                            ? logo
-                            : 'assets/images/logo_braderparts.png',
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Icon(
-                          Icons.storefront_rounded,
-                          color: tokens.textBrand,
-                        ),
+                child: () {
+                  final resolvedLogo = resolveMediaUrl(logo);
+                  if (resolvedLogo.startsWith('http')) {
+                    return Image.network(
+                      resolvedLogo,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Center(
+                        child: SirkuitIcon(SirkuitIconName.shop, size: 22),
                       ),
+                    );
+                  }
+                  if (resolvedLogo.isNotEmpty) {
+                    return Image.asset(
+                      resolvedLogo,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Center(
+                        child: SirkuitIcon(SirkuitIconName.shop, size: 22),
+                      ),
+                    );
+                  }
+                  return const Center(
+                    child: SirkuitIcon(SirkuitIconName.shop, size: 22),
+                  );
+                }(),
               ),
               const SizedBox(width: SirkuitSpacing.s12),
               Expanded(
