@@ -9,6 +9,7 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
+import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
@@ -141,11 +142,9 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
     if (!mounted) return;
     setState(() {
       _event ??= {
-        'name': 'Flash Event Diskon',
-        'badge_label': 'BEST DEAL',
-        'type': 'percentage',
-        'value': 18,
-        'banner_text': 'Diskon spesial untuk produk pilihan',
+        'name': 'Event Diskon',
+        'badge_label': 'EVENT',
+        'banner_text': 'Belum ada event diskon aktif saat ini',
       };
       _products = [];
       _isLoading = false;
@@ -555,31 +554,20 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
           ? Image.network(
               imgPath,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.broken_image_outlined,
-                  color: tokens.textTertiary,
-                ),
-              ),
+              errorBuilder: (_, _, _) =>
+                  SirkuitProductCard.placeholder(context),
             )
           : imgPath.startsWith('assets/')
           ? Image.asset(
               imgPath,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.broken_image_outlined,
-                  color: tokens.textTertiary,
-                ),
-              ),
+              errorBuilder: (_, _, _) =>
+                  SirkuitProductCard.placeholder(context),
             )
-          : Center(
-              child: Icon(
-                Icons.inventory_2_outlined,
-                color: tokens.textTertiary,
-              ),
-            ),
+          : SirkuitProductCard.placeholder(context),
     );
+
+    final bool isFav = WishlistHelper.isWishlisted(name);
 
     return SirkuitProductCard(
       title: name,
@@ -591,6 +579,33 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
       storeTier: tier,
       storeTierIcon: SponsorTierStore.iconFor(tier),
       image: imageWidget,
+      topRightOverlay: GestureDetector(
+        onTap: () {
+          WishlistHelper.toggleWishlist(context, {
+            'id': prod['id'],
+            'name': name,
+            'price': formattedDisc,
+            'image': imgPath,
+            'partner': sponsor,
+            'tier': tier,
+            'link': (prod['shopee_url'] ?? prod['tokopedia_url'] ?? '').toString(),
+          });
+          setState(() {});
+        },
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: tokens.bgSurface.withValues(alpha: 0.9),
+            shape: BoxShape.circle,
+            border: _isDark ? Border.all(color: tokens.borderDefault) : null,
+          ),
+          child: Icon(
+            isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: isFav ? tokens.statusDanger : tokens.textSecondary,
+            size: 16,
+          ),
+        ),
+      ),
       onTap: () {
         final String partnerLogo = extractSponsorLogo(prod);
         context.push(

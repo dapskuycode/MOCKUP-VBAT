@@ -123,13 +123,7 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
     SirkuitColors tokens,
   ) {
     final raw = resolveMediaUrl(image);
-    final Widget fallback = Center(
-      child: Icon(
-        Icons.inventory_2_outlined,
-        color: tokens.textTertiary,
-        size: 32,
-      ),
-    );
+    final Widget fallback = SirkuitProductCard.placeholder(context);
 
     if (raw.startsWith("http://") || raw.startsWith("https://")) {
       return Image.network(
@@ -888,12 +882,26 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
     final num priceNum = product["price"] is num
         ? product["price"] as num
         : (num.tryParse((product["price"] ?? "0").toString()) ?? 0);
-    final String pPrice = _formatRupiah(priceNum);
+    final num discNum = product["discount_price"] is num
+        ? product["discount_price"] as num
+        : (num.tryParse((product["discount_price"] ?? "").toString()) ?? priceNum);
+    final int discPct = (product["discount_percentage"] as num?)?.toInt() ??
+        (priceNum > 0 && discNum < priceNum
+            ? (((priceNum - discNum) / priceNum) * 100).round()
+            : 0);
+    final bool hasDiscount = discPct > 0 && discNum < priceNum;
+    final String pPrice = _formatRupiah(hasDiscount ? discNum : priceNum);
+    final String? pOriginalPrice = hasDiscount
+        ? _formatRupiah(priceNum)
+        : product["original_price"]?.toString();
+    final String? pDiscountLabel = hasDiscount
+        ? '-$discPct%'
+        : product["discount_label"]?.toString();
     final String pRating = (product["rating"] ?? "").toString().trim();
     final String pSold = (product["sold"] ?? "").toString().trim();
     final String? ratingInfo = pRating.isNotEmpty
         ? (pSold.isNotEmpty ? '$pRating · $pSold terjual' : pRating)
-        : null;
+        : (pSold.isNotEmpty ? '$pSold terjual' : null);
     final String pLink = (product["link"] ?? fallbackUrl).toString();
     final String? pImage = product["image"]?.toString();
     final bool isFav = WishlistHelper.isWishlisted(pTitle);
@@ -901,8 +909,8 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
     return SirkuitProductCard(
       title: pTitle,
       price: pPrice,
-      originalPrice: product["original_price"]?.toString(),
-      discountLabel: product["discount_label"]?.toString(),
+      originalPrice: pOriginalPrice,
+      discountLabel: pDiscountLabel,
       ratingInfo: ratingInfo,
       storeName: sponsorName,
       storeTier: rawTier,
@@ -914,9 +922,12 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
       topRightOverlay: GestureDetector(
         onTap: () {
           WishlistHelper.toggleWishlist(context, {
+            "id": product["id"],
             "name": pTitle,
             "price": pPrice,
             "image": pImage ?? "",
+            "partner": sponsorName,
+            "tier": rawTier,
             "link": pLink,
           });
           setState(() {});
@@ -942,7 +953,9 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
           "name": pTitle,
           "description": product["description"],
           "price": pPrice,
-          "price_raw": priceNum,
+          "original_price": pOriginalPrice,
+          "discount_label": pDiscountLabel,
+          "price_raw": hasDiscount ? discNum : priceNum,
           "image": pImage,
           "category": (product["category"] ?? "Sparepart").toString(),
           "rating": pRating,
@@ -951,6 +964,8 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
           "partner_logo": sponsorLogo,
           "sponsor_logo": sponsorLogo,
           "tier": rawTier,
+          "shopee_url": product["shopee_url"]?.toString(),
+          "tokopedia_url": product["tokopedia_url"]?.toString(),
           "link": pLink,
         });
       },
