@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 
 /// Pengujian tampilan badge tier.
@@ -11,6 +13,15 @@ import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 /// 2. Memastikan badge tidak melampaui batas pada ruang sempit — ukuran
 ///    terkecil yang dipakai di kartu produk adalah sekitar 120 piksel.
 void main() {
+  // Font bawaan tes selebar 1 em per huruf, jadi lebar badge tidak nyata.
+  setUpAll(() async {
+    final loader = FontLoader('PlusJakartaSans');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      loader.addFont(rootBundle.load('assets/fonts/PlusJakartaSans-$weight.ttf'));
+    }
+    await loader.load();
+  });
+
   const List<String> tiers = <String>[
     'Free',
     'Kontribusi',
@@ -24,6 +35,7 @@ void main() {
   Widget showcase({required bool dark}) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      theme: dark ? ThemeManager.darkTheme : ThemeManager.lightTheme,
       home: Scaffold(
         backgroundColor: dark ? const Color(0xFF0F172A) : Colors.white,
         body: Center(
@@ -109,6 +121,7 @@ void main() {
     for (final String tier in tiers) {
       await tester.pumpWidget(
         MaterialApp(
+          theme: ThemeManager.lightTheme,
           home: Scaffold(
             body: Center(
               child: SizedBox(
