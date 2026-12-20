@@ -43,96 +43,15 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   String _selectedTab = 'Semua';
   String _currentQuery = '';
 
-  final List<String> _recentSearches = [
-    'LCD iPhone 13',
-    'Blower hot air',
-    'Bootloop',
-  ];
+  final List<String> _recentSearches = [];
 
-  // CW-09: daftar produk dan mitra hanya diisi dari API.
+  // CW-09: daftar produk, mitra, kursus, dan informasi hanya diisi dari API.
   List<Map<String, dynamic>> _dynamicProducts = [];
   List<Map<String, dynamic>> _allBrands = [];
 
-  final List<Map<String, dynamic>> _allCourses = const [
-    {
-      'type': 'course',
-      'title': '3.4 Injeksi tegangan IC power',
-      'instructor': 'Instruktur Borneo',
-      'duration': '14:20',
-      'image': 'assets/images/course_soldering.png',
-      'topic': 'Kelas Android',
-    },
-    {
-      'type': 'course',
-      'title': 'IC power iPhone: cara kerja & kerusakan',
-      'instructor': 'Mas VBat',
-      'duration': '22:05',
-      'image': 'assets/images/course_soldering.png',
-      'topic': 'Kelas iPhone',
-    },
-    {
-      'type': 'course',
-      'title': 'Cara Membaca Skema & Tracking Short VCC_MAIN iPhone 14 Pro Max',
-      'instructor': 'Instruktur Borneo',
-      'duration': '35:00',
-      'image': 'assets/images/course_soldering.png',
-      'topic': 'Skema Hardware',
-    },
-    {
-      'type': 'course',
-      'title': 'Teknik Jumper Jalur Putus di Bawah IC CPU & IC Power Oppo',
-      'instructor': 'Teknisi Senior',
-      'duration': '28:40',
-      'image': 'assets/images/course_soldering.png',
-      'topic': 'Micro Soldering',
-    },
-    {
-      'type': 'course',
-      'title': 'Pengenalan Blower Quick 2008 & Setup Meja Kerja Teknisi',
-      'instructor': 'Mas VBat',
-      'duration': '15:30',
-      'image': 'assets/images/course_soldering.png',
-      'topic': 'Perkakas Servis',
-    },
-    {
-      'type': 'course',
-      'title': 'Solusi No Service / Sinyal Hilang pada Android 5G',
-      'instructor': 'Ahli RF',
-      'duration': '40:15',
-      'image': 'assets/images/course_soldering.png',
-      'topic': 'Jaringan & Sinyal',
-    },
-  ];
+  final List<Map<String, dynamic>> _allCourses = const [];
 
-  final List<Map<String, dynamic>> _allForums = const [
-    {
-      'type': 'forum',
-      'title': 'Review LCD BraderParts vs Original Cabutan iPhone',
-      'author': 'TeknisiJakarta',
-      'date': '2 jam lalu',
-      'content':
-          'Apakah ada rekan teknisi yang sudah menguji perbandingan kontras warna, refresh rate, dan ketahanan kaca LCD BraderParts dibandingkan ori copotan?',
-      'category': 'Diskusi Sparepart',
-    },
-    {
-      'type': 'forum',
-      'title': 'Tips Kalibrasi Panas Blower Quick 2008 & 857D Agar Elemen Awet',
-      'author': 'VbatMaster',
-      'date': '5 jam lalu',
-      'content':
-          'Rekomendasi setelan angin dan suhu saat mengangkat IC eMMC/UFS dual-board tanpa merusak jalur PCB bawah.',
-      'category': 'Tips Alat Servis',
-    },
-    {
-      'type': 'forum',
-      'title': 'Diskusi Jalur IC Power PM8150 Short VDD_CPU',
-      'author': 'BorneoTeam',
-      'date': '1 hari lalu',
-      'content':
-          'Sharing kasus Poco F3 / Black Shark mati total karena kapasitor bypass dekat IC Power bocor ke ground.',
-      'category': 'Hardware Trouble',
-    },
-  ];
+  final List<Map<String, dynamic>> _allForums = const [];
 
   bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
@@ -873,7 +792,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     List<Map<String, dynamic>> products,
   ) {
     return SizedBox(
-      height: 292,
+      height: 316,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -904,6 +823,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     final String? ratingInfo = rating.isNotEmpty
         ? (sold.isNotEmpty ? '$rating · $sold terjual' : rating)
         : null;
+    final bool isFav = WishlistHelper.items.any((x) => x['name'] == title);
 
     return SirkuitProductCard(
       title: title,
@@ -914,26 +834,63 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
       storeName: partner,
       storeTier: tier.isNotEmpty ? tier : null,
       storeTierIcon: tier.isNotEmpty ? SponsorTierStore.iconFor(tier) : null,
+      topRightOverlay: GestureDetector(
+        onTap: () {
+          WishlistHelper.toggleWishlist(context, {
+            'id': product['id'],
+            'name': title,
+            'price': _formatRupiah(priceNum),
+            'image': image,
+            'partner': partner,
+            'tier': tier,
+            'link': link,
+          });
+          setState(() {});
+        },
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: tokens.bgSurface.withValues(alpha: 0.9),
+            shape: BoxShape.circle,
+            border: _isDark ? Border.all(color: tokens.borderDefault) : null,
+          ),
+          child: Icon(
+            isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: isFav ? tokens.statusDanger : tokens.textSecondary,
+            size: 16,
+          ),
+        ),
+      ),
       onTap: () {
-        WishlistHelper.showMarketplaceSheet(
-          context,
-          '$partner: $title',
-          link,
+        context.push(
+          '/product-detail',
+          extra: {
+            ...product,
+            'name': title,
+            'price': _formatRupiah(priceNum),
+            if (origNum > priceNum) 'original_price': _formatRupiah(origNum),
+            if (discountPct > 0) 'discount_label': '-$discountPct%',
+            'image': image,
+            'partner': partner,
+            'tier': tier,
+            'partner_logo': extractSponsorLogo(product),
+            'link': link,
+          },
         );
       },
       image: image.startsWith('http')
           ? Image.network(
               image,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _buildPlaceholder(tokens),
+              errorBuilder: (_, _, _) => SirkuitProductCard.placeholder(context),
             )
           : image.startsWith('assets/')
           ? Image.asset(
               image,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _buildPlaceholder(tokens),
+              errorBuilder: (_, _, _) => SirkuitProductCard.placeholder(context),
             )
-          : _buildPlaceholder(tokens),
+          : SirkuitProductCard.placeholder(context),
     );
   }
 

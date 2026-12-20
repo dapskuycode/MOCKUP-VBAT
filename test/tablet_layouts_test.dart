@@ -16,6 +16,7 @@ import 'package:vbat_ponsel/features/auth/presentation/pages/login_page.dart';
 import 'package:vbat_ponsel/features/auth/presentation/pages/register_page.dart';
 import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_tablet_hero.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/course_repository_impl.dart';
+import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repository.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/quiz_repository.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/results_repository.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/checkout_page.dart';
@@ -59,6 +60,7 @@ import 'package:vbat_ponsel/features/shop/presentation/pages/sponsor_detail_page
 import 'package:vbat_ponsel/features/shop/presentation/pages/wishlist_page.dart';
 
 import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
+import 'pricelist_page_test.dart' show packageJson, paymentRepository;
 import 'quiz_test.dart' show attemptJson, overviewJson, quizResponse;
 import 'results_test.dart' show courseResult, credential;
 import 'student_courses_test.dart' show courseJson, pageJson, syllabusJson;
@@ -118,6 +120,15 @@ Widget _wrapRouter({
     routerConfig: router,
   );
 }
+
+PaymentRepository _packagesRepository() => paymentRepository(
+  FixtureAdapter(
+    (_) => jsonBody({
+      'success': true,
+      'data': [packageJson()],
+    }),
+  ),
+);
 
 Future<void> _seedSession() async {
   SessionManager.dioFactoryOverride = (o) => Dio(o)
@@ -320,7 +331,7 @@ void main() {
   ) async {
     _setLogicalSize(tester, const Size(1194, 834));
 
-    await tester.pumpWidget(_wrapRouter(home: const PricelistPage()));
+    await tester.pumpWidget(_wrapRouter(home: PricelistPage(repository: _packagesRepository())));
     await tester.pumpAndSettle();
     expect(find.byType(SirkuitSplitLayout), findsOneWidget);
     expect(find.text('Ringkasan paket'), findsOneWidget);
@@ -468,7 +479,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(
-      _wrapRouter(home: const PricelistPage(), themeMode: ThemeMode.dark),
+      _wrapRouter(home: PricelistPage(repository: _packagesRepository()), themeMode: ThemeMode.dark),
     );
     await tester.pumpAndSettle();
     expect(find.byType(SirkuitSplitLayout), findsOneWidget);
@@ -754,8 +765,8 @@ void main() {
     expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
     expect(find.text('Langganan & Akses'), findsOneWidget);
     expect(find.text('KTA VBAT'), findsOneWidget);
-    expect(find.text('Free Premium alumni'), findsOneWidget);
-    expect(find.text('Rp100.000'), findsOneWidget);
+    expect(find.text('Belum Berlangganan'), findsOneWidget);
+    expect(find.text('Manfaat keanggotaan'), findsOneWidget);
     expect(find.text('Perpanjang sekarang'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -806,11 +817,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     await tester.scrollUntilVisible(
-      find.text('Rekomendasi Untukmu'),
+      find.text('Rekomendasi untukmu'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Rekomendasi Untukmu'), findsOneWidget);
+    expect(find.text('Rekomendasi untukmu'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.byType(SirkuitFeedFooter),
@@ -1788,7 +1799,7 @@ void main() {
     _setLogicalSize(tester, const Size(393, 852));
 
     await tester.pumpWidget(
-      _wrapRouter(home: const PricelistPage(), themeMode: ThemeMode.dark),
+      _wrapRouter(home: PricelistPage(repository: _packagesRepository()), themeMode: ThemeMode.dark),
     );
     await tester.pump();
     final AppBar l1AppBar = tester.widget<AppBar>(find.byType(AppBar));

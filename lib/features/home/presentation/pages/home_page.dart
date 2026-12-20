@@ -19,7 +19,6 @@ import 'package:vbat_ponsel/core/widgets/event_promo_carousel.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 import '../widgets/flash_sale_popup_dialog.dart';
-import '../widgets/latest_info_popup_dialog.dart';
 import '../widgets/sponsor_ad_popup_dialog.dart';
 
 /// Physical pixels for a [logical] extent, so network images decode at display
@@ -88,59 +87,8 @@ class _HomePageState extends State<HomePage> {
   // Produk rekomendasi Beranda murni diisi dari API (/feed/home & /shop/products)
   final List<Map<String, dynamic>> _productTemplates = [];
 
-  // Template data untuk kursus pembelajaran (otomatis disematkan link YouTube)
-  final List<Map<String, dynamic>> _learningTemplates = [
-    {
-      "type": "learning",
-      "title": "Mastering iPhone 13 Pro Max Dual-Layer Board Reballing",
-      "instructor": "Mas VBat",
-      "duration": "45:12",
-      "views": "12.5K",
-      "image": "assets/images/course_soldering.png",
-      "videoUrl": "assets/videos/VIDEO-2026-07-26-21-31-11.mp4",
-      "badge": "FREE",
-    },
-    {
-      "type": "learning",
-      "title": "Teknik Jumper Jalur Putus di Bawah IC CPU Snapdragon",
-      "instructor": "Teknisi Senior",
-      "duration": "28:40",
-      "views": "8.1K",
-      "image": "assets/images/course_soldering.png",
-      "videoUrl": "assets/videos/VIDEO-2026-07-26-21-31-11.mp4",
-      "badge": "PREMIUM",
-    },
-    {
-      "type": "learning",
-      "title": "Cara Membaca Skema & Tracking Short VCC_MAIN iPhone",
-      "instructor": "Instruktur Borneo",
-      "duration": "35:00",
-      "views": "15.2K",
-      "image": "assets/images/course_soldering.png",
-      "videoUrl": "assets/videos/VIDEO-2026-07-26-21-31-11.mp4",
-      "badge": "FREE",
-    },
-    {
-      "type": "learning",
-      "title": "Pengenalan Alat Servis Modern & Setup Meja Kerja",
-      "instructor": "Mas VBat",
-      "duration": "15:30",
-      "views": "6.4K",
-      "image": "assets/images/course_soldering.png",
-      "videoUrl": "assets/videos/VIDEO-2026-07-26-21-31-11.mp4",
-      "badge": "FREE",
-    },
-    {
-      "type": "learning",
-      "title": "Solusi No Service / Sinyal Hilang pada Android 5G",
-      "instructor": "Ahli RF",
-      "duration": "40:15",
-      "views": "9.8K",
-      "image": "assets/images/course_soldering.png",
-      "videoUrl": "assets/videos/VIDEO-2026-07-26-21-31-11.mp4",
-      "badge": "PREMIUM",
-    },
-  ];
+  // Materi pembelajaran Beranda murni diisi dari API `/feed/home` (`D1`)
+  final List<Map<String, dynamic>> _learningTemplates = [];
 
   @override
   void initState() {
@@ -375,8 +323,8 @@ class _HomePageState extends State<HomePage> {
     }
 
     if (!mounted) return;
+    // D3: Jangan tampilkan popup dummy saat server tidak mengirim popup aktif.
     if (popupList.isEmpty) {
-      await LatestInfoPopupDialog.show(context);
       return;
     }
 
@@ -399,8 +347,6 @@ class _HomePageState extends State<HomePage> {
         .toList();
     if (sponsorItems.isNotEmpty && !sponsorSuppressed) {
       await SponsorAdPopupDialog.show(context, items: sponsorItems);
-    } else if (!flashSuppressed) {
-      await LatestInfoPopupDialog.show(context);
     }
   }
   void _syncDealCountdown() {
@@ -469,7 +415,7 @@ class _HomePageState extends State<HomePage> {
     ], // F: zigzag
   ];
 
-  // Generate satu mosaic block berdasarkan pola layout
+  // Generate satu mosaic block berdasarkan pola layout (hanya data asli API)
   Map<String, dynamic> _generateMosaicBlock() {
     final random = Random();
     final pattern = _mosaicPatterns[random.nextInt(_mosaicPatterns.length)];
@@ -478,22 +424,25 @@ class _HomePageState extends State<HomePage> {
 
     for (final row in pattern) {
       for (final type in row) {
-        if (!bannerPlaced && type == 'x') {
-          // Slot 'x' pertama = banner sponsor
+        if (!bannerPlaced && type == 'x' && _cardSliders.isNotEmpty) {
           items.add({'type': 'banner_sponsor'});
           bannerPlaced = true;
         } else if (type == 'x' && _productTemplates.isNotEmpty) {
-          // Slot 'x' berikutnya = product card asli dari API
           items.add(
             Map<String, dynamic>.from(
               _productTemplates[random.nextInt(_productTemplates.length)],
             ),
           );
-        } else {
-          // Slot 'y' (atau cadangan saat produk API belum tersedia) = course card
+        } else if (_learningTemplates.isNotEmpty) {
           items.add(
             Map<String, dynamic>.from(
               _learningTemplates[random.nextInt(_learningTemplates.length)],
+            ),
+          );
+        } else if (_productTemplates.isNotEmpty) {
+          items.add(
+            Map<String, dynamic>.from(
+              _productTemplates[random.nextInt(_productTemplates.length)],
             ),
           );
         }
@@ -783,8 +732,10 @@ class _HomePageState extends State<HomePage> {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                _buildCountdownRow(),
+                                if (_activeDiscountEvents.isNotEmpty) ...[
+                                  const SizedBox(width: 8),
+                                  _buildCountdownRow(),
+                                ],
                               ],
                             ),
                           ),
@@ -797,7 +748,7 @@ class _HomePageState extends State<HomePage> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Lihat Semua',
+                              'Lihat semua',
                               style: SirkuitTypography.labelMd(_primaryBlue)
                                   .copyWith(fontWeight: FontWeight.w700),
                             ),
@@ -882,7 +833,7 @@ class _HomePageState extends State<HomePage> {
               children: [
                 Expanded(
                   child: Text(
-                    'Rekomendasi Untukmu',
+                    'Rekomendasi untukmu',
                     style: SirkuitTypography.titleMd(_textDark).copyWith(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -966,12 +917,17 @@ class _HomePageState extends State<HomePage> {
                 onTap: () => context.push('/certificate'),
               ),
               const SizedBox(width: 10),
-              _buildQuickAction(
-                SirkuitIconName.flame,
-                SirkuitIconHue.orange,
-                'Streak Belajar',
-                '3 hari beruntun!',
-                onTap: _showStreakDialog,
+              ValueListenableBuilder<int>(
+                valueListenable: SessionManager.streakDaysNotifier,
+                builder: (context, streakDays, _) => _buildQuickAction(
+                  SirkuitIconName.flame,
+                  SirkuitIconHue.orange,
+                  'Streak Belajar',
+                  streakDays > 0
+                      ? '$streakDays hari beruntun!'
+                      : 'Mulai streak hari ini',
+                  onTap: _showStreakDialog,
+                ),
               ),
               const SizedBox(width: 10),
               _buildQuickAction(
@@ -1034,12 +990,17 @@ class _HomePageState extends State<HomePage> {
                       onTap: () => context.push('/certificate'),
                     ),
                     const SizedBox(width: 10),
-                    _buildQuickAction(
-                      SirkuitIconName.flame,
-                      SirkuitIconHue.orange,
-                      'Streak Belajar',
-                      '3 hari beruntun!',
-                      onTap: _showStreakDialog,
+                    ValueListenableBuilder<int>(
+                      valueListenable: SessionManager.streakDaysNotifier,
+                      builder: (context, streakDays, _) => _buildQuickAction(
+                        SirkuitIconName.flame,
+                        SirkuitIconHue.orange,
+                        'Streak Belajar',
+                        streakDays > 0
+                            ? '$streakDays hari beruntun!'
+                            : 'Mulai streak hari ini',
+                        onTap: _showStreakDialog,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     _buildQuickAction(
@@ -1180,6 +1141,7 @@ class _HomePageState extends State<HomePage> {
         .map((r) => (r as List).cast<String>())
         .toList();
     final items = (block['items'] as List).cast<Map<String, dynamic>>();
+    if (items.length < 8) return const SizedBox.shrink();
 
     return LayoutBuilder(
       builder: (_, constraints) {
@@ -1783,19 +1745,19 @@ class _HomePageState extends State<HomePage> {
               width: double.infinity,
               height: double.infinity,
               cacheWidth: _decodePx(context, 136),
-              errorBuilder: (_, _, _) => const Center(
-                child: SirkuitIcon(SirkuitIconName.phone, size: 36),
-              ),
+              errorBuilder: (_, _, _) =>
+                  SirkuitProductCard.placeholder(context),
             )
-          : Image.asset(
+          : assetImage.startsWith('assets/')
+          ? Image.asset(
               assetImage,
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
-              errorBuilder: (_, _, _) => const Center(
-                child: SirkuitIcon(SirkuitIconName.phone, size: 36),
-              ),
-            ),
+              errorBuilder: (_, _, _) =>
+                  SirkuitProductCard.placeholder(context),
+            )
+          : SirkuitProductCard.placeholder(context),
     );
 
     return SizedBox(
@@ -1944,8 +1906,8 @@ class _HomePageState extends State<HomePage> {
       ),
       const SizedBox(height: 12),
       _benefitRow(
-        SirkuitIconName.bestdeal,
-        'Diskon 10% suku cadang di BraderParts resmi',
+        SirkuitIconName.course,
+        'Akses penuh materi kelas & pelatihan resmi VBAT',
       ),
       const SizedBox(height: 10),
       _benefitRow(
@@ -2547,68 +2509,9 @@ class _SponsorSliderCardState extends State<SponsorSliderCard> {
 
   @override
   Widget build(BuildContext context) {
+    // D2: Tidak ada kartu iklan lokal statis saat `/banners/cards` kosong.
     if (widget.banners.isEmpty) {
-      return GestureDetector(
-        onTap: () {
-          WishlistHelper.showMarketplaceSheet(
-            context,
-            "Mitra Resmi VBAT",
-            "https://shopee.co.id",
-          );
-        },
-        child: Container(
-          foregroundDecoration: ThemeManager.isDark(context)
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                  border: Border.all(
-                    color: ThemeManager.tokens(context).borderDefault,
-                  ),
-                )
-              : null,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                'assets/images/banner_sponsor_1.jpg',
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  color: const Color(0xFF0A1F40),
-                  child: const Center(
-                    child: Icon(
-                      Icons.image_rounded,
-                      color: Colors.white54,
-                      size: 40,
-                    ),
-                  ),
-                ),
-              ),
-                Positioned(
-                  top: 7,
-                  left: 7,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0x9914161A),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text(
-                      'Iklan',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 7.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+      return const SizedBox.shrink();
     }
 
     return Container(
