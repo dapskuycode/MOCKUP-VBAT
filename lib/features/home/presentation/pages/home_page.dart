@@ -77,12 +77,21 @@ class _HomePageState extends State<HomePage> {
   static bool _adShown = false;
 
   // Mosaic blocks: setiap blok punya 'pattern' (4×2 grid of 'x'/'y') dan 'items' (8 cards)
-  // x = course/banner (1:1 square), y = product (portrait 0.68)
+  // Dibangun secara deterministik dari data asli API tanpa pengulangan acak.
   final List<Map<String, dynamic>> _mosaicBlocks = [];
+  List<Map<String, dynamic>> _mosaicTailItems = [];
   List<Map<String, dynamic>> _cardSliders = [];
   bool _isInitialLoading = true;
   bool _isLoadingMore = false;
   bool _loadMoreError = false;
+  String? _nextHomeCursor;
+  bool _hasMoreHomeItems = false;
+
+  // Frekuensi & batas banner dari API (/feed/home & /banners/cards)
+  int _homeBannerInterval = 8;
+  int _homeMaxBanners = 5;
+  int _cardBannerInterval = 8;
+  int _cardBannerMaxSlots = 10;
 
   // Produk rekomendasi Beranda murni diisi dari API (/feed/home & /shop/products)
   final List<Map<String, dynamic>> _productTemplates = [];
@@ -96,12 +105,7 @@ class _HomePageState extends State<HomePage> {
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
     _loadInitialHome();
 
-    // Generate 3 mosaic blocks awal
-    for (int i = 0; i < 3; i++) {
-      _mosaicBlocks.add(_generateMosaicBlock());
-    }
-
-    // Scroll listener untuk infinite scroll (Figma F1 52:5533: sisa scroll 400 px)
+    // Scroll listener untuk pagination API (Figma F1 52:5533: sisa scroll 400 px)
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >=
           _scrollController.position.maxScrollExtent - 400) {
@@ -244,8 +248,20 @@ class _HomePageState extends State<HomePage> {
       final res = await dio.get('/banners/cards');
       if (res.data != null && res.data['data'] != null) {
         final List list = res.data['data'];
+        final placement = res.data['placement'];
         if (mounted) {
           setState(() {
+            if (placement is Map) {
+              final int? interval =
+                  (placement['insertion_interval'] as num?)?.toInt();
+              final int? slots = (placement['max_slots'] as num?)?.toInt();
+              if (interval != null && interval > 0) {
+                _cardBannerInterval = interval;
+              }
+              if (slots != null && slots >= 0) {
+                _cardBannerMaxSlots = slots;
+              }
+            }
             if (list.isEmpty) {
               _cardSliders = [];
             } else {
@@ -268,6 +284,7 @@ class _HomePageState extends State<HomePage> {
                 };
               }).toList();
             }
+            _rebuildMosaicBlocks();
           });
         }
       }
@@ -424,122 +441,177 @@ class _HomePageState extends State<HomePage> {
     ], // F: zigzag
   ];
 
-  // Generate satu mosaic block berdasarkan pola layout (hanya data asli API)
-  Map<String, dynamic> _generateMosaicBlock() {
-    final random = Random();
-    final pattern = _mosaicPatterns[random.nextInt(_mosaicPatterns.length)];
-    final items = <Map<String, dynamic>>[];
-    bool bannerPlaced = false;
+  /// Susun ulang blok mosaic secara deterministik dari data asli API.
+  /// Setiap produk dan materi hanya tampil 1 kali (tanpa pengulangan acak),
+  /// dan card banner sponsor hanya disisipkan sesuai `_cardBannerInterval` & `_cardBannerMaxSlots`.
+  void _rebuildMosaicBlocks() {
+    _mosaicBlocks.clear();
+    _mosaicTailItems = [];
 
-    for (final row in pattern) {
-      for (final type in row) {
-        if (!bannerPlaced && type == 'x' && _cardSliders.isNotEmpty) {
-          items.add({'type': 'banner_sponsor'});
-          bannerPlaced = true;
-        } else if (type == 'x' && _productTemplates.isNotEmpty) {
-          items.add(
-            Map<String, dynamic>.from(
-              _productTemplates[random.nextInt(_productTemplates.length)],
-            ),
-          );
-        } else if (_learningTemplates.isNotEmpty) {
-          items.add(
-            Map<String, dynamic>.from(
-              _learningTemplates[random.nextInt(_learningTemplates.length)],
-            ),
-          );
-        } else if (_productTemplates.isNotEmpty) {
-          items.add(
-            Map<String, dynamic>.from(
-              _productTemplates[random.nextInt(_productTemplates.length)],
-            ),
-          );
+    int prodIdx = 0;
+    int learnIdx = 0;
+    int cardBannersPlaced = 0;
+    int blockIdx = 0;
+    final int blocksPerCardBanner = max(1, (_cardBannerInterval / 8).ceil());
+
+    while (prodIdx < _productTemplates.length ||
+        learnIdx < _learningTemplates.length) {
+      final int remainingTotal =
+          (_productTemplates.length - prodIdx) +
+          (_learningTemplates.length - learnIdx);
+      final bool allowBannerThisBlock =
+          _cardSliders.isNotEmpty &&
+          cardBannersPlaced < _cardBannerMaxSlots &&
+          (blockIdx % blocksPerCardBanner == 0);
+      final int availableWithBanner =
+          remainingTotal + (allowBannerThisBlock ? 1 : 0);
+
+      if (availableWithBanner < 8) {
+        // Sisa kurang dari 8 item: tampilkan di grid ekor tanpa menduplikasi produk.
+        while (prodIdx < _productTemplates.length) {
+          _mosaicTailItems.add(Map<String, dynamic>.from(_productTemplates[prodIdx++]));
+        }
+        while (learnIdx < _learningTemplates.length) {
+          _mosaicTailItems.add(Map<String, dynamic>.from(_learningTemplates[learnIdx++]));
+        }
+        break;
+      }
+
+      final pattern = _mosaicPatterns[blockIdx % _mosaicPatterns.length];
+      final items = <Map<String, dynamic>>[];
+      bool bannerPlacedInBlock = false;
+
+      for (final row in pattern) {
+        for (final type in row) {
+          if (allowBannerThisBlock && !bannerPlacedInBlock && type == 'x') {
+            items.add({'type': 'banner_sponsor'});
+            bannerPlacedInBlock = true;
+            cardBannersPlaced++;
+          } else if (type == 'x' && prodIdx < _productTemplates.length) {
+            items.add(Map<String, dynamic>.from(_productTemplates[prodIdx++]));
+          } else if (type == 'y' && learnIdx < _learningTemplates.length) {
+            items.add(Map<String, dynamic>.from(_learningTemplates[learnIdx++]));
+          } else if (prodIdx < _productTemplates.length) {
+            items.add(Map<String, dynamic>.from(_productTemplates[prodIdx++]));
+          } else if (learnIdx < _learningTemplates.length) {
+            items.add(Map<String, dynamic>.from(_learningTemplates[learnIdx++]));
+          }
+        }
+      }
+
+      if (items.length == 8) {
+        _mosaicBlocks.add({'pattern': pattern, 'items': items});
+        blockIdx++;
+      } else {
+        _mosaicTailItems.addAll(items);
+        break;
+      }
+    }
+  }
+
+  void _ingestHomeFeedItems(List<Map<String, dynamic>> feedItems) {
+    for (final item in feedItems) {
+      final type = item['content_type'];
+      if (type == 'material') {
+        final title = (item['title'] ?? '').toString().trim();
+        if (title.isNotEmpty && !_learningTemplates.any((t) => t['title'] == title)) {
+          final int secs = (item['duration_seconds'] as num?)?.toInt() ?? 0;
+          final String durationStr = secs > 0
+              ? '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}'
+              : '';
+          final String instructorName =
+              (item['instructor_name'] ?? item['instructor'] ?? item['course_title'] ?? '')
+                  .toString()
+                  .trim();
+          final String viewsStr =
+              (item['views'] ?? item['views_count'] ?? '').toString().trim();
+          _learningTemplates.add({
+            "type": "learning",
+            "title": title,
+            "instructor": instructorName,
+            "duration": durationStr,
+            "views": viewsStr,
+            "image": resolveMediaUrl(item['thumbnail_url'] ?? item['image']),
+            "videoUrl": (item['youtube_url'] ?? item['video_url'] ?? '').toString(),
+            "badge": (item['is_free'] == true || item['is_preview'] == true) ? "FREE" : "PREMIUM",
+          });
+        }
+      } else if (type == 'product') {
+        final name = (item['name'] ?? '').toString().trim();
+        if (name.isNotEmpty && !_productTemplates.any((p) => p['name'] == name)) {
+          final String partnerLogo = extractSponsorLogo(item);
+          final num basePrice = (item['price'] as num?) ?? 0;
+          final num discPrice = (item['discount_price'] as num?) ?? basePrice;
+          final int discPct = (item['discount_percentage'] as num?)?.toInt() ?? 0;
+          final bool hasDisc = discPct > 0 && discPrice < basePrice;
+          _productTemplates.add({
+            "id": item['id'],
+            "type": "product",
+            "name": name,
+            "description": item['description'] ?? "",
+            "price": _formatRupiah(hasDisc ? discPrice : basePrice),
+            if (hasDisc) "original_price": _formatRupiah(basePrice),
+            if (hasDisc) "discount_label": "-$discPct%",
+            "rating": item['rating']?.toString() ?? "",
+            "sold": item['sold']?.toString() ?? "",
+            "image": resolveMediaUrl(item['image']),
+            "isMitra": true,
+            "partner": item['sponsor']?['name'] ?? "",
+            "tier": item['sponsor']?['tier'] ?? "",
+            "partner_logo": partnerLogo,
+            "sponsor_logo": partnerLogo,
+            if (item['sponsor'] is Map) "sponsor": item['sponsor'],
+            "shopee_url": item['shopee_url']?.toString(),
+            "tokopedia_url": item['tokopedia_url']?.toString(),
+            "link": item['shopee_url'] ?? item['tokopedia_url'] ?? "",
+          });
         }
       }
     }
-
-    return {'pattern': pattern, 'items': items};
   }
 
-  void _loadMore() {
-    if (_isLoadingMore) return;
+  Future<void> _loadMore() async {
+    if (_isLoadingMore || !_hasMoreHomeItems || _nextHomeCursor == null) return;
     setState(() {
       _isLoadingMore = true;
       _loadMoreError = false;
     });
 
-    Future.delayed(const Duration(milliseconds: 800), () {
+    try {
+      final feed = await FeedRepository.getHomeFeed(
+        cursor: _nextHomeCursor,
+        perPage: 16,
+      );
       if (!mounted) return;
       setState(() {
-        _mosaicBlocks.add(_generateMosaicBlock());
+        _nextHomeCursor = feed.nextCursor;
+        _hasMoreHomeItems = feed.hasMore;
+        _homeBannerInterval = max(1, feed.bannerInterval);
+        _homeMaxBanners = max(0, feed.maxBanners);
+        _ingestHomeFeedItems(feed.items);
+        _rebuildMosaicBlocks();
         _isLoadingMore = false;
       });
-    });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingMore = false;
+        _loadMoreError = true;
+      });
+    }
   }
 
   Future<void> _fetchHomeFeed() async {
     try {
-      final feed = await FeedRepository.getHomeFeed(perPage: 15);
-      if (mounted && feed.items.isNotEmpty) {
+      final feed = await FeedRepository.getHomeFeed(perPage: 16);
+      if (mounted) {
         setState(() {
-          for (final item in feed.items) {
-            final type = item['content_type'];
-            if (type == 'material') {
-              final title = (item['title'] ?? '').toString().trim();
-              if (title.isNotEmpty && !_learningTemplates.any((t) => t['title'] == title)) {
-                final int secs = (item['duration_seconds'] as num?)?.toInt() ?? 0;
-                final String durationStr = secs > 0
-                    ? '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}'
-                    : '';
-                final String instructorName =
-                    (item['instructor_name'] ?? item['instructor'] ?? item['course_title'] ?? '')
-                        .toString()
-                        .trim();
-                final String viewsStr =
-                    (item['views'] ?? item['views_count'] ?? '').toString().trim();
-                _learningTemplates.insert(0, {
-                  "type": "learning",
-                  "title": title,
-                  "instructor": instructorName,
-                  "duration": durationStr,
-                  "views": viewsStr,
-                  "image": resolveMediaUrl(item['thumbnail_url'] ?? item['image']),
-                  "videoUrl": (item['youtube_url'] ?? item['video_url'] ?? '').toString(),
-                  "badge": (item['is_free'] == true || item['is_preview'] == true) ? "FREE" : "PREMIUM",
-                });
-              }
-            } else if (type == 'product') {
-              final name = item['name'] ?? '';
-              if (!_productTemplates.any((p) => p['name'] == name)) {
-                final String partnerLogo = extractSponsorLogo(item);
-                final num basePrice = (item['price'] as num?) ?? 0;
-                final num discPrice = (item['discount_price'] as num?) ?? basePrice;
-                final int discPct = (item['discount_percentage'] as num?)?.toInt() ?? 0;
-                final bool hasDisc = discPct > 0 && discPrice < basePrice;
-                _productTemplates.insert(0, {
-                  "id": item['id'],
-                  "type": "product",
-                  "name": name,
-                  "description": item['description'] ?? "",
-                  "price": _formatRupiah(hasDisc ? discPrice : basePrice),
-                  if (hasDisc) "original_price": _formatRupiah(basePrice),
-                  if (hasDisc) "discount_label": "-$discPct%",
-                  "rating": item['rating']?.toString() ?? "",
-                  "sold": item['sold']?.toString() ?? "",
-                  "image": resolveMediaUrl(item['image']),
-                  "isMitra": true,
-                  "partner": item['sponsor']?['name'] ?? "",
-                  "tier": item['sponsor']?['tier'] ?? "",
-                  "partner_logo": partnerLogo,
-                  "sponsor_logo": partnerLogo,
-                  if (item['sponsor'] is Map) "sponsor": item['sponsor'],
-                  "shopee_url": item['shopee_url']?.toString(),
-                  "tokopedia_url": item['tokopedia_url']?.toString(),
-                  "link": item['shopee_url'] ?? item['tokopedia_url'] ?? "",
-                });
-              }
-            }
-          }
+          _nextHomeCursor = feed.nextCursor;
+          _hasMoreHomeItems = feed.hasMore;
+          _homeBannerInterval = max(1, feed.bannerInterval);
+          _homeMaxBanners = max(0, feed.maxBanners);
+          _ingestHomeFeedItems(feed.items);
+          _rebuildMosaicBlocks();
         });
       }
     } catch (_) {}
@@ -598,11 +670,8 @@ class _HomePageState extends State<HomePage> {
               added = true;
             }
           }
-          if (added && _mosaicBlocks.isNotEmpty) {
-            _mosaicBlocks
-              ..clear()
-              ..add(_generateMosaicBlock())
-              ..add(_generateMosaicBlock());
+          if (added) {
+            _rebuildMosaicBlocks();
           }
         });
       }
@@ -881,6 +950,9 @@ class _HomePageState extends State<HomePage> {
     );
 
     // 6. Mosaic blocks (4 baris x 2 kolom di Phone, 4 kolom seimbang di Tablet TB01)
+    // Banner pemisah disisipkan sesuai frekuensi `_homeBannerInterval` & `_homeMaxBanners` dari API.
+    final int blocksPerSeparator = max(1, (_homeBannerInterval / 8).ceil());
+    int separatorsShown = 0;
     for (int blockIdx = 0; blockIdx < _mosaicBlocks.length; blockIdx++) {
       slivers.add(
         SliverToBoxAdapter(
@@ -889,10 +961,25 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
       );
+      if ((blockIdx + 1) % blocksPerSeparator == 0 &&
+          separatorsShown < _homeMaxBanners) {
+        slivers.add(
+          SliverToBoxAdapter(
+            child: SirkuitAdaptiveBody(
+              child: _buildStaticSeparatorBanner(blockIdx: separatorsShown),
+            ),
+          ),
+        );
+        separatorsShown++;
+      }
+    }
+
+    // 6b. Sisa item (< 8) ditampilkan satu kali saja tanpa menduplikasi produk/materi
+    if (_mosaicTailItems.isNotEmpty) {
       slivers.add(
         SliverToBoxAdapter(
           child: SirkuitAdaptiveBody(
-            child: _buildStaticSeparatorBanner(blockIdx: blockIdx),
+            child: _buildTailItemsGrid(context, _mosaicTailItems),
           ),
         ),
       );
@@ -914,8 +1001,19 @@ class _HomePageState extends State<HomePage> {
                 SirkuitFeedFooter(
                   state: _loadMoreError
                       ? SirkuitFeedFooterState.error
-                      : SirkuitFeedFooterState.loading,
+                      : (_hasMoreHomeItems
+                            ? SirkuitFeedFooterState.loading
+                            : SirkuitFeedFooterState.end),
                   onRetry: _loadMore,
+                  onScrollTop: () {
+                    if (_scrollController.hasClients) {
+                      _scrollController.animateTo(
+                        0,
+                        duration: const Duration(milliseconds: 400),
+                        curve: Curves.easeOutCubic,
+                      );
+                    }
+                  },
                 ),
               ],
             ),
@@ -1298,6 +1396,45 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ],
+          ),
+        );
+      },
+    );
+  }
+
+  // Grid untuk sisa item (< 8) agar semua produk & materi asli tampil persis 1 kali.
+  Widget _buildTailItemsGrid(
+    BuildContext context,
+    List<Map<String, dynamic>> items,
+  ) {
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        final bool isWideTablet =
+            constraints.maxWidth >= SirkuitBreakpoints.mediumMax;
+        final double hPad = isWideTablet ? 24 : 8;
+        final double gap = isWideTablet ? 12 : 7;
+        final int cols = isWideTablet ? 4 : 2;
+        final double innerW = constraints.maxWidth - (hPad * 2);
+        final double cw = (innerW - (gap * (cols - 1))) / cols;
+        final double aspect = SirkuitProductCard.gridAspectRatio(context);
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 0),
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: cols,
+              mainAxisSpacing: gap,
+              crossAxisSpacing: gap,
+              childAspectRatio: aspect,
+            ),
+            itemCount: items.length,
+            itemBuilder: (context, idx) {
+              final item = items[idx];
+              final isCourse = item['type'] == 'learning';
+              return _buildMosaicCell(context, isCourse ? 'y' : 'x', item, cw);
+            },
           ),
         );
       },
