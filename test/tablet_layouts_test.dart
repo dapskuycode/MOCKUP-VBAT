@@ -31,6 +31,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/pricelist_page.d
 import 'package:vbat_ponsel/features/belajar/presentation/pages/quiz_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets.dart';
+import 'package:vbat_ponsel/features/forum/data/repositories/info_repository.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/alumni_directory_page.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/global_search_page.dart';
@@ -343,7 +344,27 @@ void main() {
     expect(find.text('Bayar sekarang'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.pumpWidget(_wrapRouter(home: const ForumPage()));
+    final infoRepo = InfoRepository(
+      api: ApiClient(
+        dio: Dio()
+          ..httpClientAdapter = FixtureAdapter((o) {
+            return jsonBody({
+              'success': true,
+              'data': [
+                {
+                  'id': 1,
+                  'slug': 'info-uji-split',
+                  'title': 'Jadwal Pelatihan Batch Baru',
+                  'category': 'Berita',
+                  'body': 'Detail informasi resmi dari server.',
+                  'cta_label': 'Lihat detail',
+                },
+              ],
+            }, 200);
+          }),
+      ),
+    );
+    await tester.pumpWidget(_wrapRouter(home: ForumPage(repository: infoRepo)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Bagikan'), findsOneWidget);
@@ -492,8 +513,28 @@ void main() {
     expect(find.byType(SirkuitSplitLayout), findsOneWidget);
     expect(tester.takeException(), isNull);
 
+    final darkInfoRepo = InfoRepository(
+      api: ApiClient(
+        dio: Dio()
+          ..httpClientAdapter = FixtureAdapter((o) {
+            return jsonBody({
+              'success': true,
+              'data': [
+                {
+                  'id': 1,
+                  'slug': 'info-uji-dark-split',
+                  'title': 'Jadwal Pelatihan Batch Baru',
+                  'category': 'Berita',
+                  'body': 'Detail informasi resmi dari server.',
+                  'cta_label': 'Lihat detail',
+                },
+              ],
+            }, 200);
+          }),
+      ),
+    );
     await tester.pumpWidget(
-      _wrapRouter(home: const ForumPage(), themeMode: ThemeMode.dark),
+      _wrapRouter(home: ForumPage(repository: darkInfoRepo), themeMode: ThemeMode.dark),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -1256,9 +1297,9 @@ void main() {
 
     final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
-    expect(find.text('Flash Event Diskon'), findsOneWidget);
-    expect(find.text('BEST DEAL'), findsOneWidget);
-    expect(find.text('Diskon spesial untuk produk pilihan'), findsOneWidget);
+    expect(find.text('Event Diskon'), findsOneWidget);
+    expect(find.text('EVENT'), findsOneWidget);
+    expect(find.text('Belum ada event diskon aktif saat ini'), findsOneWidget);
     expect(find.text('Berakhir dalam'), findsOneWidget);
     expect(find.text('Cari produk diskon…'), findsOneWidget);
 
@@ -1548,7 +1589,7 @@ void main() {
     expect(find.text('Sistem'), findsOneWidget);
     expect(find.text('NOTIFIKASI'), findsOneWidget);
     expect(find.text('Pengingat belajar harian'), findsOneWidget);
-    expect(find.text('BAHASA'), findsOneWidget);
+    expect(find.text('BAHASA'), findsNothing);
     expect(find.text('VIDEO'), findsOneWidget);
 
     final Container notifCard = tester.widget<Container>(

@@ -1,7 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
@@ -124,152 +126,52 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
     ),
   ];
 
-  static const List<_FreeCourseItem> _courses = [
-    _FreeCourseItem(
-      id: 'fc-1',
-      title: 'Dasar Multimeter untuk Teknisi Pemula',
-      categoryId: 'dasar',
-      categoryLabel: 'Umum',
-      materialCount: 6,
-      duration: '48:00',
-      image: 'assets/images/course_1.png',
-      viewsLabel: '12,5 rb',
-    ),
-    _FreeCourseItem(
-      id: 'fc-2',
-      title: 'Kenali Komponen Board iPhone',
-      categoryId: 'skema',
-      categoryLabel: 'Kelas iPhone',
-      materialCount: 5,
-      duration: '39:00',
-      image: 'assets/images/course_soldering.png',
-      viewsLabel: '9,8 rb',
-    ),
-    _FreeCourseItem(
-      id: 'fc-3',
-      title: 'Bongkar Pasang HP Android dengan Aman',
-      categoryId: 'dasar',
-      categoryLabel: 'Dasar servis',
-      materialCount: 7,
-      duration: '44:00',
-      image: 'assets/images/PHOTO-2026-07-22-20-20-24.jpg',
-      viewsLabel: '7,1 rb',
-    ),
-    _FreeCourseItem(
-      id: 'fc-4',
-      title: 'Ganti LCD & Kalibrasi Touch Screen',
-      categoryId: 'lcd',
-      categoryLabel: 'LCD & layar',
-      materialCount: 4,
-      duration: '32:00',
-      image: 'assets/images/product_lcd.png',
-      viewsLabel: '6,4 rb',
-    ),
-    _FreeCourseItem(
-      id: 'fc-5',
-      title: 'Diagnosa Kesehatan Baterai & Jalur VBAT',
-      categoryId: 'baterai',
-      categoryLabel: 'Baterai',
-      materialCount: 4,
-      duration: '28:00',
-      image: 'assets/images/product_battery.png',
-      viewsLabel: '5,9 rb',
-    ),
-    _FreeCourseItem(
-      id: 'fc-6',
-      title: 'Solder Konektor Charging Type-C Rapi',
-      categoryId: 'konektor',
-      categoryLabel: 'Konektor',
-      materialCount: 3,
-      duration: '24:00',
-      image: 'assets/images/illustration_tech.png',
-      viewsLabel: '4,8 rb',
-    ),
-    _FreeCourseItem(
-      id: 'fc-7',
-      title: 'Flashing & Backup Data Firmware Aman',
-      categoryId: 'software',
-      categoryLabel: 'Software',
-      materialCount: 5,
-      duration: '36:00',
-      image: 'assets/images/course_1.png',
-      viewsLabel: '5,2 rb',
-    ),
-    _FreeCourseItem(
-      id: 'fc-8',
-      title: 'Manajemen Stok Sparepart Konter Pemula',
-      categoryId: 'bisnis',
-      categoryLabel: 'Bisnis konter',
-      materialCount: 3,
-      duration: '26:00',
-      image: 'assets/images/PHOTO-2026-07-22-20-21-55.jpg',
-      viewsLabel: '4,1 rb',
-    ),
-  ];
+  List<_FreeCourseItem> _courses = const [];
+  final List<_QuickTipItem> _quickTips = const [];
+  List<_FreeCourseItem> _popularCourses = const [];
 
-  static const List<_QuickTipItem> _quickTips = [
-    _QuickTipItem(
-      id: 'qt-1',
-      title: 'Cek short pakai multimeter',
-      duration: '0:58',
-      categoryId: 'dasar',
-      image: 'assets/images/course_1.png',
-    ),
-    _QuickTipItem(
-      id: 'qt-2',
-      title: 'Baterai drop? Cek ini dulu',
-      duration: '0:45',
-      categoryId: 'baterai',
-      image: 'assets/images/product_battery.png',
-    ),
-    _QuickTipItem(
-      id: 'qt-3',
-      title: 'Lepas LCD tanpa retak',
-      duration: '1:00',
-      categoryId: 'lcd',
-      image: 'assets/images/product_lcd.png',
-    ),
-    _QuickTipItem(
-      id: 'qt-4',
-      title: 'Bersihkan konektor',
-      duration: '0:52',
-      categoryId: 'konektor',
-      image: 'assets/images/course_soldering.png',
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadFreeCourses();
+  }
 
-  static const List<_FreeCourseItem> _popularCourses = [
-    _FreeCourseItem(
-      id: 'pop-1',
-      title: 'Dasar Multimeter untuk Teknisi Pemula',
-      categoryId: 'dasar',
-      categoryLabel: 'Umum',
-      materialCount: 6,
-      duration: '48:00',
-      image: 'assets/images/course_1.png',
-      viewsLabel: '12,5 rb',
-    ),
-    _FreeCourseItem(
-      id: 'pop-2',
-      title: 'Membaca Skema HP dari Nol',
-      categoryId: 'skema',
-      categoryLabel: 'Skema',
-      materialCount: 5,
-      duration: '42:00',
-      image: 'assets/images/course_soldering.png',
-      viewsLabel: '9,8 rb',
-    ),
-    _FreeCourseItem(
-      id: 'pop-3',
-      title: 'Bongkar Pasang HP Android dengan Aman',
-      categoryId: 'dasar',
-      categoryLabel: 'Dasar servis',
-      materialCount: 7,
-      duration: '44:00',
-      image: 'assets/images/PHOTO-2026-07-22-20-20-24.jpg',
-      viewsLabel: '7,1 rb',
-    ),
-  ];
+  Future<void> _loadFreeCourses() async {
+    try {
+      final dio = Dio(
+        BaseOptions(
+          baseUrl: SessionManager.apiBaseUrl,
+          connectTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
+        ),
+      );
+      final res = await dio.get('/courses', queryParameters: {'scope': 'free'});
+      final raw = res.data is Map ? res.data['data'] : null;
+      if (raw is List && mounted) {
+        final loaded = raw.whereType<Map>().map((c) {
+          final String title = (c['title'] ?? '').toString().trim();
+          final String cat = (c['category'] ?? c['package_type'] ?? 'Umum').toString();
+          final int count = (c['materials_count'] as num?)?.toInt() ??
+              (c['lessons_count'] as num?)?.toInt() ??
+              0;
+          return _FreeCourseItem(
+            id: (c['id'] ?? '').toString(),
+            title: title,
+            categoryId: cat.toLowerCase(),
+            categoryLabel: cat,
+            materialCount: count,
+            duration: (c['duration_label'] ?? '').toString(),
+            image: resolveMediaUrl(c['thumbnail_url'] ?? c['image']),
+            viewsLabel: (c['views_label'] ?? '').toString(),
+          );
+        }).where((c) => c.title.isNotEmpty).toList(growable: false);
+        setState(() {
+          _courses = loaded;
+          _popularCourses = loaded.take(3).toList(growable: false);
+        });
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {

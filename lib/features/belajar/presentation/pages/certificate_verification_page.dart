@@ -23,21 +23,19 @@ class CertificateVerificationPage extends StatelessWidget {
 
   const CertificateVerificationPage({
     super.key,
-    this.code = 'AND-2026-00418',
-    this.learnerName = 'Andi Pratama Wijaya',
-    this.courseTitle = 'Teknisi Android Tingkat Dasar',
-    this.certificateNumber = 'VBAT/AND/2026/00418',
-    this.issuedDateShort = '12 Desember 2026',
-    this.issuedPlaceDate = 'Jakarta, 12 Desember 2026',
-    this.issuedTimestamp = '12 Desember 2026, 10.42 WIB',
-    this.signedAtStamp =
-        'Ditandatangani secara elektronik · 12/12/2026 10.42 WIB',
-    this.documentHash = '9f2c7a41 b3d0e85c 61fa2c97 e08b4d13',
-    this.predicateLabel = 'Sangat Baik (86)',
-    this.competencySummary =
-        '30 materi pokok dan 14 jam pelatihan, serta lulus ujian pilihan ganda, uraian, dan studi kasus dengan predikat Sangat Baik (nilai 86). Kompetensi: membaca skema, analisis jalur power, diagnosa HP mati total, dan penggantian komponen SMD.',
-    this.verificationUrl = 'https://vbat.id/verify/AND-2026-00418',
-    this.isValid = true,
+    this.code = '',
+    this.learnerName = 'Peserta VBAT',
+    this.courseTitle = 'Pelatihan Teknisi VBAT',
+    this.certificateNumber = '—',
+    this.issuedDateShort = '—',
+    this.issuedPlaceDate = '—',
+    this.issuedTimestamp = '—',
+    this.signedAtStamp = 'Ditandatangani secara elektronik',
+    this.documentHash = '—',
+    this.predicateLabel = '—',
+    this.competencySummary = '',
+    this.verificationUrl = '',
+    this.isValid = false,
   });
 
   String get _addressBarLabel {

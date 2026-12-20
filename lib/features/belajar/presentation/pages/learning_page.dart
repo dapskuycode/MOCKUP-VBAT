@@ -307,7 +307,7 @@ class _LearningPageState extends State<LearningPage> {
     final List<Widget> starterCards = [
       _NewUserCourseCard(
         title: 'Kelas Android',
-        subtitle: '30 materi · mulai Rp800rb',
+        subtitle: 'Kurikulum teknisi Android lengkap',
         tileBg: isDark ? const Color(0x290EA5E9) : const Color(0xFFE0F2FE),
         circleAccent:
             isDark ? const Color(0x3D7DD3FC) : const Color(0xFFBAE6FD),
@@ -319,7 +319,7 @@ class _LearningPageState extends State<LearningPage> {
       ),
       _NewUserCourseCard(
         title: 'Kelas iPhone',
-        subtitle: '24 materi · mulai Rp2jt',
+        subtitle: 'Kurikulum teknisi iPhone lengkap',
         tileBg: isDark ? const Color(0x2E4A84D4) : const Color(0xFFEEF4FC),
         circleAccent:
             isDark ? const Color(0xFFADC8EE) : const Color(0xFFD6E4F8),
@@ -795,7 +795,7 @@ class _LearningPageState extends State<LearningPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Paket kelas Rp800rb / Rp2jt / Rp2,5jt',
+                  'Lihat pilihan paket kelas VBAT',
                   style: SirkuitTypography.labelMd(tokens.textBrand).copyWith(
                     fontWeight: FontWeight.w700,
                   ),
