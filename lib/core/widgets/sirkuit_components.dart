@@ -417,6 +417,16 @@ class SirkuitProductCard extends StatelessWidget {
     return largeText ? 0.48 : 0.56;
   }
 
+  /// Satu placeholder gambar seragam di seluruh kartu produk (`K2`).
+  static Widget placeholder(BuildContext context, {double iconSize = 32}) {
+    final tokens = ThemeManager.tokens(context);
+    return Container(
+      color: tokens.bgMuted,
+      alignment: Alignment.center,
+      child: SirkuitIcon(SirkuitIconName.box, size: iconSize),
+    );
+  }
+
   final String title;
   final String price;
   final String? originalPrice;
