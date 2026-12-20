@@ -92,22 +92,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
 
     try {
-      int? resolvedPackageId = widget.packageId;
-      if (resolvedPackageId == null) {
-        final packages = await repo.fetchPackages();
-        final needle = widget.packageTitle.toLowerCase();
-        for (final pkg in packages) {
-          if (pkg.name.toLowerCase().contains(needle) ||
-              needle.contains(pkg.code.toLowerCase())) {
-            resolvedPackageId = pkg.id;
-            break;
-          }
-        }
-        resolvedPackageId ??= packages.isNotEmpty ? packages.first.id : null;
-      }
-
-      if (resolvedPackageId == null) {
-        if (!mounted) return;
+      final packageId = widget.packageId;
+      if (packageId == null) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -118,7 +104,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       }
 
       final created = await repo.createTransaction(
-        packageId: resolvedPackageId,
+        packageId: packageId,
         paymentMethod: _selectedMethodCode,
       );
 
