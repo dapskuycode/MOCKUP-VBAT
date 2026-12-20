@@ -1,9 +1,12 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
@@ -18,10 +21,58 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  int _videoCount = 0;
+  int _courseCount = 0;
+  int _certificateCount = 0;
+
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    AppConfigStore.ensureLoaded();
+    _loadAccountStats();
+  }
+
+  Future<void> _loadAccountStats() async {
+    if (!SessionManager.isLoggedIn.value) return;
+    try {
+      final client = ApiClient(dio: Dio());
+      final res = await client.get('/lms/dashboard');
+      final data = res.data is Map ? res.data['data'] : null;
+      if (data is Map && mounted) {
+        final summary = data['summary'] is Map ? data['summary'] as Map : data;
+        setState(() {
+          _videoCount = (summary['completed_materials'] ??
+                  summary['videos_watched'] ??
+                  summary['completed_lessons'] ??
+                  0) is num
+              ? ((summary['completed_materials'] ??
+                      summary['videos_watched'] ??
+                      summary['completed_lessons'] ??
+                      0) as num)
+                  .toInt()
+              : 0;
+          _courseCount = (summary['enrolled_courses'] ??
+                  summary['active_courses'] ??
+                  summary['courses_count'] ??
+                  (data['courses'] is List ? (data['courses'] as List).length : 0)) is num
+              ? ((summary['enrolled_courses'] ??
+                      summary['active_courses'] ??
+                      summary['courses_count'] ??
+                      (data['courses'] is List ? (data['courses'] as List).length : 0)) as num)
+                  .toInt()
+              : 0;
+          _certificateCount = (summary['certificates_count'] ??
+                  summary['credentials_count'] ??
+                  (data['credentials'] is List ? (data['credentials'] as List).length : 0)) is num
+              ? ((summary['certificates_count'] ??
+                      summary['credentials_count'] ??
+                      (data['credentials'] is List ? (data['credentials'] as List).length : 0)) as num)
+                  .toInt()
+              : 0;
+        });
+      }
+    } catch (_) {}
   }
 
   @override
@@ -77,7 +128,7 @@ class _ProfilePageState extends State<ProfilePage> {
       );
       return;
     }
-    final Uri waUri = Uri.parse('https://wa.me/62811268717');
+    final Uri waUri = Uri.parse('https://wa.me/${AppConfigStore.supportWhatsapp}');
     if (!await launchUrl(waUri, mode: LaunchMode.externalApplication)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -308,18 +359,22 @@ class _ProfilePageState extends State<ProfilePage> {
                                 children: [
                                   Expanded(
                                     child: _buildStatItem(
-                                      '0',
+                                      '$_videoCount',
                                       'Video',
                                       tokens,
                                       showLeftBorder: false,
                                     ),
                                   ),
                                   Expanded(
-                                    child: _buildStatItem('0', 'Kelas', tokens),
+                                    child: _buildStatItem(
+                                      '$_courseCount',
+                                      'Kelas',
+                                      tokens,
+                                    ),
                                   ),
                                   Expanded(
                                     child: _buildStatItem(
-                                      '0',
+                                      '$_certificateCount',
                                       'Sertifikat',
                                       tokens,
                                     ),

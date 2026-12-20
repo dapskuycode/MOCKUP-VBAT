@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/video_preview_pool.dart';
@@ -370,26 +371,28 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const SizedBox(height: SirkuitSpacing.s12),
 
-                  // --- 3. BAHASA (`13:1091`) ---
-                  Text(
-                    'BAHASA',
-                    style: SirkuitTypography.labelMd(tokens.textSecondary),
-                  ),
-                  const SizedBox(height: SirkuitSpacing.s12),
-                  _buildCard(
-                    tokens,
-                    children: [
-                      _buildLinkRow(
-                        tokens,
-                        icon: SirkuitIconName.globe,
-                        hue: SirkuitIconHue.sky,
-                        title: 'Bahasa',
-                        trailingText: 'Indonesia',
-                        onTap: () => context.push('/language'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: SirkuitSpacing.s12),
+                  // --- 3. BAHASA (`13:1091`) — ditampilkan hanya jika diaktifkan via app-config ---
+                  if (AppConfigStore.isEnabled('language_menu_enabled')) ...[
+                    Text(
+                      'BAHASA',
+                      style: SirkuitTypography.labelMd(tokens.textSecondary),
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s12),
+                    _buildCard(
+                      tokens,
+                      children: [
+                        _buildLinkRow(
+                          tokens,
+                          icon: SirkuitIconName.globe,
+                          hue: SirkuitIconHue.sky,
+                          title: 'Bahasa',
+                          trailingText: 'Indonesia',
+                          onTap: () => context.push('/language'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: SirkuitSpacing.s12),
+                  ],
 
                   // --- 4. VIDEO (`100:5887`) ---
                   Text(

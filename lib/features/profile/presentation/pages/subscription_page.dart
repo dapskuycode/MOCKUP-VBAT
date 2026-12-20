@@ -1,11 +1,14 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repository.dart';
 
 class SubscriptionPage extends StatefulWidget {
   const SubscriptionPage({super.key});
@@ -15,10 +18,56 @@ class SubscriptionPage extends StatefulWidget {
 }
 
 class _SubscriptionPageState extends State<SubscriptionPage> {
+  String? _expirySummary;
+  String? _renewalPriceLabel;
+
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    _loadSubscriptionDetails();
+  }
+
+  Future<void> _loadSubscriptionDetails() async {
+    try {
+      final client = ApiClient(dio: Dio());
+      if (SessionManager.isLoggedIn.value) {
+        final accessRes = await client.get('/entitlements/access');
+        final access = accessRes.data is Map && accessRes.data['data'] is Map
+            ? accessRes.data['data']['access']
+            : null;
+        if (access is Map) {
+          DateTime? latestExpiry;
+          for (final entry in access.values) {
+            if (entry is Map && entry['has_access'] == true) {
+              final raw = entry['expires_at']?.toString();
+              final parsed = raw != null ? DateTime.tryParse(raw) : null;
+              if (parsed != null &&
+                  (latestExpiry == null || parsed.isAfter(latestExpiry))) {
+                latestExpiry = parsed;
+              }
+            }
+          }
+          if (latestExpiry != null && mounted) {
+            final d = latestExpiry.toLocal();
+            setState(() {
+              _expirySummary =
+                  'Aktif hingga ${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+            });
+          }
+        }
+      }
+      final packages = await PaymentRepository(api: client).fetchPackages();
+      if (packages.isNotEmpty && mounted) {
+        final lowest = packages
+            .map((p) => p.payablePrice)
+            .reduce((a, b) => a < b ? a : b);
+        setState(() {
+          _renewalPriceLabel =
+              'Mulai dari ${PaymentRepository.formatRupiah(lowest)}';
+        });
+      }
+    } catch (_) {}
   }
 
   void _onThemeChanged() {
@@ -162,10 +211,18 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                         const SizedBox(height: 10),
                         Text(
                           hasActivePremium
-                              ? 'Kamu memiliki akses ke materi kelas dan fitur alumni sesuai paket aktifmu.'
+                              ? (_expirySummary ??
+                                    'Kamu memiliki akses ke materi kelas dan fitur alumni sesuai paket aktifmu.')
                               : 'Pilih paket belajar untuk membuka akses penuh kelas, Hardware Solution, dan KTA resmi.',
                           style: SirkuitTypography.bodyMd(tokens.textSecondary),
                         ),
+                        if (_renewalPriceLabel != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            _renewalPriceLabel!,
+                            style: SirkuitTypography.labelMd(tokens.textBrand),
+                          ),
+                        ],
                       ],
                     ),
                   ),
