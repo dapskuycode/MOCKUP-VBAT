@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
@@ -277,9 +278,11 @@ class OfflineSyncResult {
 class OfflineMediaManager {
   static const String _storageKey = 'encrypted_offline_manifests';
   static const String _licensesKey = 'lms_offline_pdf_licenses_v1';
+  static const String _deviceIdKey = 'vbat_device_id';
+  static const String _defaultDeviceId = 'vbat-device-default';
   static const int clockSkewToleranceSeconds = 300; // 5 minutes
 
-  static String currentDeviceId = 'vbat-device-default';
+  static String currentDeviceId = _defaultDeviceId;
 
   @visibleForTesting
   static Directory? storageRootOverride;
@@ -329,7 +332,24 @@ class OfflineMediaManager {
         .toList(growable: false);
   }
 
-  static Future<void> init() => clearForSession();
+  static Future<void> init() async {
+    await clearForSession();
+    if (currentDeviceId == _defaultDeviceId) {
+      currentDeviceId = await _loadDeviceId();
+    }
+  }
+
+  /// The server keeps one push token and one license slot per device, so every install needs its own id.
+  static Future<String> _loadDeviceId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_deviceIdKey);
+    if (saved != null && saved.isNotEmpty) return saved;
+    final random = Random.secure();
+    final id =
+        'vbat-${List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
+    await prefs.setString(_deviceIdKey, id);
+    return id;
+  }
 
   static void clearMemory() {
     _licenses.clear();
