@@ -9,6 +9,12 @@ class PaymentPackageModel {
   final int price;
   final String type;
   final int? subscriptionMonths;
+  final int? originalPrice;
+
+  /// Harga untuk akun yang login; null bila katalog dibuka tanpa sesi.
+  final int? finalPrice;
+  final int? accessDays;
+  final bool renewalOnly;
 
   const PaymentPackageModel({
     required this.id,
@@ -18,7 +24,25 @@ class PaymentPackageModel {
     required this.price,
     required this.type,
     this.subscriptionMonths,
+    this.originalPrice,
+    this.finalPrice,
+    this.accessDays,
+    this.renewalOnly = false,
   });
+
+  int get payablePrice => finalPrice ?? price;
+
+  /// Harga coret; null bila tidak lebih mahal dari harga bayar.
+  int? get strikePrice {
+    final reference = originalPrice ?? price;
+    return reference > payablePrice ? reference : null;
+  }
+
+  String get summary => [
+    if (description.isNotEmpty) description,
+    if (accessDays != null) 'Akses $accessDays hari',
+    if (renewalOnly) 'Khusus perpanjangan',
+  ].join(' · ');
 
   factory PaymentPackageModel.fromJson(Map<String, dynamic> json) {
     return PaymentPackageModel(
@@ -29,6 +53,12 @@ class PaymentPackageModel {
       price: (num.tryParse(json['price']?.toString() ?? '') ?? 0).round(),
       type: json['type']?.toString() ?? 'bundling',
       subscriptionMonths: (json['subscription_months'] as num?)?.toInt(),
+      originalPrice: num.tryParse(
+        json['original_price']?.toString() ?? '',
+      )?.round(),
+      finalPrice: num.tryParse(json['final_price']?.toString() ?? '')?.round(),
+      accessDays: (json['access_days'] as num?)?.toInt(),
+      renewalOnly: json['renewal_only'] == true,
     );
   }
 }
