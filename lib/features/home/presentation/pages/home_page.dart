@@ -350,14 +350,23 @@ class _HomePageState extends State<HomePage> {
     }
   }
   void _syncDealCountdown() {
-    final now = DateTime.now();
-    final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59);
-    final diff = endOfDay.difference(now);
-    setState(() {
-      _dealCountdown = diff.isNegative
-          ? const Duration(hours: 2, minutes: 14, seconds: 33)
-          : diff;
-    });
+    if (_activeDiscountEvents.isEmpty) {
+      if (_dealCountdown != Duration.zero) {
+        setState(() => _dealCountdown = Duration.zero);
+      }
+      return;
+    }
+    final first = _activeDiscountEvents.first;
+    final rawEnd = (first['ends_at'] ?? first['end_at'])?.toString();
+    final parsed = rawEnd != null ? DateTime.tryParse(rawEnd) : null;
+    if (parsed != null) {
+      final diff = parsed.difference(DateTime.now());
+      setState(() {
+        _dealCountdown = diff.isNegative ? Duration.zero : diff;
+      });
+    } else {
+      setState(() => _dealCountdown = Duration.zero);
+    }
   }
 
   @override
@@ -476,29 +485,45 @@ class _HomePageState extends State<HomePage> {
           for (final item in feed.items) {
             final type = item['content_type'];
             if (type == 'material') {
-              final title = item['title'] ?? '';
-              if (!_learningTemplates.any((t) => t['title'] == title)) {
+              final title = (item['title'] ?? '').toString().trim();
+              if (title.isNotEmpty && !_learningTemplates.any((t) => t['title'] == title)) {
+                final int secs = (item['duration_seconds'] as num?)?.toInt() ?? 0;
+                final String durationStr = secs > 0
+                    ? '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}'
+                    : '';
+                final String instructorName =
+                    (item['instructor_name'] ?? item['instructor'] ?? item['course_title'] ?? '')
+                        .toString()
+                        .trim();
+                final String viewsStr =
+                    (item['views'] ?? item['views_count'] ?? '').toString().trim();
                 _learningTemplates.insert(0, {
                   "type": "learning",
                   "title": title,
-                  "instructor": "Master Trainer VBAT",
-                  "duration": "${((item['duration_seconds'] ?? 600) / 60).toInt()}:00",
-                  "views": "2.4K",
-                  "image": "assets/images/course_soldering.png",
-                  "videoUrl": item['youtube_url'] ?? "https://www.youtube.com/watch?v=drcMv73jEGE",
-                  "badge": "FREE",
+                  "instructor": instructorName,
+                  "duration": durationStr,
+                  "views": viewsStr,
+                  "image": resolveMediaUrl(item['thumbnail_url'] ?? item['image']),
+                  "videoUrl": (item['youtube_url'] ?? item['video_url'] ?? '').toString(),
+                  "badge": (item['is_free'] == true || item['is_preview'] == true) ? "FREE" : "PREMIUM",
                 });
               }
             } else if (type == 'product') {
               final name = item['name'] ?? '';
               if (!_productTemplates.any((p) => p['name'] == name)) {
                 final String partnerLogo = extractSponsorLogo(item);
+                final num basePrice = (item['price'] as num?) ?? 0;
+                final num discPrice = (item['discount_price'] as num?) ?? basePrice;
+                final int discPct = (item['discount_percentage'] as num?)?.toInt() ?? 0;
+                final bool hasDisc = discPct > 0 && discPrice < basePrice;
                 _productTemplates.insert(0, {
                   "id": item['id'],
                   "type": "product",
                   "name": name,
                   "description": item['description'] ?? "",
-                  "price": _formatRupiah(item['price'] ?? 0),
+                  "price": _formatRupiah(hasDisc ? discPrice : basePrice),
+                  if (hasDisc) "original_price": _formatRupiah(basePrice),
+                  if (hasDisc) "discount_label": "-$discPct%",
                   "rating": item['rating']?.toString() ?? "",
                   "sold": item['sold']?.toString() ?? "",
                   "image": resolveMediaUrl(item['image']),
@@ -508,7 +533,9 @@ class _HomePageState extends State<HomePage> {
                   "partner_logo": partnerLogo,
                   "sponsor_logo": partnerLogo,
                   if (item['sponsor'] is Map) "sponsor": item['sponsor'],
-                  "link": item['shopee_url'] ?? item['tokopedia_url'] ?? "https://shopee.co.id/brader_parts",
+                  "shopee_url": item['shopee_url']?.toString(),
+                  "tokopedia_url": item['tokopedia_url']?.toString(),
+                  "link": item['shopee_url'] ?? item['tokopedia_url'] ?? "",
                 });
               }
             }
@@ -543,15 +570,18 @@ class _HomePageState extends State<HomePage> {
               final tier =
                   (item['sponsor']?['tier'] ?? item['tier'] ?? 'PARTNER')
                       .toString();
+              final num basePrice = (item['price'] as num?) ?? 0;
+              final num discPrice = (item['discount_price'] as num?) ?? basePrice;
+              final int discPct = (item['discount_percentage'] as num?)?.toInt() ?? 0;
+              final bool hasDisc = discPct > 0 && discPrice < basePrice;
               _productTemplates.add({
                 "id": item['id'],
                 "type": "product",
                 "name": name,
                 "description": item['description'] ?? "",
-                "price": _formatRupiah(item['discount_price'] ?? item['price'] ?? 0),
-                if (item['discount_price'] != null &&
-                    item['discount_price'] != item['price'])
-                  "original_price": _formatRupiah(item['price'] ?? 0),
+                "price": _formatRupiah(hasDisc ? discPrice : basePrice),
+                if (hasDisc) "original_price": _formatRupiah(basePrice),
+                if (hasDisc) "discount_label": "-$discPct%",
                 "rating": item['rating']?.toString() ?? "",
                 "sold": item['sold']?.toString() ?? "",
                 "image": resolveMediaUrl(item['image']),
@@ -561,7 +591,9 @@ class _HomePageState extends State<HomePage> {
                 "partner_logo": partnerLogo,
                 "sponsor_logo": partnerLogo,
                 if (item['sponsor'] is Map) "sponsor": item['sponsor'],
-                "link": item['shopee_url'] ?? item['tokopedia_url'] ?? "https://shopee.co.id",
+                "shopee_url": item['shopee_url']?.toString(),
+                "tokopedia_url": item['tokopedia_url']?.toString(),
+                "link": item['shopee_url'] ?? item['tokopedia_url'] ?? "",
               });
               added = true;
             }
@@ -1313,9 +1345,8 @@ class _HomePageState extends State<HomePage> {
               width: double.infinity,
               height: double.infinity,
               cacheWidth: _decodePx(context, cellWidth),
-              errorBuilder: (_, _, _) => const Center(
-                child: SirkuitIcon(SirkuitIconName.box, size: 32),
-              ),
+              errorBuilder: (_, _, _) =>
+                  SirkuitProductCard.placeholder(context),
             )
           : img.startsWith('assets/')
           ? Image.asset(
@@ -1323,18 +1354,19 @@ class _HomePageState extends State<HomePage> {
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
-              errorBuilder: (_, _, _) => const Center(
-                child: SirkuitIcon(SirkuitIconName.box, size: 32),
-              ),
+              errorBuilder: (_, _, _) =>
+                  SirkuitProductCard.placeholder(context),
             )
-          : const Center(
-              child: SirkuitIcon(SirkuitIconName.box, size: 32),
-            ),
+          : SirkuitProductCard.placeholder(context),
     );
 
+    final String prodTitle = (item['name'] ?? '').toString();
+    final String prodPrice = (item['price'] ?? '').toString().replaceAll('Rp ', 'Rp');
+    final bool isFav = WishlistHelper.isWishlisted(prodTitle);
+
     return SirkuitProductCard(
-      title: (item['name'] ?? '').toString(),
-      price: (item['price'] ?? '').toString().replaceAll('Rp ', 'Rp'),
+      title: prodTitle,
+      price: prodPrice,
       originalPrice: item['original_price']?.toString(),
       discountLabel: discRaw,
       ratingInfo: ratingInfo,
@@ -1342,6 +1374,33 @@ class _HomePageState extends State<HomePage> {
       storeTier: tier.isNotEmpty ? tier : null,
       storeTierIcon: tier.isNotEmpty ? SponsorTierStore.iconFor(tier) : null,
       image: imageWidget,
+      topRightOverlay: GestureDetector(
+        onTap: () {
+          WishlistHelper.toggleWishlist(context, {
+            'id': item['id'],
+            'name': prodTitle,
+            'price': prodPrice,
+            'image': img,
+            'partner': partner,
+            'tier': tier,
+            'link': (item['link'] ?? item['shopee_url'] ?? item['tokopedia_url'] ?? '').toString(),
+          });
+          setState(() {});
+        },
+        child: Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: _tokens.bgSurface.withValues(alpha: 0.9),
+            shape: BoxShape.circle,
+            border: _isDark ? Border.all(color: _tokens.borderDefault) : null,
+          ),
+          child: Icon(
+            isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: isFav ? _tokens.statusDanger : _tokens.textSecondary,
+            size: 15,
+          ),
+        ),
+      ),
       onTap: () => context.push('/product-detail', extra: item),
     );
   }
@@ -1353,8 +1412,15 @@ class _HomePageState extends State<HomePage> {
   ) {
     final String badge = (item['badge'] ?? 'FREE').toString().toUpperCase();
     final bool isPremium = badge == 'PREMIUM';
-    final String instructor = (item['instructor'] ?? 'Mas VBat').toString();
-    final String views = (item['views'] ?? '12,5 rb').toString();
+    final String instructor = (item['instructor'] ?? '').toString().trim();
+    final String views = (item['views'] ?? '').toString().trim();
+    final String metaLine = instructor.isNotEmpty && views.isNotEmpty
+        ? '$instructor · $views ditonton'
+        : instructor.isNotEmpty
+        ? instructor
+        : views.isNotEmpty
+        ? '$views ditonton'
+        : 'VBAT Academy';
     final String? duration = item['duration']?.toString();
 
     return Material(
@@ -1403,7 +1469,7 @@ class _HomePageState extends State<HomePage> {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              '$instructor · $views ditonton',
+                              metaLine,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: SirkuitTypography.bodySm(_textGray).copyWith(
@@ -1760,6 +1826,7 @@ class _HomePageState extends State<HomePage> {
           : SirkuitProductCard.placeholder(context),
     );
 
+    final bool isFav = WishlistHelper.isWishlisted(name);
     return SizedBox(
       width: 136,
       child: SirkuitProductCard(
@@ -1772,6 +1839,33 @@ class _HomePageState extends State<HomePage> {
         storeTier: tier,
         storeTierIcon: SponsorTierStore.iconFor(tier),
         image: imageWidget,
+        topRightOverlay: GestureDetector(
+          onTap: () {
+            WishlistHelper.toggleWishlist(context, {
+              'id': rawItem?['id'],
+              'name': name,
+              'price': price.replaceAll('Rp ', 'Rp'),
+              'image': assetImage,
+              'partner': partner,
+              'tier': tier,
+              'link': (rawItem?['shopee_url'] ?? rawItem?['tokopedia_url'] ?? rawItem?['link'] ?? '').toString(),
+            });
+            setState(() {});
+          },
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: _tokens.bgSurface.withValues(alpha: 0.9),
+              shape: BoxShape.circle,
+              border: _isDark ? Border.all(color: _tokens.borderDefault) : null,
+            ),
+            child: Icon(
+              isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              color: isFav ? _tokens.statusDanger : _tokens.textSecondary,
+              size: 14,
+            ),
+          ),
+        ),
         onTap: () {
           final partnerLogo = extractSponsorLogo(rawItem);
           context.push(

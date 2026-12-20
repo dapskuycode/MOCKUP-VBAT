@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
@@ -28,14 +29,9 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     'Informasi',
   ];
 
-  static const List<String> _popularSearches = [
-    'IC Power',
-    'LCD iPhone',
-    'Baterai Samsung',
-    'Blower Hot Air',
-    'Borneo Skema',
-    'Flux Amtech',
-  ];
+  static const String _recentPrefsKey = 'vbat_recent_searches';
+
+  List<String> _popularSearches = [];
 
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
@@ -49,9 +45,9 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   List<Map<String, dynamic>> _dynamicProducts = [];
   List<Map<String, dynamic>> _allBrands = [];
 
-  final List<Map<String, dynamic>> _allCourses = const [];
+  List<Map<String, dynamic>> _allCourses = [];
 
-  final List<Map<String, dynamic>> _allForums = const [];
+  List<Map<String, dynamic>> _allForums = [];
 
   bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
@@ -61,7 +57,29 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
     _searchFocusNode.addListener(_onFocusChanged);
+    _loadRecentSearches();
     _fetchDynamicData();
+  }
+
+  Future<void> _loadRecentSearches() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList(_recentPrefsKey) ?? const [];
+      if (mounted && saved.isNotEmpty) {
+        setState(() {
+          _recentSearches
+            ..clear()
+            ..addAll(saved.take(6));
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveRecentSearches() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_recentPrefsKey, _recentSearches);
+    } catch (_) {}
   }
 
   void _onThemeChanged() {
@@ -162,6 +180,60 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
           }
         }
       } catch (_) {}
+
+      // 3. Fetch Live Courses (/courses)
+      try {
+        final courseRes = await dio.get('/courses');
+        final rawCourses = courseRes.data is Map ? courseRes.data['data'] : null;
+        if (rawCourses is List && mounted) {
+          setState(() {
+            _allCourses = rawCourses.whereType<Map>().map<Map<String, dynamic>>((c) {
+              return {
+                'type': 'course',
+                'id': c['id'],
+                'title': (c['title'] ?? '').toString(),
+                'instructor': (c['instructor_name'] ?? 'VBAT Academy').toString(),
+                'topic': (c['category'] ?? c['package_type'] ?? '').toString(),
+                'image': resolveMediaUrl(c['thumbnail_url'] ?? c['image']),
+              };
+            }).toList();
+          });
+        }
+      } catch (_) {}
+
+      // 4. Fetch Live Information Posts (/info)
+      try {
+        final infoRes = await dio.get('/info');
+        final rawInfo = infoRes.data is Map ? infoRes.data['data'] : null;
+        if (rawInfo is List && mounted) {
+          setState(() {
+            _allForums = rawInfo.whereType<Map>().map<Map<String, dynamic>>((f) {
+              return {
+                'type': 'info',
+                'id': f['id'],
+                'title': (f['title'] ?? '').toString(),
+                'content': (f['excerpt'] ?? f['body'] ?? f['content'] ?? '').toString(),
+                'category': (f['category'] ?? 'Informasi').toString(),
+              };
+            }).toList();
+          });
+        }
+      } catch (_) {}
+
+      // 5. Fetch Popular Searches (/search/popular)
+      try {
+        final popRes = await dio.get('/search/popular');
+        final rawPop = popRes.data is Map ? popRes.data['data'] : null;
+        if (rawPop is List && mounted) {
+          setState(() {
+            _popularSearches = rawPop
+                .map((e) => e is Map ? (e['query'] ?? e['keyword'] ?? '').toString() : e.toString())
+                .where((s) => s.trim().isNotEmpty)
+                .take(8)
+                .toList();
+          });
+        }
+      } catch (_) {}
     } catch (_) {}
   }
 
@@ -179,6 +251,9 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         }
       }
     });
+    if (trimmed.isNotEmpty) {
+      _saveRecentSearches();
+    }
   }
 
   void _applyQuickQuery(String query) {
