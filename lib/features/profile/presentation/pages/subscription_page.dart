@@ -38,9 +38,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     final String name = SessionManager.userName.isNotEmpty
         ? SessionManager.userName
         : 'Teknisi VBAT';
+    final bool hasActivePremium = SessionManager.isPremium.value;
     final String memberNo = SessionManager.membershipNumber.isNotEmpty
         ? SessionManager.membershipNumber
-        : 'VBAT-2026-ALUMNI';
+        : 'VBAT-XXXX-XXXX';
+    final String memberStatusLine = hasActivePremium
+        ? '$memberNo · Aktif'
+        : '$memberNo · KTA belum aktif';
     const benefits = [
       'Semua materi kelas yang kamu miliki',
       'Hardware Solution (setelah kelas 100%)',
@@ -117,7 +121,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                         ),
                         const SizedBox(height: SirkuitSpacing.s8),
                         Text(
-                          '$memberNo · Berlaku selamanya',
+                          memberStatusLine,
                           style: SirkuitTypography.bodySm(
                             tokens.textOnBrand.withValues(alpha: 0.9),
                           ),
@@ -145,7 +149,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                             const SizedBox(width: SirkuitSpacing.s8),
                             Expanded(
                               child: Text(
-                                'Free Premium alumni',
+                                hasActivePremium
+                                    ? 'Akses Premium Aktif'
+                                    : 'Belum Berlangganan',
                                 style: SirkuitTypography.titleSm(
                                   tokens.textPrimary,
                                 ),
@@ -155,27 +161,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Akses semua materi & Hardware Solution gratis sampai 5 Januari 2027.',
+                          hasActivePremium
+                              ? 'Kamu memiliki akses ke materi kelas dan fitur alumni sesuai paket aktifmu.'
+                              : 'Pilih paket belajar untuk membuka akses penuh kelas, Hardware Solution, dan KTA resmi.',
                           style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              '23',
-                              style: SirkuitTypography.display(
-                                tokens.textWarning,
-                              ),
-                            ),
-                            Text(
-                              'hari lagi',
-                              style: SirkuitTypography.bodyMd(
-                                tokens.textSecondary,
-                              ),
-                            ),
-                          ],
                         ),
                       ],
                     ),
@@ -194,23 +183,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Wrap(
-                          spacing: SirkuitSpacing.s4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              'Rp100.000',
-                              style: SirkuitTypography.priceLg(
-                                tokens.textPrimary,
-                              ),
-                            ),
-                            Text(
-                              '/ tahun',
-                              style: SirkuitTypography.bodyMd(
-                                tokens.textSecondary,
-                              ),
-                            ),
-                          ],
+                        Text(
+                          'Manfaat keanggotaan',
+                          style: SirkuitTypography.titleSm(tokens.textPrimary),
                         ),
                         const SizedBox(height: SirkuitSpacing.s8),
                         for (var i = 0; i < benefits.length; i++) ...[

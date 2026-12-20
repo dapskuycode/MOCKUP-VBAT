@@ -482,7 +482,7 @@ class _ForumPageState extends State<ForumPage> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '1.240 konter · cari teknisi VBAT terdekat',
+                        'Cari teknisi & konter alumni VBAT terdekat',
                         style: SirkuitTypography.bodySm(tokens.textSecondary),
                       ),
                     ],

@@ -308,18 +308,18 @@ class _ProfilePageState extends State<ProfilePage> {
                                 children: [
                                   Expanded(
                                     child: _buildStatItem(
-                                      '42',
+                                      '0',
                                       'Video',
                                       tokens,
                                       showLeftBorder: false,
                                     ),
                                   ),
                                   Expanded(
-                                    child: _buildStatItem('2', 'Kelas', tokens),
+                                    child: _buildStatItem('0', 'Kelas', tokens),
                                   ),
                                   Expanded(
                                     child: _buildStatItem(
-                                      '1',
+                                      '0',
                                       'Sertifikat',
                                       tokens,
                                     ),

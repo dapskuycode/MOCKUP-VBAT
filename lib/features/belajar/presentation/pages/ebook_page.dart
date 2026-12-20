@@ -128,12 +128,12 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
                 : null,
           ),
           body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(SirkuitSpacing.s24),
-              child: Text(
-                'Pilih bacaan dengan ID valid dari silabus. Reader dijeda saat aplikasi di latar belakang.',
-                style: SirkuitTypography.bodyMd(tokens.textSecondary),
-              ),
+            child: const SirkuitStateView(
+              icon: SirkuitIconName.ebook,
+              hue: SirkuitIconHue.blue,
+              title: 'Belum ada bacaan dibuka',
+              description:
+                  'Buka materi bacaan atau e-book langsung dari silabus kelas di tab Belajar.',
             ),
           ),
         ),
