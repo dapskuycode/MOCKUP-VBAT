@@ -227,7 +227,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: EbookPage(isFreeClass: true)),
     );
-    expect(find.textContaining('ID valid'), findsOneWidget);
+    expect(find.text('Belum ada bacaan dibuka'), findsOneWidget);
     expect(adapter.requests, isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
   });
