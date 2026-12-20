@@ -6,11 +6,15 @@ class FeedResult {
   final List<Map<String, dynamic>> items;
   final String? nextCursor;
   final bool hasMore;
+  final int bannerInterval;
+  final int maxBanners;
 
   const FeedResult({
     required this.items,
     this.nextCursor,
     required this.hasMore,
+    this.bannerInterval = 12,
+    this.maxBanners = 5,
   });
 }
 
@@ -50,6 +54,8 @@ class FeedRepository {
           items: items,
           nextCursor: meta['next_cursor'],
           hasMore: meta['has_more'] ?? false,
+          bannerInterval: (meta['banner_interval'] as num?)?.toInt() ?? 8,
+          maxBanners: (meta['max_banners'] as num?)?.toInt() ?? 5,
         );
       }
     } catch (e) {
@@ -90,6 +96,8 @@ class FeedRepository {
           items: items,
           nextCursor: meta['next_cursor'],
           hasMore: meta['has_more'] ?? false,
+          bannerInterval: (meta['banner_interval'] as num?)?.toInt() ?? 12,
+          maxBanners: (meta['max_banners'] as num?)?.toInt() ?? 5,
         );
       }
     } catch (e) {

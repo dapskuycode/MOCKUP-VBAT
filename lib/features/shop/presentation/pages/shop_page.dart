@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -44,9 +43,13 @@ class _ShopPageState extends State<ShopPage> {
   bool _loadMoreError = false;
   bool _hasReachedEnd = false;
   String? _nextShopCursor;
-  bool _hasMoreShopItems = true;
+  bool _hasMoreShopItems = false;
 
-  // Products currently displayed in the randomized infinite scroll grid
+  // Frekuensi & batas banner horizontal dari API (/feed/shop & /banners/shop-horizontal)
+  int _shopBannerInterval = 12;
+  int _shopMaxBanners = 5;
+
+  // Produk yang ditampilkan di grid katalog (deterministik sesuai urutan & jumlah data API)
   final List<Map<String, String>> _displayedProducts = [];
 
   String _formatRupiah(num value) {
@@ -116,30 +119,21 @@ class _ShopPageState extends State<ShopPage> {
         .toList();
   }
 
-  // Acak & tambahkan sejumlah produk ke grid yang sedang tampil
-  void _appendRandomBatch(int count) {
-    final candidates = _availableFilteredProducts;
-    if (candidates.isEmpty) return;
-    final random = Random();
-    // Shuffled pool untuk variasi acak natural tanpa duplikasi beruntun
-    final pool = List<Map<String, String>>.from(candidates)..shuffle(random);
-    for (int i = 0; i < count; i++) {
-      _displayedProducts.add(Map<String, String>.from(pool[i % pool.length]));
+  // Sinkronkan grid dengan produk asli API tanpa duplikasi atau pengacakan lokal.
+  void _syncDisplayedProducts() {
+    _displayedProducts
+      ..clear()
+      ..addAll(_availableFilteredProducts);
+    if (!_hasMoreShopItems) {
+      _hasReachedEnd = true;
     }
-  }
-
-  // Reset dan muat ulang produk acak awal (Figma F2 Rule 7: kelipatan 12 item per halaman)
-  void _resetAndPopulateDisplayedProducts() {
-    _displayedProducts.clear();
-    _appendRandomBatch(12);
   }
 
   void _selectCategory(String cat) {
     setState(() {
       _selectedCategory = cat;
-      _hasReachedEnd = false;
       _loadMoreError = false;
-      _resetAndPopulateDisplayedProducts();
+      _syncDisplayedProducts();
     });
   }
 
@@ -147,7 +141,7 @@ class _ShopPageState extends State<ShopPage> {
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
-    _resetAndPopulateDisplayedProducts();
+    _syncDisplayedProducts();
     _fetchActiveEvent();
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >=
@@ -225,18 +219,30 @@ class _ShopPageState extends State<ShopPage> {
           if (list.isNotEmpty && mounted) {
             setState(() {
               _catalogProducts = list.map((item) => Map<String, dynamic>.from(item)).toList();
-              _resetAndPopulateDisplayedProducts();
+              _syncDisplayedProducts();
             });
           }
         }
       } catch (_) {}
 
-      // Fetch dynamic horizontal sponsor banners (Kelipatan 12 produk, 1 - 6 slide)
+      // Fetch dynamic horizontal sponsor banners beserta konfigurasi frekuensi dari API
       final bannerRes = await dio.get('/banners/shop-horizontal');
       if (bannerRes.data != null && bannerRes.data['data'] != null) {
         final List list = bannerRes.data['data'];
+        final placement = bannerRes.data['placement'];
         if (mounted) {
           setState(() {
+            if (placement is Map) {
+              final int? interval =
+                  (placement['insertion_interval'] as num?)?.toInt();
+              final int? slots = (placement['max_slots'] as num?)?.toInt();
+              if (interval != null && interval > 0) {
+                _shopBannerInterval = interval;
+              }
+              if (slots != null && slots >= 0) {
+                _shopMaxBanners = slots;
+              }
+            }
             if (list.isEmpty) {
               _horizontalSponsorBanners = [];
             } else {
@@ -261,22 +267,30 @@ class _ShopPageState extends State<ShopPage> {
       // Offline fallback
     }
 
-    // Initial Shop Feed from FeedRepository
+    // Initial Shop Feed from FeedRepository (mengambil cursor pagination & banner_interval resmi)
     try {
       final initialFeed = await FeedRepository.getShopFeed(perPage: 12);
-      if (mounted && initialFeed.items.isNotEmpty) {
+      if (mounted) {
         setState(() {
           _nextShopCursor = initialFeed.nextCursor;
           _hasMoreShopItems = initialFeed.hasMore;
-          
-          final existingNames = _catalogProducts.map((p) => p['name']).toSet();
-          for (final item in initialFeed.items) {
-            if (!existingNames.contains(item['name'])) {
-              _catalogProducts.add(item);
-              existingNames.add(item['name']);
+          if (initialFeed.bannerInterval > 0) {
+            _shopBannerInterval = initialFeed.bannerInterval;
+          }
+          if (initialFeed.maxBanners >= 0) {
+            _shopMaxBanners = initialFeed.maxBanners;
+          }
+          if (initialFeed.items.isNotEmpty) {
+            final existingNames = _catalogProducts.map((p) => p['name']).toSet();
+            for (final item in initialFeed.items) {
+              if (item['content_type'] == 'product' &&
+                  !existingNames.contains(item['name'])) {
+                _catalogProducts.add(item);
+                existingNames.add(item['name']);
+              }
             }
           }
-          _resetAndPopulateDisplayedProducts();
+          _syncDisplayedProducts();
         });
       }
     } catch (_) {}
@@ -284,54 +298,51 @@ class _ShopPageState extends State<ShopPage> {
 
   void _loadMore() async {
     if (_isLoadingMore || _hasReachedEnd) return;
+    if (!_hasMoreShopItems || _nextShopCursor == null) {
+      setState(() => _hasReachedEnd = true);
+      return;
+    }
+
     setState(() {
       _isLoadingMore = true;
       _loadMoreError = false;
     });
 
-    // Cek feed berikutnya dari backend jika cursor masih tersedia (12 item = 6 baris penuh)
-    if (_hasMoreShopItems && _nextShopCursor != null) {
-      try {
-        final feedRes = await FeedRepository.getShopFeed(
-          cursor: _nextShopCursor,
-          perPage: 12,
-        );
+    try {
+      final feedRes = await FeedRepository.getShopFeed(
+        cursor: _nextShopCursor,
+        perPage: 12,
+      );
 
-        if (mounted) {
-          _nextShopCursor = feedRes.nextCursor;
-          _hasMoreShopItems = feedRes.hasMore;
+      if (!mounted) return;
+      setState(() {
+        _nextShopCursor = feedRes.nextCursor;
+        _hasMoreShopItems = feedRes.hasMore;
+        if (feedRes.bannerInterval > 0) {
+          _shopBannerInterval = feedRes.bannerInterval;
+        }
+        if (feedRes.maxBanners >= 0) {
+          _shopMaxBanners = feedRes.maxBanners;
+        }
 
-          final existingNames = _catalogProducts.map((p) => p['name']).toSet();
-          for (final item in feedRes.items) {
-            if (!existingNames.contains(item['name'])) {
-              _catalogProducts.add(item);
-              existingNames.add(item['name']);
-            }
-          }
-          if (!_hasMoreShopItems && _nextShopCursor == null) {
-            _hasReachedEnd = true;
+        final existingNames = _catalogProducts.map((p) => p['name']).toSet();
+        for (final item in feedRes.items) {
+          if (item['content_type'] == 'product' &&
+              !existingNames.contains(item['name'])) {
+            _catalogProducts.add(item);
+            existingNames.add(item['name']);
           }
         }
-      } catch (_) {
-        if (!mounted) return;
-        setState(() {
-          _isLoadingMore = false;
-          _loadMoreError = true;
-        });
-        return;
-      }
+        _syncDisplayedProducts();
+        _isLoadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingMore = false;
+        _loadMoreError = true;
+      });
     }
-
-    // Delay shimmer loading halus 600ms, lalu tambahkan 12 produk (kelipatan penuh sebelum banner)
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-    setState(() {
-      _appendRandomBatch(12);
-      if (!_hasMoreShopItems && _displayedProducts.length >= 24) {
-        _hasReachedEnd = true;
-      }
-      _isLoadingMore = false;
-    });
   }
 
   void _scrollToTop() {
@@ -362,7 +373,7 @@ class _ShopPageState extends State<ShopPage> {
   @override
   Widget build(BuildContext context) {
     if (_displayedProducts.isEmpty && _availableFilteredProducts.isNotEmpty) {
-      _resetAndPopulateDisplayedProducts();
+      _syncDisplayedProducts();
     }
     final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
@@ -725,15 +736,15 @@ class _ShopPageState extends State<ShopPage> {
     );
   }
 
-  // --- Build Recommendation Slivers with sparse sponsor banners (F2 Rule 7) ---
+  // --- Build Recommendation Slivers with API-configured sponsor banner frequency ---
   List<Widget> _buildRecommendationSlivers(
     List<Map<String, String>> products,
   ) {
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final int cols = SirkuitBreakpoints.productColumns(screenWidth);
     List<Widget> slivers = [];
-    int groupSize = 6;
-    int groupIndex = 0;
+    final int groupSize = _shopBannerInterval > 0 ? _shopBannerInterval : 12;
+    int bannersInserted = 0;
     int i = 0;
     int totalCount = products.length;
 
@@ -761,8 +772,7 @@ class _ShopPageState extends State<ShopPage> {
               if (appendTailCard && index == count) {
                 return _buildSeeMoreProductsCard(context);
               }
-              final productIndex = (startIndex + index) % products.length;
-              final product = products[productIndex];
+              final product = products[startIndex + index];
               final int? promoDiscount =
                   (_activeEvent != null && _activeEvent!['has_active'] == true)
                       ? (_activeEvent!['value'] as num?)?.toInt()
@@ -777,14 +787,16 @@ class _ShopPageState extends State<ShopPage> {
         ),
       );
 
-      // Sisipkan sponsor banner setiap 2 grup (kelipatan 12 produk)
+      // Sisipkan sponsor banner sesuai frekuensi `_shopBannerInterval` & batas `_shopMaxBanners` dari API
       if (end < totalCount &&
-          groupIndex % 2 == 1 &&
+          bannersInserted < _shopMaxBanners &&
           _horizontalSponsorBanners.isNotEmpty) {
-        slivers.add(SliverToBoxAdapter(child: _buildSponsorBanner(groupIndex)));
+        slivers.add(
+          SliverToBoxAdapter(child: _buildSponsorBanner(bannersInserted)),
+        );
+        bannersInserted++;
       }
 
-      groupIndex++;
       i = end;
     }
     return slivers;
