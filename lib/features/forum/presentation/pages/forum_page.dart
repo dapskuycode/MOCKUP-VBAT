@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
@@ -27,6 +28,7 @@ class _ForumPageState extends State<ForumPage> {
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    AppConfigStore.ensureLoaded();
     _loadRemotePosts();
   }
 
@@ -61,7 +63,9 @@ class _ForumPageState extends State<ForumPage> {
       final text = Uri.encodeComponent(
         'Halo Tim Support VBAT Official, saya member KTA ${SessionManager.membershipNumber} (${SessionManager.userName}) ingin berkonsultasi mengenai materi pembelajaran & teknis ponsel.',
       );
-      final Uri waUri = Uri.parse('https://wa.me/6281234567890?text=$text');
+      final Uri waUri = Uri.parse(
+        'https://wa.me/${AppConfigStore.vipWhatsapp}?text=$text',
+      );
       if (!await launchUrl(waUri, mode: LaunchMode.externalApplication)) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -119,7 +123,7 @@ class _ForumPageState extends State<ForumPage> {
   }
 
   Future<void> _openCaseDiscussionGroup(BuildContext context) async {
-    final Uri waUri = Uri.parse('https://wa.me/6281234567890');
+    final Uri waUri = Uri.parse('https://wa.me/${AppConfigStore.communityWhatsapp}');
     if (!await launchUrl(waUri, mode: LaunchMode.externalApplication)) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -844,86 +848,10 @@ class _ForumPageState extends State<ForumPage> {
   }
 
   List<Map<String, dynamic>> _getFilteredPosts() {
-    final List<Map<String, dynamic>> allPosts = [
-      ..._remotePosts,
-      {
-        'category': 'Magang',
-        'title': 'Program Magang Intensif 3 Bulan (Batch 4)',
-        'content':
-            'Bagi alumni yang membutuhkan jam terbang dan pengalaman menghadapi pelanggan secara nyata, pendaftaran program magang Batch 4 kini resmi dibuka. Tersedia mes/tempat tinggal.',
-        'date': 'Kemarin',
-        'schedule': 'Batch 4 · Mulai Februari 2027',
-        'location': 'Bengkel Resmi VBAT & Mitra Jawa Tengah',
-        'benefit': 'Gratis biaya bimbingan + sertifikat kerja',
-        'ctaLabel': 'Daftar magang →',
-        'imageAsset': 'assets/images/info_magang_banner.png',
-      },
-      {
-        'category': 'Kelas Offline',
-        'title': 'Roadshow Training Teknisi Ponsel · Pontianak',
-        'content':
-            'Pelatihan tatap muka dua hari: diagnosa mati total, reball IC, dan praktik langsung dengan instruktur Borneo. Kuota 30 peserta.',
-        'date': '3 hari lalu',
-        'schedule': 'Sabtu–Minggu, 10–11 Jan 2027',
-        'location': 'LPK Quantum, Jl. Gajah Mada 21, Pontianak',
-        'benefit': 'Diskon 30% untuk alumni VBAT',
-        'ctaLabel': 'Gabung →',
-        'imageAsset': 'assets/images/info_roadshow_banner.png',
-      },
-      {
-        'category': 'Lowongan',
-        'title': 'Dicari teknisi iPhone · Konter Mitra Semarang',
-        'content':
-            'Kami membuka lowongan bagi lulusan VBAT Ponsel yang telah menguasai reparasi iPhone dan Android tingkat lanjut. Penempatan di cabang mitra Semarang dengan benefit menarik.',
-        'date': '1 minggu lalu',
-        'schedule': 'Penuh waktu · Senin–Sabtu',
-        'location': 'Konter Mitra Semarang, Jl. Pandanaran',
-        'benefit': 'Gaji pokok + komisi unit selesai',
-        'ctaLabel': 'Lihat lowongan →',
-        'imageAsset': 'assets/images/info_lowongan_banner.png',
-      },
-      {
-        'category': 'Ruang Konsultasi',
-        'title': 'Jadwal Konsultasi Live Bersama Master Teknisi Bulan Ini',
-        'content':
-            'Jangan lewatkan sesi live Q&A via Zoom eksklusif untuk member Premium. Siapkan kasus terberat kalian dan mari kita bahas tuntas bersama instruktur senior dari LPK Quantum Semarang.',
-        'date': 'Hari ini, 10:00',
-        'ctaLabel': 'Lihat jadwal →',
-        'imageAsset': 'assets/images/info_magang_banner.png',
-      },
-      {
-        'category': 'Alumni',
-        'title': 'Kopdar & Gathering Alumni Teknisi VBAT Jawa Tengah',
-        'content':
-            'Ajang silaturahmi, berbagi studi kasus lapangan, dan kolaborasi antar pemilik konter alumni VBAT di Semarang dan sekitarnya.',
-        'date': '5 hari lalu',
-        'ctaLabel': 'Info alumni →',
-        'imageAsset': 'assets/images/info_roadshow_banner.png',
-      },
-      {
-        'category': 'LPK Quantum',
-        'title': 'Pendaftaran Pelatihan Tatap Muka Batch Baru LPK Quantum',
-        'content':
-            'Program praktik langsung di bengkel pelatihan resmi LPK Quantum Semarang lengkap dengan alat ukur, mikroskop, dan pendampingan instruktur.',
-        'date': '6 hari lalu',
-        'ctaLabel': 'Detail kelas →',
-        'imageAsset': 'assets/images/info_lowongan_banner.png',
-      },
-      {
-        'category': 'Berita',
-        'title': 'Pembaruan Modul Kurikulum Hardware & Skematik iPhone',
-        'content':
-            'Kini tersedia pembaruan materi pembacaan skematik board terbaru serta teknik diagnosa jalur pengisian daya untuk seluruh peserta aktif.',
-        'date': '2 minggu lalu',
-        'ctaLabel': 'Baca berita →',
-        'imageAsset': 'assets/images/info_magang_banner.png',
-      },
-    ];
-
     if (_selectedCategory == 'Semua') {
-      return allPosts;
+      return _remotePosts;
     }
-    return allPosts
+    return _remotePosts
         .where((post) => post['category'] == _selectedCategory)
         .toList();
   }

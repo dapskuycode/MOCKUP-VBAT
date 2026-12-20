@@ -30,42 +30,8 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
     'Spesialis iPhone',
   ];
 
-  static const List<_AlumniShop> _shops = [
-    _AlumniShop(
-      name: 'Andi Cell',
-      meta: 'Andi Pratama W. · alumni Android 2025',
-      address: 'Jl. Diponegoro 12, Ungaran, Kab. Semarang',
-      distance: '1,2 km',
-      region: 'Jawa Tengah',
-      isIphoneSpecialist: false,
-    ),
-    _AlumniShop(
-      name: 'Borneo Servis HP',
-      meta: 'Rudi Hartono · alumni Bundling 2024',
-      address: 'Jl. Gajah Mada 88, Pontianak',
-      distance: '—',
-      region: 'Kalimantan',
-      isIphoneSpecialist: true,
-    ),
-    _AlumniShop(
-      name: 'iFix Semarang',
-      meta: 'Dewi Lestari · alumni iPhone 2025',
-      address: 'Ruko Majapahit B3, Semarang',
-      distance: '9,8 km',
-      region: 'Jawa Tengah',
-      isIphoneSpecialist: true,
-    ),
-    _AlumniShop(
-      name: 'Mitra Phone',
-      meta: 'Budi Santoso · alumni Android 2023',
-      address: 'Jl. Ahmad Yani 5, Salatiga',
-      distance: '18 km',
-      region: 'Jawa Tengah',
-      isIphoneSpecialist: false,
-    ),
-  ];
-
   List<_AlumniShop> _remoteShops = const [];
+  bool _isLoading = true;
 
   @override
   void initState() {
@@ -99,9 +65,14 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
           ),
         );
       }).where((s) => s.name.isNotEmpty).toList(growable: false);
-      if (!mounted || loaded.isEmpty) return;
-      setState(() => _remoteShops = loaded);
-    } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _remoteShops = loaded;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -112,11 +83,13 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
 
   List<_AlumniShop> get _filteredShops {
     final query = _searchController.text.trim().toLowerCase();
-    final source = _remoteShops.isNotEmpty ? _remoteShops : _shops;
-    return source.where((shop) {
+    return _remoteShops.where((shop) {
       final matchesFilter = switch (_selectedFilter) {
-        'Jawa Tengah' => shop.region == 'Jawa Tengah',
-        'Kalimantan' => shop.region == 'Kalimantan',
+        'Jawa Tengah' => shop.region.toLowerCase().contains('jawa tengah') ||
+            shop.region.toLowerCase().contains('semarang') ||
+            shop.region.toLowerCase().contains('salatiga'),
+        'Kalimantan' => shop.region.toLowerCase().contains('kalimantan') ||
+            shop.region.toLowerCase().contains('pontianak'),
         'Spesialis iPhone' => shop.isIphoneSpecialist,
         _ => true,
       };
@@ -258,7 +231,12 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
                         ),
                       ),
                       const SizedBox(height: SirkuitSpacing.s12),
-                      if (shops.isEmpty)
+                      if (_isLoading)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 40),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (shops.isEmpty)
                         SirkuitStatePresets.emptySearch(
                           _searchController.text.trim(),
                           onReset: () {
