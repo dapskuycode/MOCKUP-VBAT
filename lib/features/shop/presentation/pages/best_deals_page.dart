@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
@@ -529,8 +530,7 @@ class _BestDealsPageState extends State<BestDealsPage> {
             : 'PARTNER')
         .toString()
         .toUpperCase();
-    final String? discountLabel =
-        hasDiscount ? '-$discPercent%' : (prod['badge']?.toString());
+    final String? discountLabel = hasDiscount ? '-$discPercent%' : null;
     final String rating = (prod['rating'] ?? '').toString();
     final String sold = (prod['sold'] ?? '').toString();
     final String? ratingInfo = rating.isNotEmpty && sold.isNotEmpty
@@ -541,37 +541,26 @@ class _BestDealsPageState extends State<BestDealsPage> {
         ? '$sold terjual'
         : null;
     final String formattedDisc = _formatRupiah(discPrice);
+    final String resolvedImg = resolveMediaUrl(imgPath);
+    final bool isFav = WishlistHelper.items.any((x) => x['name'] == name);
 
     final Widget imageWidget = Container(
       color: _tokens.bgMuted,
-      child: imgPath.startsWith('http')
+      child: resolvedImg.startsWith('http')
           ? Image.network(
-              imgPath,
+              resolvedImg,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.broken_image_outlined,
-                  color: _tokens.textTertiary,
-                ),
-              ),
+              errorBuilder: (_, _, _) =>
+                  SirkuitProductCard.placeholder(context),
             )
-          : imgPath.startsWith('assets/')
+          : resolvedImg.startsWith('assets/')
           ? Image.asset(
-              imgPath,
+              resolvedImg,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.broken_image_outlined,
-                  color: _tokens.textTertiary,
-                ),
-              ),
+              errorBuilder: (_, _, _) =>
+                  SirkuitProductCard.placeholder(context),
             )
-          : Center(
-              child: Icon(
-                Icons.inventory_2_outlined,
-                color: _tokens.textTertiary,
-              ),
-            ),
+          : SirkuitProductCard.placeholder(context),
     );
 
     return SirkuitProductCard(
@@ -583,26 +572,50 @@ class _BestDealsPageState extends State<BestDealsPage> {
       storeName: sponsor,
       storeTier: tier,
       storeTierIcon: SponsorTierStore.iconFor(tier),
-      image: imageWidget,
-      onTap: () {
-        WishlistHelper.openProductMarketplace(
-          context,
-          productName: name,
-          shopeeUrl: prod['shopee_url']?.toString(),
-          tokopediaUrl: prod['tokopedia_url']?.toString(),
-          productId: (prod['id'] as num?)?.toInt(),
-          storeName: sponsor,
-          wishlistItem: {
+      topRightOverlay: GestureDetector(
+        onTap: () {
+          WishlistHelper.toggleWishlist(context, {
+            'id': prod['id'],
             'name': name,
             'price': formattedDisc,
-            'image': imgPath,
-            'link': (prod['shopee_url'] ??
-                    prod['tokopedia_url'] ??
-                    'https://shopee.co.id')
-                .toString(),
-          },
-          onWishlistChanged: () {
-            if (mounted) setState(() {});
+            'image': resolvedImg,
+            'partner': sponsor,
+            'tier': tier,
+            'link': (prod['shopee_url'] ?? prod['tokopedia_url'] ?? '').toString(),
+          });
+          setState(() {});
+        },
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: _tokens.bgSurface.withValues(alpha: 0.9),
+            shape: BoxShape.circle,
+            border: _isDark ? Border.all(color: _tokens.borderDefault) : null,
+          ),
+          child: Icon(
+            isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: isFav ? _tokens.statusDanger : _tokens.textSecondary,
+            size: 16,
+          ),
+        ),
+      ),
+      image: imageWidget,
+      onTap: () {
+        final String partnerLogo = extractSponsorLogo(prod);
+        context.push(
+          '/product-detail',
+          extra: {
+            ...prod,
+            'id': prod['id'],
+            'name': name,
+            'price': formattedDisc,
+            if (hasDiscount) 'original_price': _formatRupiah(origPrice),
+            'discount_label': ?discountLabel,
+            'image': resolvedImg,
+            'partner': sponsor,
+            'tier': tier,
+            'partner_logo': partnerLogo,
+            'sponsor_logo': partnerLogo,
           },
         );
       },

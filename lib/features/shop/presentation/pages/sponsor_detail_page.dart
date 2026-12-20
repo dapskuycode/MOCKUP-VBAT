@@ -228,33 +228,34 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: tokens.bgCanvas,
         body: CustomScrollView(
           controller: _scrollController,
           physics: const BouncingScrollPhysics(),
           slivers: [
-            // --- 1. AppBar `Toko Mitra` (Figma 10:711) ---
+            // --- 1. AppBar `Toko Mitra` seragam putih/surface (`K12`) ---
             SliverAppBar(
               pinned: true,
               elevation: 0,
               scrolledUnderElevation: 0,
               toolbarHeight: 56,
-              backgroundColor: tokens.bgBrand,
-              foregroundColor: tokens.textOnBrand,
-              systemOverlayStyle: SystemUiOverlayStyle.light,
+              backgroundColor: tokens.bgSurface,
+              foregroundColor: tokens.textPrimary,
+              systemOverlayStyle:
+                  isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
               leading: IconButton(
-                icon: Icon(Icons.arrow_back_rounded, color: tokens.textOnBrand),
+                icon: Icon(Icons.arrow_back_rounded, color: tokens.textPrimary),
                 onPressed: () => Navigator.pop(context),
               ),
               title: Text(
                 'Toko Mitra',
-                style: SirkuitTypography.titleSm(tokens.textOnBrand),
+                style: SirkuitTypography.titleSm(tokens.textPrimary),
               ),
               actions: [
                 IconButton(
-                  icon: Icon(Icons.share_rounded, color: tokens.textOnBrand),
+                  icon: Icon(Icons.share_rounded, color: tokens.textPrimary),
                   onPressed: () {
                     final shareUrl = hasMarketplace
                         ? marketplaceUrl
@@ -450,7 +451,20 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
             ),
 
             // --- 4. Grid Produk (`10:773` -> `SirkuitProductCard`) ---
-            if (_filteredProducts.isEmpty)
+            if (_allProducts.isEmpty)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                  child: SirkuitStateView(
+                    icon: SirkuitIconName.shop,
+                    hue: SirkuitIconHue.blue,
+                    title: 'Toko ini belum punya produk',
+                    description:
+                        'Produk resmi dari mitra akan tampil di sini setelah ditambahkan.',
+                  ),
+                ),
+              )
+            else if (_filteredProducts.isEmpty)
               const SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
@@ -676,7 +690,7 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                     ),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
-                      child: ElevatedButton(
+                      child: OutlinedButton(
                         onPressed: () {
                           setState(() => _isFollowing = !_isFollowing);
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -690,13 +704,11 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                             ),
                           );
                         },
-                        style: ElevatedButton.styleFrom(
+                        style: OutlinedButton.styleFrom(
                           backgroundColor: _isFollowing
                               ? tokens.bgBrandSubtle
-                              : tokens.actionPrimary,
-                          foregroundColor: _isFollowing
-                              ? tokens.textBrand
-                              : tokens.actionOnPrimary,
+                              : tokens.bgSurface,
+                          foregroundColor: tokens.textBrand,
                           elevation: 0,
                           minimumSize: const Size(0, 36),
                           padding: const EdgeInsets.symmetric(
@@ -707,18 +719,15 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                             borderRadius: BorderRadius.circular(
                               SirkuitSpacing.r12,
                             ),
-                            side: _isFollowing
-                                ? BorderSide(color: tokens.actionPrimary)
-                                : BorderSide.none,
+                          ),
+                          side: BorderSide(
+                            color: tokens.actionPrimary,
+                            width: 1.5,
                           ),
                         ),
                         child: Text(
-                          _isFollowing ? 'Diikuti' : '+ Ikuti',
-                          style: SirkuitTypography.labelLg(
-                            _isFollowing
-                                ? tokens.textBrand
-                                : tokens.actionOnPrimary,
-                          ),
+                          _isFollowing ? 'Diikuti' : 'Ikuti',
+                          style: SirkuitTypography.labelLg(tokens.textBrand),
                         ),
                       ),
                     ),

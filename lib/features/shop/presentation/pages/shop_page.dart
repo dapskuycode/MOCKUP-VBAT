@@ -99,8 +99,8 @@ class _ShopPageState extends State<ShopPage> {
         "price": discPrice,
         "original_price": origPrice,
         "discount": "${p['discount_percentage'] ?? 0}%",
-        "rating": (p['rating'] ?? '4.9').toString(),
-        "sold": (p['sold'] ?? '250+').toString(),
+        "rating": (p['rating'] ?? '').toString(),
+        "sold": (p['sold'] ?? '').toString(),
         "category": (p['category'] ?? 'Tools').toString(),
         "image": resolveMediaUrl(p['image']),
         "link": (p['shopee_url'] ?? p['link'] ?? 'https://shopee.co.id').toString(),
@@ -377,10 +377,9 @@ class _ShopPageState extends State<ShopPage> {
             parent: BouncingScrollPhysics(),
           ),
           slivers: [
-            // --- 1. Header (`SearchBar` + Wishlist + Notif Figma 10:455) ---
+            // --- 1. Header (`SearchBar` + Notif + Wishlist seragam dengan Beranda `K1`) ---
             const HomeHeaderSliver(
               searchHint: 'Cari sparepart, alat, mitra',
-              wishlistFirst: true,
             ),
 
             // --- 1.1 Event Diskon Banner (`10:468` Event diskon dari web admin) ---
@@ -1110,16 +1109,31 @@ class _ShopPageState extends State<ShopPage> {
     final String storeName = (product['partner'] ?? 'Mitra VBAT').toString();
     final String storeTier = (product['tier'] ?? 'PARTNER').toString();
 
-    final String? originalPrice = isPromoXtra
-        ? 'Rp${((int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 100000) / (1.0 - (promoDiscount / 100.0))).round()}'
-            .replaceAllMapped(
-              RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-              (m) => '${m[1]}.',
-            )
-        : null;
+    final String rawOriginalPrice =
+        (product['original_price'] ?? '').toString().trim();
+    final String rawDiscount = (product['discount'] ?? '')
+        .toString()
+        .replaceAll('%', '')
+        .trim();
+    final int itemDiscountPct = int.tryParse(rawDiscount) ?? 0;
+    final int effectiveDiscount =
+        isPromoXtra ? promoDiscount : itemDiscountPct;
+
+    final String? originalPrice =
+        rawOriginalPrice.isNotEmpty && rawOriginalPrice != price
+        ? rawOriginalPrice
+        : (isPromoXtra
+            ? 'Rp${((int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 100000) / (1.0 - (promoDiscount / 100.0))).round()}'
+                .replaceAllMapped(
+                  RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+                  (m) => '${m[1]}.',
+                )
+            : null);
 
     final String? ratingInfo = rating.isNotEmpty && sold.isNotEmpty
         ? '$rating · $sold terjual'
+        : rating.isNotEmpty
+        ? rating
         : sold.isNotEmpty
         ? '$sold terjual'
         : null;
@@ -1130,30 +1144,24 @@ class _ShopPageState extends State<ShopPage> {
           ? Image.network(
               image,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.image_outlined,
-                  color: _tokens.textTertiary,
-                ),
-              ),
+              errorBuilder: (_, _, _) =>
+                  SirkuitProductCard.placeholder(context),
             )
-          : Image.asset(
+          : image.startsWith('assets/')
+          ? Image.asset(
               image,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.image_outlined,
-                  color: _tokens.textTertiary,
-                ),
-              ),
-            ),
+              errorBuilder: (_, _, _) =>
+                  SirkuitProductCard.placeholder(context),
+            )
+          : SirkuitProductCard.placeholder(context),
     );
 
     return SirkuitProductCard(
       title: title,
       price: price,
       originalPrice: originalPrice,
-      discountLabel: isPromoXtra ? '-$promoDiscount%' : null,
+      discountLabel: effectiveDiscount > 0 ? '-$effectiveDiscount%' : null,
       ratingInfo: ratingInfo,
       storeName: storeName,
       storeTier: storeTier,
@@ -1450,35 +1458,50 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        for (int thumbIdx = 0; thumbIdx < 3; thumbIdx++) ...[
-                          Expanded(
-                            child: Container(
-                              height: 72,
-                              decoration: BoxDecoration(
-                                color: tokens.bgMuted,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: thumbIdx < prods.length
-                                  ? _buildStoreThumb(
-                                      (prods[thumbIdx]['image'] ?? '')
-                                          .toString(),
-                                      tokens,
-                                    )
-                                  : const Center(
-                                      child: SirkuitIcon(
-                                        SirkuitIconName.box,
-                                        size: 20,
+                    if (prods.isEmpty)
+                      Container(
+                        height: 72,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: tokens.bgMuted,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Toko ini belum punya produk',
+                          style: SirkuitTypography.bodySm(tokens.textTertiary),
+                        ),
+                      )
+                    else
+                      Row(
+                        children: [
+                          for (int thumbIdx = 0; thumbIdx < 3; thumbIdx++) ...[
+                            Expanded(
+                              child: Container(
+                                height: 72,
+                                decoration: BoxDecoration(
+                                  color: tokens.bgMuted,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: thumbIdx < prods.length
+                                    ? _buildStoreThumb(
+                                        (prods[thumbIdx]['image'] ?? '')
+                                            .toString(),
+                                        tokens,
+                                      )
+                                    : const Center(
+                                        child: SirkuitIcon(
+                                          SirkuitIconName.box,
+                                          size: 20,
+                                        ),
                                       ),
-                                    ),
+                              ),
                             ),
-                          ),
-                          if (thumbIdx < 2) const SizedBox(width: 6),
+                            if (thumbIdx < 2) const SizedBox(width: 6),
+                          ],
                         ],
-                      ],
-                    ),
+                      ),
                     const Spacer(),
                     SirkuitButton(
                       label: 'Kunjungi Toko',

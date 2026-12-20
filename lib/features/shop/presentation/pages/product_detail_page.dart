@@ -105,17 +105,35 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return [_productImage];
   }
 
-  String get _productLink {
-    final raw =
-        _product["link"] ?? _product["shopee_url"] ?? _product["tokopedia_url"];
-    if (raw != null && raw.toString().trim().isNotEmpty) {
-      return raw.toString().trim();
-    }
-    return "https://shopee.co.id";
+  String get _shopeeUrl {
+    final raw = (_product["shopee_url"] ?? '').toString().trim();
+    if (raw.isNotEmpty) return raw;
+    final link = (_product["link"] ?? '').toString().trim();
+    if (link.toLowerCase().contains('shopee')) return link;
+    return '';
   }
 
-  bool get _isTokopedia => _productLink.toLowerCase().contains("tokopedia");
-  String get _marketplaceName => _isTokopedia ? "Tokopedia" : "Shopee";
+  String get _tokopediaUrl {
+    final raw = (_product["tokopedia_url"] ?? '').toString().trim();
+    if (raw.isNotEmpty) return raw;
+    final link = (_product["link"] ?? '').toString().trim();
+    if (link.toLowerCase().contains('tokopedia')) return link;
+    return '';
+  }
+
+  String get _productLink {
+    if (_shopeeUrl.isNotEmpty) return _shopeeUrl;
+    if (_tokopediaUrl.isNotEmpty) return _tokopediaUrl;
+    final raw = (_product["link"] ?? '').toString().trim();
+    return raw;
+  }
+
+  bool get _hasShopee => _shopeeUrl.isNotEmpty;
+  bool get _hasTokopedia => _tokopediaUrl.isNotEmpty;
+  bool get _isTokopedia => !_hasShopee && _hasTokopedia;
+  String get _marketplaceName => _hasShopee && _hasTokopedia
+      ? "Shopee & Tokopedia"
+      : (_isTokopedia ? "Tokopedia" : "Shopee");
 
   String get _partnerName {
     final nested = _product["sponsor"];
@@ -327,12 +345,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   }
 
   Future<void> _handleDirectMarketplacePurchase(BuildContext context) async {
-    final url = _productLink;
-    final platform = _marketplaceName;
+    await _openMarketplaceUrl(context, _marketplaceName, _productLink);
+  }
 
-    final productId = widget.productData?['id'] is int
-        ? widget.productData!['id'] as int
-        : 1;
+  Future<void> _openMarketplaceUrl(
+    BuildContext context,
+    String platform,
+    String url,
+  ) async {
+    if (url.trim().isEmpty) return;
+
+    final productId = _product['id'] is int
+        ? _product['id'] as int
+        : (int.tryParse((_product['id'] ?? '').toString()) ?? 1);
     AnalyticsTracker.trackMarketplaceOutbound(
       productId: productId,
       productName: _productName,
@@ -523,21 +548,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             _productName,
             style: SirkuitTypography.titleMd(tokens.textPrimary),
           ),
-          const SizedBox(height: SirkuitSpacing.s8),
-          Row(
-            children: [
-              const SirkuitIcon(SirkuitIconName.box, size: 16),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Stok terbatas · dijual di $_marketplaceName',
-                  style: SirkuitTypography.bodySm(
-                    tokens.textWarning,
+          if (_productLink.isNotEmpty) ...[
+            const SizedBox(height: SirkuitSpacing.s8),
+            Row(
+              children: [
+                const SirkuitIcon(SirkuitIconName.box, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Dijual di $_marketplaceName',
+                    style: SirkuitTypography.bodySm(tokens.textSecondary),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -993,12 +1018,33 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             ),
           ),
           const SizedBox(width: SirkuitSpacing.s12),
-          Expanded(
-            child: SirkuitButton(
-              label: 'Beli di $_marketplaceName',
-              onPressed: () => _handleDirectMarketplacePurchase(context),
+          if (_hasShopee && _hasTokopedia) ...[
+            Expanded(
+              child: SirkuitButton(
+                label: 'Shopee',
+                onPressed: () => _openMarketplaceUrl(context, 'Shopee', _shopeeUrl),
+              ),
             ),
-          ),
+            const SizedBox(width: SirkuitSpacing.s8),
+            Expanded(
+              child: SirkuitButton(
+                label: 'Tokopedia',
+                variant: SirkuitButtonVariant.secondary,
+                onPressed: () =>
+                    _openMarketplaceUrl(context, 'Tokopedia', _tokopediaUrl),
+              ),
+            ),
+          ] else
+            Expanded(
+              child: SirkuitButton(
+                label: _productLink.isNotEmpty
+                    ? 'Beli di $_marketplaceName'
+                    : 'Tautan belum tersedia',
+                onPressed: _productLink.isNotEmpty
+                    ? () => _handleDirectMarketplacePurchase(context)
+                    : null,
+              ),
+            ),
         ],
       ),
       ),
@@ -1017,9 +1063,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         : null;
     final String partner = (item['partner'] ?? 'Mitra VBAT').toString();
     final String tier = (item['tier'] ?? 'PARTNER').toString().toUpperCase();
+    final String itemName = (item['name'] ?? '').toString();
+    final bool isFav = WishlistHelper.items.any((x) => x['name'] == itemName);
 
     return SirkuitProductCard(
-      title: (item['name'] ?? '').toString(),
+      title: itemName,
       price: (item['price'] ?? '').toString().replaceAll('Rp ', 'Rp'),
       originalPrice: item['original_price']?.toString(),
       discountLabel: item['discount_label']?.toString(),
@@ -1027,9 +1075,43 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       storeName: partner,
       storeTier: tier,
       storeTierIcon: SponsorTierStore.iconFor(tier),
+      topRightOverlay: GestureDetector(
+        onTap: () {
+          WishlistHelper.toggleWishlist(context, {
+            'id': item['id'],
+            'name': itemName,
+            'price': (item['price'] ?? '').toString(),
+            'image': img,
+            'partner': partner,
+            'tier': tier,
+            'link': (item['link'] ?? '').toString(),
+          });
+          setState(() {});
+        },
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: _tokens.bgSurface.withValues(alpha: 0.9),
+            shape: BoxShape.circle,
+            border: _isDark ? Border.all(color: _tokens.borderDefault) : null,
+          ),
+          child: Icon(
+            isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: isFav ? _tokens.statusDanger : _tokens.textSecondary,
+            size: 16,
+          ),
+        ),
+      ),
       image: Container(
         color: _tokens.bgMuted,
-        child: _buildProductImage(img, fit: BoxFit.cover, iconSize: 32),
+        child: img.startsWith('http')
+            ? Image.network(
+                img,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) =>
+                    SirkuitProductCard.placeholder(context),
+              )
+            : SirkuitProductCard.placeholder(context),
       ),
       onTap: () => context.push('/product-detail', extra: item),
     );
