@@ -27,6 +27,14 @@ void main() {
         GoRoute(
           path: '/course-completed',
           builder: (_, _) => CourseCompletedPage(
+            learnerName: 'Andi Pratama Wijaya',
+            courseLabel: 'Kelas Android Tingkat Dasar',
+            certificateCourseTitle: 'Teknisi Android Tingkat Dasar',
+            trackLabel: 'Android',
+            predicate: 'Sangat Baik',
+            score: 86,
+            certificateNumber: 'VBAT/AND/2026/00418',
+            verificationUrl: 'https://vbat.id/verify/AND-2026-00418',
             courseId: courseId,
             onLaunchShareUrl: onLaunchShareUrl,
           ),

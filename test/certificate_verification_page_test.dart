@@ -27,11 +27,29 @@ void main() {
       routes: [
         GoRoute(
           path: '/verify-certificate',
-          builder: (_, _) => CertificateVerificationPage(isValid: isValid),
+          builder: (_, _) => CertificateVerificationPage(
+            code: 'AND-2026-00418',
+            learnerName: 'Andi Pratama Wijaya',
+            courseTitle: 'Teknisi Android Tingkat Dasar',
+            certificateNumber: 'VBAT/AND/2026/00418',
+            issuedDateShort: '12 Desember 2026',
+            predicateLabel: 'Sangat Baik (86)',
+            verificationUrl: 'https://vbat.id/verify/AND-2026-00418',
+            isValid: isValid,
+          ),
         ),
         GoRoute(
           path: '/course-completed',
-          builder: (_, _) => const CourseCompletedPage(),
+          builder: (_, _) => const CourseCompletedPage(
+            learnerName: 'Andi Pratama Wijaya',
+            courseLabel: 'Kelas Android Tingkat Dasar',
+            certificateCourseTitle: 'Teknisi Android Tingkat Dasar',
+            trackLabel: 'Android',
+            predicate: 'Sangat Baik',
+            score: 86,
+            certificateNumber: 'VBAT/AND/2026/00418',
+            verificationUrl: 'https://vbat.id/verify/AND-2026-00418',
+          ),
         ),
         GoRoute(
           path: '/certificate',
