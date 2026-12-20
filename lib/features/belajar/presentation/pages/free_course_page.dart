@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
@@ -11,7 +12,9 @@ import 'package:vbat_ponsel/core/widgets/vbat_navigation.dart';
 
 /// Halaman `02d Free Course · kategori · Compact` (Figma `113:6174`).
 class FreeCoursePage extends StatefulWidget {
-  const FreeCoursePage({super.key});
+  final ApiClient? api;
+
+  const FreeCoursePage({super.key, this.api});
 
   @override
   State<FreeCoursePage> createState() => _FreeCoursePageState();
@@ -138,14 +141,8 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
 
   Future<void> _loadFreeCourses() async {
     try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: SessionManager.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
-      );
-      final res = await dio.get('/courses', queryParameters: {'scope': 'free'});
+      final api = widget.api ?? ApiClient(dio: Dio());
+      final res = await api.get('/courses/free-class');
       final raw = res.data is Map ? res.data['data'] : null;
       if (raw is List && mounted) {
         final loaded = raw.whereType<Map>().map((c) {

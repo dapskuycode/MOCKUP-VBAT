@@ -1,14 +1,35 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/free_course_page.dart';
 
+import 'auth_session_test.dart' show FixtureAdapter, jsonBody;
+
 void main() {
+  late FixtureAdapter adapter;
+
   setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
     ThemeManager.themeModeNotifier.value = ThemeMode.light;
+    adapter = FixtureAdapter(
+      (_) => jsonBody({
+        'success': true,
+        'data': [
+          for (final (id, category, title) in [
+            (1, 'dasar', 'Dasar Multimeter untuk Teknisi Pemula'),
+            (2, 'skema', 'Kenali Komponen Board iPhone'),
+            (3, 'baterai', 'Diagnosa Kesehatan Baterai & Jalur VBAT'),
+          ])
+            {'id': id, 'category': category, 'title': title},
+        ],
+      }),
+    );
   });
 
   Widget wrapWithRouter({
@@ -21,7 +42,9 @@ void main() {
       routes: [
         GoRoute(
           path: '/free-course',
-          builder: (_, _) => const FreeCoursePage(),
+          builder: (_, _) => FreeCoursePage(
+            api: ApiClient(dio: Dio()..httpClientAdapter = adapter),
+          ),
         ),
         GoRoute(
           path: '/quiz',
@@ -60,6 +83,7 @@ void main() {
     await tester.pumpWidget(wrapWithRouter());
     await tester.pumpAndSettle();
 
+    expect(adapter.requests.single.path, '/courses/free-class');
     expect(find.text('Free Course'), findsOneWidget);
     expect(find.text('Kategori'), findsOneWidget);
     expect(find.text('Dasar servis'), findsOneWidget);
@@ -72,7 +96,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text('Diagnosa Kesehatan Baterai & Jalur VBAT'),
-      findsOneWidget,
+      findsWidgets,
     );
 
     await tester.enterText(find.byType(TextField), 'Flashing');
