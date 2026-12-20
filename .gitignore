@@ -57,6 +57,7 @@ ios/Flutter/flutter_export_environment.sh
 # Environment secrets
 .env
 .env.*
+firebase.env.json
 
 # Local AI agent tooling (per developer)
 AGENTS.md

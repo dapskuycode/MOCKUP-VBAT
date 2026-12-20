@@ -3,6 +3,7 @@ import 'package:vbat_ponsel/core/config/app_config.dart';
 import 'package:vbat_ponsel/core/routes/app_router.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/bookmark_helper.dart';
+import 'package:vbat_ponsel/core/utils/firebase_push_bridge.dart';
 import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
 import 'package:vbat_ponsel/core/utils/push_notification_service.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
@@ -22,6 +23,14 @@ void main() async {
   // supaya aplikasi tetap cepat terbuka saat server lambat atau tidak tersedia.
   SponsorTierStore.load();
   runApp(const MyApp());
+  FirebasePushBridge.inboxRequested.addListener(_openRequestedInbox);
+  WidgetsBinding.instance.addPostFrameCallback((_) => _openRequestedInbox());
+}
+
+void _openRequestedInbox() {
+  if (!FirebasePushBridge.inboxRequested.value) return;
+  FirebasePushBridge.inboxRequested.value = false;
+  AppRouter.router.push('/notification');
 }
 
 class MyApp extends StatelessWidget {

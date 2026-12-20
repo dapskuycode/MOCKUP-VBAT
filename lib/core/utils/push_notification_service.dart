@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/firebase_push_bridge.dart';
+import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
@@ -181,8 +184,8 @@ class PushNotificationService {
 
   static int get unreadCount => _history.where((n) => !n.isRead).length;
 
-  static String fcmToken =
-      'fcm_mock_token_${DateTime.now().millisecondsSinceEpoch}';
+  /// True after the server accepted this device's real FCM token.
+  static bool pushRegistered = false;
 
   static Dio _client() {
     if (dioOverride != null) return dioOverride!;
@@ -201,6 +204,7 @@ class PushNotificationService {
   }
 
   static void clearMemory() {
+    pushRegistered = false;
     _history.removeWhere((n) => n.isLmsNotification || n.id == 'hw-solution-unlocked');
   }
 
@@ -226,8 +230,11 @@ class PushNotificationService {
       debugPrint('[PushNotificationService] Error loading read state: $e');
     }
 
-    debugPrint(
-      '[PushNotificationService] FCM Receiver initialized. Token: $fcmToken',
+    SessionManager.isLoggedIn.removeListener(_registerAfterLogin);
+    SessionManager.isLoggedIn.addListener(_registerAfterLogin);
+    // Not awaited: fetching a token needs the network and must not delay startup.
+    unawaited(
+      FirebasePushBridge.init(registerPushToken, fetchNotificationsFromBackend),
     );
     await fetchNotificationsFromBackend();
     syncHardwareUnlockNotification();
@@ -287,13 +294,20 @@ class PushNotificationService {
     }
   }
 
+  /// Minta izin notifikasi lalu daftarkan perangkat ini. False jika push belum aktif.
+  static Future<bool> enablePush() => FirebasePushBridge.registerCurrentToken(
+    registerPushToken,
+    askPermission: true,
+  );
+
+  static void _registerAfterLogin() {
+    if (SessionManager.isLoggedIn.value) {
+      unawaited(FirebasePushBridge.registerCurrentToken(registerPushToken));
+    }
+  }
+
   /// Registrasi token push perangkat ke backend LMS (LMS-28)
-  static Future<bool> registerPushToken({
-    required String deviceId,
-    String? pushToken,
-    String platform = 'flutter',
-    String appVersion = '1.0.0',
-  }) async {
+  static Future<bool> registerPushToken(String pushToken) async {
     if (!SessionManager.isLoggedIn.value ||
         SessionManager.currentToken == null) {
       return false;
@@ -302,25 +316,26 @@ class PushNotificationService {
       final res = await _client().post(
         '/lms/notifications/push-token',
         data: {
-          'device_id': deviceId,
-          'push_token': pushToken ?? fcmToken,
-          'platform': platform,
-          'app_version': appVersion,
+          'device_id': OfflineMediaManager.currentDeviceId,
+          'push_token': pushToken,
+          'platform': defaultTargetPlatform == TargetPlatform.iOS
+              ? 'ios'
+              : 'android',
         },
       );
-      return res.statusCode == 200;
+      return pushRegistered = res.statusCode == 200;
     } catch (_) {
       return false;
     }
   }
 
   /// Cabut token push perangkat saat logout atau dinonaktifkan (LMS-28)
-  static Future<bool> revokePushToken({required String deviceId}) async {
+  static Future<bool> revokePushToken() async {
     if (SessionManager.currentToken == null) return false;
     try {
       final res = await _client().post(
         '/lms/notifications/push-token/revoke',
-        data: {'device_id': deviceId},
+        data: {'device_id': OfflineMediaManager.currentDeviceId},
       );
       return res.statusCode == 200;
     } catch (_) {

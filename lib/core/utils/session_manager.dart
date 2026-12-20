@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:vbat_ponsel/core/utils/bookmark_helper.dart';
+import 'package:vbat_ponsel/core/utils/firebase_push_bridge.dart';
 import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
 import 'package:vbat_ponsel/core/utils/push_notification_service.dart';
 import 'package:vbat_ponsel/core/config/app_config.dart';
@@ -611,6 +612,12 @@ class SessionManager {
   /// Logout: hapus token dari SharedPreferences dan reset status login
   static Future<void> logout({bool revoke = true}) async {
     final token = currentToken;
+    // Started before the session is cleared, because the revoke request needs its token.
+    final pushRemoval = Future.wait([
+      FirebasePushBridge.deleteToken(),
+      if (PushNotificationService.pushRegistered)
+        PushNotificationService.revokePushToken(),
+    ]);
     _sessionVersion++;
     final version = _sessionVersion;
     _clearMemory();
@@ -628,6 +635,10 @@ class SessionManager {
     }
     await BookmarkHelper.resetForSession();
     await OfflineMediaManager.clearForSession();
+    await pushRemoval.timeout(
+      const Duration(seconds: 4),
+      onTimeout: () => const [],
+    );
     if (revoke && token != null) {
       try {
         await _client(

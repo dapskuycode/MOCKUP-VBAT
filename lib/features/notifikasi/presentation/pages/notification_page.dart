@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
@@ -20,41 +19,26 @@ class NotificationPage extends StatefulWidget {
 class _NotificationPageState extends State<NotificationPage> {
   String _selectedFilter = 'Semua';
   bool _isLoading = false;
-  bool _pushEnabled = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
-    _loadPushPreference();
     _refreshNotifications();
   }
 
-  Future<void> _loadPushPreference() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (mounted) {
-        setState(() {
-          _pushEnabled = prefs.getBool('push_notifications_enabled') ?? false;
-        });
-      }
-    } catch (_) {}
-  }
-
   Future<void> _enablePushNotifications() async {
-    String deviceId = 'vbat-mobile-device';
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('push_notifications_enabled', true);
-      deviceId = prefs.getString('vbat_device_id') ?? deviceId;
-    } catch (_) {}
-    await PushNotificationService.registerPushToken(deviceId: deviceId);
+    final enabled = await PushNotificationService.enablePush();
     if (!mounted) return;
-    setState(() => _pushEnabled = true);
+    setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Notifikasi push diaktifkan untuk pengingat belajar.'),
+      SnackBar(
+        content: Text(
+          enabled
+              ? 'Notifikasi push diaktifkan untuk pengingat belajar.'
+              : 'Notifikasi push belum bisa diaktifkan. Periksa izin notifikasi dan koneksi, lalu coba lagi.',
+        ),
       ),
     );
   }
@@ -218,7 +202,8 @@ class _NotificationPageState extends State<NotificationPage> {
                         ),
                         const SizedBox(height: 10),
                       ],
-                      if (!_pushEnabled && filteredItems.isNotEmpty) ...[
+                      if (!PushNotificationService.pushRegistered &&
+                          filteredItems.isNotEmpty) ...[
                         _buildPushOffBanner(tokens),
                         const SizedBox(height: 10),
                       ],
