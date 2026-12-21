@@ -66,6 +66,10 @@ class SessionManager {
 
   // In-memory active session tokens & details
   static String? currentToken;
+
+  /// Token read from storage at startup; kept while the server could not yet
+  /// verify it, so the session can be restored later.
+  static String? _storedToken;
   static final ValueNotifier<String> userEmailNotifier = ValueNotifier<String>(
     "",
   );
@@ -196,11 +200,33 @@ class SessionManager {
       await _writeToken(token, version);
       await _removeLegacyCredentials(prefs);
       if (version != _sessionVersion) return;
-      currentToken = token;
+      currentToken = _storedToken = token;
       await fetchProfileFromBackend();
     } catch (_) {
       if (version == _sessionVersion) _clearMemory();
     }
+  }
+
+  @visibleForTesting
+  static DateTime? lastResumeRefresh;
+
+  /// Keeps the profile and access current whenever the user returns to the app.
+  static AppLifecycleListener refreshOnResume() =>
+      AppLifecycleListener(onResume: _refreshAfterResume);
+
+  static Future<void> _refreshAfterResume() async {
+    final restoring = !isLoggedIn.value;
+    final token = restoring ? _storedToken : currentToken;
+    final now = DateTime.now();
+    final last = lastResumeRefresh;
+    if (token == null ||
+        (last != null &&
+            now.difference(last).abs() < const Duration(minutes: 1))) {
+      return;
+    }
+    lastResumeRefresh = now;
+    currentToken = token;
+    if (await fetchProfileFromBackend() && restoring) WishlistHelper.init();
   }
 
   static Future<bool> saveSession({
@@ -242,7 +268,7 @@ class SessionManager {
   }
 
   static void _clearMemory() {
-    currentToken = null;
+    currentToken = _storedToken = null;
     _accessRequest++;
     isLoggedIn.value = false;
     _applyAccess(const {});
@@ -689,9 +715,13 @@ class SessionManager {
     }
   }
 
+  static int _profileRequest = 0;
+  static int _appliedProfile = 0;
+
   static Future<bool> fetchProfileFromBackend() async {
     final token = currentToken;
     final version = _sessionVersion;
+    final request = ++_profileRequest;
     if (token == null || token.isEmpty) return false;
     try {
       final res = await _client(
@@ -717,6 +747,9 @@ class SessionManager {
         _dropUnverifiedSession();
         return false;
       }
+      // A slow reply must not overwrite what a later request already brought.
+      if (request < _appliedProfile) return isLoggedIn.value;
+      _appliedProfile = request;
       userId = data['id'] as int;
       userRole = data['role'] as String?;
       userRoleNotifier.value = userRole ?? '';
@@ -736,6 +769,10 @@ class SessionManager {
       tiktok = data['tiktok'] as String?;
       youtube = data['youtube'] as String?;
       membershipNumberNotifier.value = data['membership']?.toString() ?? '';
+      if (!isLoggedIn.value) {
+        await BookmarkHelper.resetForSession();
+        if (version != _sessionVersion || currentToken != token) return false;
+      }
       // Membership identity does not imply a purchased Android entitlement.
       isLoggedIn.value = true;
       checkAndNotifyProfileComplete();
@@ -765,7 +802,10 @@ class SessionManager {
   /// A failed profile request proves nothing about a session the server already
   /// verified, but a cached token that was never verified is not a login.
   static void _dropUnverifiedSession() {
-    if (!isLoggedIn.value) _clearMemory();
+    if (isLoggedIn.value) return;
+    final stored = _storedToken;
+    _clearMemory();
+    _storedToken = stored;
   }
 
   /// Hapus akun sendiri (DELETE /api/v1/auth/account) dengan verifikasi kata sandi saat ini.

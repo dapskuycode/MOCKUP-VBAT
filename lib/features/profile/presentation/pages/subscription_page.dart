@@ -31,6 +31,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    SessionManager.activeEntitlements.addListener(_loadSubscriptionDetails);
     _loadSubscriptionDetails();
   }
 
@@ -125,6 +126,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   @override
   void dispose() {
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
+    SessionManager.activeEntitlements.removeListener(_loadSubscriptionDetails);
     super.dispose();
   }
 

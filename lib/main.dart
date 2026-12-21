@@ -25,6 +25,7 @@ void main() async {
   SponsorTierStore.load();
   AppConfigStore.ensureLoaded();
   runApp(const MyApp());
+  SessionManager.refreshOnResume();
   FirebasePushBridge.inboxRequested.addListener(_openRequestedInbox);
   WidgetsBinding.instance.addPostFrameCallback((_) => _openRequestedInbox());
 }

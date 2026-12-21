@@ -154,6 +154,7 @@ class KtaDigitalCard extends StatelessWidget {
         return ListenableBuilder(
           listenable: Listenable.merge([
             SessionManager.activeEntitlements,
+            SessionManager.membershipNumberNotifier,
             AppConfigStore.revision,
           ]),
           builder: (context, _) {
