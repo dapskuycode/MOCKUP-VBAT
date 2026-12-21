@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
-import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
+import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
@@ -12,19 +14,18 @@ import 'package:vbat_ponsel/features/shop/presentation/widgets/filter_bottom_she
 
 /// Halaman B9 Toko Resmi VBAT (`b9_toko_res` · Figma `94:5772`).
 class OfficialStorePage extends StatefulWidget {
-  const OfficialStorePage({super.key});
+  final ApiClient? apiClient;
+  const OfficialStorePage({super.key, this.apiClient});
 
   @override
   State<OfficialStorePage> createState() => _OfficialStorePageState();
 }
 
 class _OfficialStorePageState extends State<OfficialStorePage> {
-  static const List<String> _categories = [
+  List<String> get _categories => {
     'Semua',
-    'E-book',
-    'Kaos',
-    'Merchandise',
-  ];
+    for (final item in _items) '${item['category']}',
+  }.toList();
 
   final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'Semua';
@@ -32,6 +33,7 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
   int _minPrice = 0;
   int _maxPrice = 5000000;
   bool _isLoading = true;
+  bool _failed = false;
   List<Map<String, dynamic>> _items = const [];
 
   @override
@@ -53,33 +55,23 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
   }
 
   Future<void> _fetchOfficialProducts() async {
+    setState(() {
+      _isLoading = true;
+      _failed = false;
+    });
+    List<Map<String, dynamic>>? items;
     try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: SessionManager.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
-      );
-      final res = await dio.get('/shop/official-store');
-      final raw = res.data is Map ? res.data['data'] : null;
-      if (raw is List && raw.isNotEmpty) {
-        if (!mounted) return;
-        setState(() {
-          _items = raw
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList(growable: false);
-          _isLoading = false;
-        });
-        return;
-      }
-    } catch (_) {
-      // Fallback ke katalog resmi default jika endpoint belum tersedia.
-    }
+      final api = widget.apiClient ?? ApiClient(dio: Dio());
+      final res = await api.get('/shop/official-store');
+      items = [
+        for (final row in (res.data['data'] as List).whereType<Map>())
+          Map<String, dynamic>.from(row),
+      ];
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
-      _items = const [];
+      _items = items ?? const [];
+      _failed = items == null;
       _isLoading = false;
     });
   }
@@ -243,8 +235,10 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
                             delegate: SliverChildListDelegate([
                               _buildSearchBar(tokens),
                               const SizedBox(height: SirkuitSpacing.s12),
-                              _buildCategoryChips(),
-                              const SizedBox(height: SirkuitSpacing.s12),
+                              if (_categories.length > 2) ...[
+                                _buildCategoryChips(),
+                                const SizedBox(height: SirkuitSpacing.s12),
+                              ],
                               _buildSortHeader(tokens),
                               const SizedBox(height: SirkuitSpacing.s12),
                             ]),
@@ -255,6 +249,23 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
                             hasScrollBody: false,
                             child: Center(
                               child: CircularProgressIndicator(),
+                            ),
+                          )
+                        else if (_failed)
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: SirkuitStatePresets.serverError(
+                              onRetry: _fetchOfficialProducts,
+                            ),
+                          )
+                        else if (_items.isEmpty)
+                          const SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: SirkuitStateView(
+                              icon: SirkuitIconName.shop,
+                              title: 'Belum ada produk resmi',
+                              description:
+                                  'Produk Toko Resmi VBAT akan muncul di sini.',
                             ),
                           )
                         else if (items.isEmpty)
@@ -294,8 +305,14 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
                                 final category =
                                     (item['category'] ?? '').toString();
                                 final bool isEbook = category == 'E-book';
-                                final imageUrl =
-                                    (item['image_url'] ?? '').toString();
+                                final imageUrl = resolveMediaUrl(
+                                  item['image_url'],
+                                );
+                                final bool canBuy =
+                                    SafeLink.classify(
+                                      '${item['marketplace_url'] ?? ''}',
+                                    ) ==
+                                    SafeLinkKind.external;
 
                                 return SirkuitProductCard(
                                   title: (item['name'] ?? '').toString(),
@@ -304,18 +321,17 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
                                   ),
                                   discountLabel:
                                       (item['badge'] ?? 'Resmi').toString(),
-                                  ratingInfo:
-                                      (item['ratingInfo'] ??
-                                              (isEbook
-                                                  ? 'Baca di aplikasi'
-                                                  : 'Beli di marketplace'))
-                                          .toString(),
+                                  ratingInfo: canBuy
+                                      ? 'Beli di marketplace'
+                                      : 'Tautan belum tersedia',
                                   storeName:
                                       (item['store'] ?? 'VBAT Official')
                                           .toString(),
                                   storeTier:
                                       (item['tier'] ?? 'Diamond').toString(),
-                                  onTap: () => _handleProductTap(item),
+                                  onTap: canBuy
+                                      ? () => _handleProductTap(item)
+                                      : null,
                                   image: imageUrl.startsWith('http')
                                       ? Image.network(
                                           imageUrl,
@@ -412,7 +428,7 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
       children: [
         Expanded(
           child: Text(
-            'E-book dibayar di aplikasi · kaos dibeli di Shopee/Tokopedia VBAT',
+            'Semua produk dibeli di Shopee/Tokopedia VBAT',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: SirkuitTypography.bodySm(tokens.textSecondary),

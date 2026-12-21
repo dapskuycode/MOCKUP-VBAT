@@ -42,6 +42,7 @@ class _ShopPageState extends State<ShopPage> {
       _activeEvents.where((e) => !eventHasEnded(e)).firstOrNull;
 
   bool _catalogFailed = false;
+  bool _hasOfficialStore = false;
 
   final ScrollController _scrollController = ScrollController();
   bool _isLoadingMore = false;
@@ -173,6 +174,7 @@ class _ShopPageState extends State<ShopPage> {
       _fetchActiveEvents(api),
       _fetchBestDeals(api),
       _fetchBanners(api),
+      _fetchOfficialStore(api),
       _fetchCatalog(api),
     ]);
   }
@@ -195,6 +197,14 @@ class _ShopPageState extends State<ShopPage> {
       final res = await api.get('/shop/best-deals');
       final deals = _rows(res.data['data']);
       if (mounted) setState(() => _bestDeals = deals);
+    } catch (_) {}
+  }
+
+  Future<void> _fetchOfficialStore(ApiClient api) async {
+    try {
+      final res = await api.get('/shop/official-store');
+      final hasItems = _rows(res.data['data']).isNotEmpty;
+      if (mounted) setState(() => _hasOfficialStore = hasItems);
     } catch (_) {}
   }
 
@@ -482,6 +492,9 @@ class _ShopPageState extends State<ShopPage> {
                 ),
               ),
             ),
+
+            if (_hasOfficialStore)
+              SliverToBoxAdapter(child: _buildOfficialStoreRow()),
 
             // --- 4. Brand & Mitra Resmi (`StoreRow` `10:510` · `CW-09`) ---
             SliverToBoxAdapter(
@@ -969,6 +982,36 @@ class _ShopPageState extends State<ShopPage> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOfficialStoreRow() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, SirkuitSpacing.s20),
+      child: Material(
+        color: _tokens.bgSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+          side: BorderSide(color: _tokens.borderDefault),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: const SirkuitIconTile(icon: SirkuitIconName.shop),
+          title: Text(
+            'Toko Resmi VBAT',
+            style: SirkuitTypography.titleSm(_textDark),
+          ),
+          subtitle: Text(
+            'Produk resmi langsung dari VBAT',
+            style: SirkuitTypography.bodySm(_textGray),
+          ),
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            color: _tokens.textTertiary,
+          ),
+          onTap: () => context.push('/official-store'),
         ),
       ),
     );
