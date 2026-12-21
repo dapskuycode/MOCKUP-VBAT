@@ -445,21 +445,25 @@ class OfflineMediaManager {
       }
       await clearForSession();
     }
-    await reconcileWithServer();
+    // Not awaited: a slow server must not hold the sign-in.
+    unawaited(reconcileWithServer());
     unawaited(syncWhenOnline());
   }
 
   /// Frees the licenses the server counts for this device that the phone no
   /// longer has, so they stop filling the quota.
+  /// An answer that arrives after the session changed is dropped.
   static Future<void> reconcileWithServer() async {
-    if (!SessionManager.isLoggedIn.value) return;
+    final token = SessionManager.currentToken;
+    if (!SessionManager.isLoggedIn.value || token == null) return;
     final epoch = _epoch;
     try {
       final res = await _client().get(
         '/lms/offline/licenses',
         queryParameters: {'device_id': currentDeviceId},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
-      if (epoch != _epoch) return;
+      if (epoch != _epoch || SessionManager.currentToken != token) return;
       _see(_serverDate(res));
       _persistQuietly();
       final kept = {
@@ -477,7 +481,7 @@ class OfflineMediaManager {
                 r['license_id'].toString(),
         ],
         'client_missing',
-        null,
+        token,
       );
     } catch (_) {}
   }

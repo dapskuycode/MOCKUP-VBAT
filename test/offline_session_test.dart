@@ -21,6 +21,7 @@ class _Server {
   final Uint8List pdf;
   final int quota;
   final active = <String, int>{}; // license id -> material id
+  final owners = <String, int>{}; // license id -> user id
   final refused = <String>{};
   final syncedEvents = <Map>[];
   final users = <String, int>{}; // token -> user id
@@ -50,6 +51,7 @@ class _Server {
         }, 422);
       }
       active[id(material)] = material;
+      owners[id(material)] = user;
       final now = DateTime.now().toUtc();
       return jsonBody({
         'success': true,
@@ -83,6 +85,7 @@ class _Server {
           'quota_bytes': quota,
           'licenses': [
             for (final e in active.entries)
+              if (owners[e.key] == user)
               {'license_id': e.key, 'device_id': _device, 'material_id': e.value, 'status': 'active'},
           ],
         },
@@ -213,6 +216,39 @@ void main() {
     await settle();
     expect(server.active, isEmpty);
     expect(OfflineMediaManager.activeLicensesForCurrentUser, isEmpty);
+  });
+
+  test('sign-in does not wait for the license check, and a late answer touches no other account', () async {
+    for (final m in [1, 2]) {
+      await download(m);
+    }
+    // The phone lost its copy of material 2; the server still counts it.
+    final lost = server.id(2);
+    final gate = Completer<void>();
+    adapter.respond = (r) async {
+      if (r.path == '/lms/offline/licenses') await gate.future;
+      return server.respond(r);
+    };
+    server.refused.add('token-a');
+    await expectLater(download(3), throwsA(isA<OfflinePolicyException>()));
+    await settle();
+    server.refused.remove('token-a');
+
+    // The server is slow to list the licenses, but the sign-in is done.
+    server.users['token-a2'] = 101;
+    expect(await signIn('token-a2').timeout(const Duration(seconds: 2)), isTrue);
+    expect(server.active, contains(lost));
+
+    // The account changes before the slow answer arrives.
+    await SessionManager.logout(revoke: false);
+    server.users['token-b'] = 202;
+    expect(await signIn('token-b'), isTrue);
+    await settle();
+    final before = adapter.requests.where((r) => r.path.endsWith('/revoke')).length;
+    gate.complete();
+    await settle();
+    // The answer meant for the previous session revokes nothing for this one.
+    expect(adapter.requests.where((r) => r.path.endsWith('/revoke')).length, before);
   });
 
   test('after a 401 the next sign-in frees the lost licenses, so the quota allows a new download', () async {
