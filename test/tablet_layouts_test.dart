@@ -1607,9 +1607,10 @@ void main() {
     await tester.tap(find.text('Ganti foto'));
     await tester.pumpAndSettle();
     expect(find.text('Ganti foto profil'), findsOneWidget);
-    expect(find.text('Kamera'), findsOneWidget);
+    // No camera package yet, and no photo to remove.
+    expect(find.text('Kamera'), findsNothing);
     expect(find.text('Galeri'), findsOneWidget);
-    expect(find.text('Hapus foto'), findsOneWidget);
+    expect(find.text('Hapus foto'), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
