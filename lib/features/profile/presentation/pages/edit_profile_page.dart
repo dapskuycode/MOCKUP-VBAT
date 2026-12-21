@@ -927,6 +927,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 ),
                 const SizedBox(height: 18),
 
+                _buildTappableField(
+                  label: 'Konter alumni',
+                  value: 'Atur konter dan direktori alumni',
+                  isPlaceholder: false,
+                  onTap: () => context.push('/alumni-shop-form'),
+                ),
+                const SizedBox(height: 18),
+
                 // --- 6. Hapus akun saya (`12:1203`) ---
                 InkWell(
                   onTap: _showDeleteAccountDialog,

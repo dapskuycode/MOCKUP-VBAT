@@ -46,6 +46,7 @@ import 'package:vbat_ponsel/features/profile/presentation/pages/learning_history
 import 'package:vbat_ponsel/features/profile/presentation/pages/transaction_history_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/help_center_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/about_page.dart';
+import 'package:vbat_ponsel/features/profile/presentation/pages/alumni_shop_form_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/badges_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/language_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/theme_settings_page.dart';
@@ -81,6 +82,7 @@ class AppRouter {
       // Halaman yang berkaitan dengan identitas pengguna
       final List<String> identityRoutes = [
         '/edit-profile',
+        '/alumni-shop-form',
         '/badges',
         '/settings',
         '/subscription',
@@ -506,6 +508,10 @@ class AppRouter {
       GoRoute(
         path: '/edit-profile',
         builder: (context, state) => const EditProfilePage(),
+      ),
+      GoRoute(
+        path: '/alumni-shop-form',
+        builder: (context, state) => const AlumniShopFormPage(),
       ),
       GoRoute(
         path: '/badges',

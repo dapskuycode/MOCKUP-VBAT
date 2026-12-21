@@ -7,6 +7,7 @@ import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 
 /// Halaman I3 Direktori konter alumni (`99:5893`).
@@ -21,17 +22,23 @@ class AlumniDirectoryPage extends StatefulWidget {
 
 class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
   final TextEditingController _searchController = TextEditingController();
-  String _selectedFilter = 'Terdekat';
+  String _selectedFilter = 'Semua';
 
-  static const List<String> _filters = [
-    'Terdekat',
-    'Jawa Tengah',
-    'Kalimantan',
-    'Spesialis iPhone',
-  ];
+  List<String> get _filters {
+    final cities = {
+      for (final shop in _remoteShops)
+        if (shop.region.isNotEmpty) shop.region,
+    }.toList()..sort();
+    return [
+      'Semua',
+      if (cities.length > 1) ...cities,
+      if (_remoteShops.any((s) => s.isIphoneSpecialist)) 'Spesialis iPhone',
+    ];
+  }
 
   List<_AlumniShop> _remoteShops = const [];
   bool _isLoading = true;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -43,11 +50,14 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
   }
 
   Future<void> _loadRemoteShops() async {
+    setState(() {
+      _isLoading = true;
+      _failed = false;
+    });
     try {
       final client = widget.apiClient ?? ApiClient(dio: Dio());
       final res = await client.get('/alumni/shops');
-      final body = res.data is Map ? res.data as Map : const {};
-      final raw = body['data'] is List ? body['data'] as List : const [];
+      final raw = (res.data as Map)['data'] as List;
       final loaded = raw.whereType<Map>().map((e) {
         final specs = e['specialties'] is List
             ? (e['specialties'] as List).map((s) => s.toString()).toList()
@@ -71,7 +81,11 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
         _isLoading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _failed = true;
+      });
     }
   }
 
@@ -85,18 +99,15 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
     final query = _searchController.text.trim().toLowerCase();
     return _remoteShops.where((shop) {
       final matchesFilter = switch (_selectedFilter) {
-        'Jawa Tengah' => shop.region.toLowerCase().contains('jawa tengah') ||
-            shop.region.toLowerCase().contains('semarang') ||
-            shop.region.toLowerCase().contains('salatiga'),
-        'Kalimantan' => shop.region.toLowerCase().contains('kalimantan') ||
-            shop.region.toLowerCase().contains('pontianak'),
+        'Semua' => true,
         'Spesialis iPhone' => shop.isIphoneSpecialist,
-        _ => true,
+        final city => shop.region == city,
       };
       if (!matchesFilter) return false;
       if (query.isEmpty) return true;
       return shop.name.toLowerCase().contains(query) ||
           shop.meta.toLowerCase().contains(query) ||
+          shop.region.toLowerCase().contains(query) ||
           shop.address.toLowerCase().contains(query);
     }).toList();
   }
@@ -218,7 +229,7 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
                         ),
                       ),
                       const SizedBox(height: SirkuitSpacing.s12),
-                      SingleChildScrollView(
+                      if (_filters.length > 1) SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         physics: const BouncingScrollPhysics(),
                         child: Row(
@@ -236,12 +247,23 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
                           padding: EdgeInsets.symmetric(vertical: 40),
                           child: Center(child: CircularProgressIndicator()),
                         )
+                      else if (_failed)
+                        SirkuitStatePresets.serverError(
+                          onRetry: _loadRemoteShops,
+                        )
+                      else if (_remoteShops.isEmpty)
+                        const SirkuitStateView(
+                          icon: SirkuitIconName.shop,
+                          title: 'Belum ada konter alumni',
+                          description:
+                              'Konter yang sudah disetujui admin akan muncul di sini.',
+                        )
                       else if (shops.isEmpty)
                         SirkuitStatePresets.emptySearch(
                           _searchController.text.trim(),
                           onReset: () {
                             _searchController.clear();
-                            setState(() => _selectedFilter = 'Terdekat');
+                            setState(() => _selectedFilter = 'Semua');
                           },
                         )
                       else
@@ -269,8 +291,14 @@ class _AlumniDirectoryPageState extends State<AlumniDirectoryPage> {
                         ),
                       const SizedBox(height: SirkuitSpacing.s12),
                       Text(
-                        'Hanya konter alumni yang setuju ditampilkan. Atur di Akun › Edit profil › Tampilkan di direktori alumni.',
+                        'Hanya konter alumni yang setuju ditampilkan dan sudah diverifikasi admin.',
                         style: SirkuitTypography.bodySm(tokens.textTertiary),
+                      ),
+                      const SizedBox(height: SirkuitSpacing.s12),
+                      SirkuitButton(
+                        label: 'Atur konter saya',
+                        variant: SirkuitButtonVariant.secondary,
+                        onPressed: () => context.push('/alumni-shop-form'),
                       ),
                     ],
                   ),
