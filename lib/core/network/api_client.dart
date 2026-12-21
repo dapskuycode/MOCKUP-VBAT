@@ -76,6 +76,9 @@ class ApiClient {
   );
   static final _completedMaterials = <String>{};
 
+  /// Each account earns its own first completion.
+  static void forgetCompletions() => _completedMaterials.clear();
+
   /// The server records streaks and badges when learning is completed, so the
   /// app asks for them again after each first completion it sees.
   static bool _earnsProgress(Response response) {

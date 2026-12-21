@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/bookmark_helper.dart';
 import 'package:vbat_ponsel/core/utils/firebase_push_bridge.dart';
@@ -77,6 +78,9 @@ class SessionManager {
   static String? get sessionToken => currentToken ?? _storedToken;
 
   static const _unexpected = 'Terjadi kesalahan. Coba lagi beberapa saat lagi.';
+
+  /// The search page's history; one account must not see another's.
+  static const _recentSearchesKey = 'vbat_recent_searches';
   static final ValueNotifier<String> userEmailNotifier = ValueNotifier<String>(
     "",
   );
@@ -298,6 +302,7 @@ class SessionManager {
       await prefs.remove(_userEmailKey);
       await prefs.remove(_userIdKey);
       await prefs.remove(_userRoleKey);
+      await prefs.remove(_recentSearchesKey);
       await BookmarkHelper.resetForSession();
       await OfflineMediaManager.adoptSession(previousToken: previousToken);
       final signedIn = version == _sessionVersion && isLoggedIn.value;
@@ -335,6 +340,7 @@ class SessionManager {
     BookmarkHelper.clearMemory();
     if (!keepOffline) OfflineMediaManager.clearMemory();
     PushNotificationService.clearMemory();
+    ApiClient.forgetCompletions();
     birthDate = null;
     gender = phone = whatsapp = address = province = city = district = village =
         null;
@@ -778,6 +784,7 @@ class SessionManager {
       _userIdKey,
       _userRoleKey,
       'cached_token',
+      _recentSearchesKey,
     ]) {
       await prefs.remove(key);
     }
