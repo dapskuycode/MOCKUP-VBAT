@@ -815,9 +815,12 @@ class SessionManager {
     } catch (_) {}
   }
 
-  /// Push token first, while the session token still works. False when the
-  /// server could not be reached; any answer from it ends the attempt.
+  /// Push token first, while the session token still works. True only when the
+  /// server accepted both, or refused the token (401), which nothing can fix.
   static Future<bool> _revokeOnServer(String token) async {
+    // At startup the device id may still be loading; the placeholder would
+    // revoke nothing on the server.
+    final deviceId = await OfflineMediaManager.ensureDeviceId();
     final dio = _client(
       BaseOptions(
         baseUrl: apiBaseUrl,
@@ -832,14 +835,17 @@ class SessionManager {
     for (final (path, data) in [
       (
         '/lms/notifications/push-token/revoke',
-        {'device_id': OfflineMediaManager.currentDeviceId},
+        {'device_id': deviceId},
       ),
       ('/auth/logout', null),
     ]) {
       try {
         await dio.post(path, data: data);
       } on DioException catch (e) {
-        if (e.response == null) return false;
+        if (e.response?.statusCode == 401) return true;
+        return false;
+      } catch (_) {
+        return false;
       }
     }
     return true;

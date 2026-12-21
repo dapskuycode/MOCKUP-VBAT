@@ -332,9 +332,7 @@ class OfflineMediaManager {
   /// anyone in: without a verified session only these PDFs can be read.
   static Future<void> init() async {
     final epoch = _epoch;
-    if (currentDeviceId == _defaultDeviceId) {
-      currentDeviceId = await _loadDeviceId();
-    }
+    await ensureDeviceId();
     try {
       final prefs = await SharedPreferences.getInstance();
       // Earlier versions kept metadata here and never wrote files.
@@ -487,6 +485,18 @@ class OfflineMediaManager {
   }
 
   /// The server keeps one push token and one license slot per device, so every install needs its own id.
+  static Future<String>? _deviceIdLoad;
+
+  /// The id of this install, loaded once; callers that start together share
+  /// one load, so two ids are never made.
+  static Future<String> ensureDeviceId() async {
+    if (currentDeviceId != _defaultDeviceId) return currentDeviceId;
+    return _deviceIdLoad ??= _loadDeviceId().then((id) {
+      currentDeviceId = id;
+      return id;
+    }).whenComplete(() => _deviceIdLoad = null);
+  }
+
   /// It lives in its own file, which Android backup skips
   /// (res/xml/backup_rules.xml), so a restored phone gets a new id.
   static Future<String> _loadDeviceId() async {
