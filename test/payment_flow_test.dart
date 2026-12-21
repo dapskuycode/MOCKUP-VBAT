@@ -409,7 +409,13 @@ void main() {
     testWidgets('polling turns pending into success and then stops', (
       tester,
     ) async {
+      List<String> refreshes() => [
+        for (final r in session.requests)
+          if (r.path == '/auth/me' || r.path == '/entitlements/access') r.path,
+      ];
+      await signIn(tester);
       await open(tester);
+      expect(refreshes(), isEmpty);
       expect(find.text('Menunggu pembayaran'), findsOneWidget);
       expect(find.text('VBAT-20261222-41'), findsOneWidget);
       expect(find.text('Rp800.000'), findsOneWidget);
@@ -418,12 +424,14 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await settle(tester);
       expect(find.text('Pembayaran berhasil'), findsOneWidget);
+      expect(refreshes(), ['/auth/me', '/entitlements/access']);
 
       final asked = api.requests.length;
       await tester.pump(const Duration(minutes: 1));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await settle(tester);
       expect(api.requests.length, asked);
+      expect(refreshes(), hasLength(2));
       await close(tester);
     });
 
