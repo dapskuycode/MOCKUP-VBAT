@@ -33,6 +33,22 @@ class CertificateCheck {
   });
 }
 
+/// What the server tells anyone about a membership card (KTA).
+class MembershipCheck {
+  /// Masked by the server, for example "Andi T.".
+  final String maskedName, number;
+  final DateTime issuedAt;
+  final DateTime? expiresAt;
+  final bool isActive;
+  const MembershipCheck({
+    required this.maskedName,
+    required this.number,
+    required this.issuedAt,
+    required this.expiresAt,
+    required this.isActive,
+  });
+}
+
 class ResultsRepository {
   final ApiClient api;
   ResultsRepository(this.api);
@@ -121,6 +137,34 @@ class ResultsRepository {
       );
     }
   }
+  /// Public check of a KTA number from its QR; null when it does not exist.
+  Future<MembershipCheck?> verifyMembership(String number) async {
+    try {
+      final r = await api.get(
+        '/membership/verify/${Uri.encodeComponent(number)}',
+      );
+      final d = _data(r.data);
+      final expires = d['expires_at'] as String?;
+      if (d['is_active'] is! bool) throw const FormatException();
+      return MembershipCheck(
+        maskedName: _text(d['user_name']),
+        number: _text(d['membership_number']),
+        issuedAt: DateTime.parse(d['issued_at'] as String),
+        expiresAt: expires == null ? null : DateTime.parse(expires),
+        isActive: d['is_active'] as bool,
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      throw const ResultsFailure(
+        'KTA belum dapat diperiksa. Periksa koneksi lalu coba lagi.',
+      );
+    } catch (_) {
+      throw const ResultsFailure(
+        'Jawaban server tidak dapat dibaca. Coba lagi beberapa saat lagi.',
+      );
+    }
+  }
+
   Future<void> visibility(int id, bool visible) => _guard(() async {
     final r = await api.post(
       '/lms/credentials/$id/visibility',

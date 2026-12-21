@@ -51,6 +51,7 @@ import 'package:vbat_ponsel/features/profile/presentation/pages/badges_page.dart
 import 'package:vbat_ponsel/features/profile/presentation/pages/language_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/theme_settings_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/edit_profile_page.dart';
+import 'package:vbat_ponsel/features/profile/presentation/pages/membership_verification_page.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_search_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/sponsor_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/discount_event_page.dart';
@@ -356,6 +357,17 @@ class AppRouter {
         builder: (context, state) {
           final code = state.pathParameters['code'] ?? '';
           return CertificateVerificationPage(key: ValueKey(code), code: code);
+        },
+      ),
+      // The QR on a KTA; also opened from the web link by Android app links.
+      GoRoute(
+        path: '/membership/verify/:number',
+        builder: (context, state) {
+          final number = state.pathParameters['number'] ?? '';
+          return MembershipVerificationPage(
+            key: ValueKey(number),
+            number: number,
+          );
         },
       ),
       GoRoute(

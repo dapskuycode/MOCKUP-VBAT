@@ -51,6 +51,10 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // App links host (T43). Without APP_LINK_HOST the filter names a host
+        // under the reserved .invalid domain, so no real domain is ever claimed.
+        manifestPlaceholders["appLinkHost"] =
+            dartDefines["APP_LINK_HOST"]?.takeIf { it.isNotBlank() } ?: "app-links-not-configured.invalid"
     }
 
     signingConfigs {
