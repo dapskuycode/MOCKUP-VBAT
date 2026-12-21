@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
 import '../../../../core/utils/native_security_service.dart';
@@ -14,107 +13,31 @@ import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../../../core/widgets/sirkuit_state_view.dart';
 import '../../../../core/widgets/vbat_navigation.dart';
-import '../widgets/course_widgets.dart';
-
-/// Item antrean unduhan aktif yang dapat ditampilkan di seksi `Sedang diunduh` (Figma `114:6234`).
-class OfflineDownloadTask {
-  final String id;
-  final String title;
-  final double progress;
-  final int downloadedMb;
-  final int totalMb;
-  final String thumbnail;
-  final bool paused;
-
-  const OfflineDownloadTask({
-    required this.id,
-    required this.title,
-    required this.progress,
-    required this.downloadedMb,
-    required this.totalMb,
-    this.thumbnail = '',
-    this.paused = false,
-  });
-
-  OfflineDownloadTask copyWith({bool? paused}) {
-    return OfflineDownloadTask(
-      id: id,
-      title: title,
-      progress: progress,
-      downloadedMb: downloadedMb,
-      totalMb: totalMb,
-      thumbnail: thumbnail,
-      paused: paused ?? this.paused,
-    );
-  }
-}
 
 class OfflineDownloadsPage extends StatefulWidget {
-  final List<OfflineDownloadTask> initialDownloads;
-
-  const OfflineDownloadsPage({
-    super.key,
-    this.initialDownloads = const [],
-  });
+  const OfflineDownloadsPage({super.key});
 
   @override
   State<OfflineDownloadsPage> createState() => _OfflineDownloadsPageState();
 }
 
 class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
-  static const String _prefWifiOnlyKey = 'vbat_offline_wifi_only';
-  static const String _prefQualityKey = 'vbat_offline_quality';
-
   bool _syncing = false;
   int? _renewingMaterialId;
   bool _groupExpanded = true;
-  bool _wifiOnly = true;
   bool _manageMode = false;
-  String _downloadQuality = '480p (hemat)';
-  late List<OfflineDownloadTask> _activeDownloads;
 
   @override
   void initState() {
     super.initState();
-    _activeDownloads = List<OfflineDownloadTask>.from(widget.initialDownloads);
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
     OfflineMediaManager.changes.addListener(_onThemeChanged);
-    _loadPreferences();
     // Reads the library from disk, also when the server could not verify the session.
     // Online, the server's time and license list correct the library.
     OfflineMediaManager.init().then((_) {
       OfflineMediaManager.syncWhenOnline();
       OfflineMediaManager.reconcileWithServer();
     });
-  }
-
-  Future<void> _loadPreferences() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (!mounted) return;
-      setState(() {
-        _wifiOnly = prefs.getBool(_prefWifiOnlyKey) ?? true;
-        _downloadQuality = prefs.getString(_prefQualityKey) ?? '480p (hemat)';
-      });
-    } catch (_) {
-      // Abaikan jika plugin SharedPreferences belum siap di lingkungan uji.
-    }
-  }
-
-  Future<void> _setWifiOnly(bool value) async {
-    setState(() => _wifiOnly = value);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_prefWifiOnlyKey, value);
-    } catch (_) {}
-  }
-
-  Future<void> _setDownloadQuality(String quality) async {
-    setState(() => _downloadQuality = quality);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefQualityKey, quality);
-    } catch (_) {}
   }
 
   void _onThemeChanged() {
@@ -258,93 +181,11 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
       final removal = OfflineMediaManager.removeAll();
       if (mounted) {
         setState(() {
-          _activeDownloads.clear();
           _manageMode = false;
         });
       }
       await removal;
     }
-  }
-
-  void _toggleAllDownloads() {
-    if (_activeDownloads.isEmpty) return;
-    final bool hasRunning = _activeDownloads.any((d) => !d.paused);
-    setState(() {
-      _activeDownloads = _activeDownloads
-          .map((d) => d.copyWith(paused: hasRunning))
-          .toList();
-    });
-  }
-
-  void _toggleDownloadAt(int index) {
-    setState(() {
-      final task = _activeDownloads[index];
-      _activeDownloads[index] = task.copyWith(paused: !task.paused);
-    });
-  }
-
-  Future<void> _showQualityPicker(SirkuitColors tokens) async {
-    const qualities = ['360p (super hemat)', '480p (hemat)', '720p (HD)'];
-    await showModalBottomSheet<void>(
-      context: context,
-      barrierColor: const Color(0x8C0F141C),
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Material(
-        color: tokens.bgSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(SirkuitSpacing.r24),
-          ),
-          side: ThemeManager.isDark(ctx)
-              ? BorderSide(color: tokens.borderDefault)
-              : BorderSide.none,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: tokens.borderDefault,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                Text(
-                  'Kualitas unduhan video',
-                  style: SirkuitTypography.titleSm(tokens.textPrimary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s8),
-                for (final q in qualities)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      q,
-                      style: SirkuitTypography.bodyMd(tokens.textPrimary),
-                    ),
-                    trailing: _downloadQuality == q
-                        ? Icon(Icons.check_rounded, color: tokens.textBrand)
-                        : null,
-                    onTap: () {
-                      _setDownloadQuality(q);
-                      Navigator.of(ctx).pop();
-                    },
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -357,23 +198,16 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
     final pendingEvents = OfflineMediaManager.pendingEventsForCurrentUser;
     final rejectedEvents = OfflineMediaManager.rejectedEventsForCurrentUser;
     final int ebookBytes = licenses.fold<int>(0, (sum, l) => sum + l.sizeBytes);
-    final int videoQueuedMb = _activeDownloads.fold<int>(
-      0,
-      (sum, d) => sum + d.downloadedMb,
-    );
-    final int totalBytes = ebookBytes + (videoQueuedMb * 1024 * 1024);
+    final int totalBytes = ebookBytes;
     final String totalFormatted = _formatBytes(totalBytes);
     final String ebookFormatted = _formatBytes(ebookBytes);
     final double totalBarRatio = totalBytes == 0
         ? 0.0
         : (totalBytes / OfflineMediaManager.quotaBytes).clamp(0.06, 1.0);
-    final double videoPortion = totalBytes == 0
-        ? 0.0
-        : ((videoQueuedMb * 1024 * 1024) / totalBytes) * totalBarRatio;
     final double ebookPortion = totalBytes == 0
         ? 0.0
         : (ebookBytes / totalBytes) * totalBarRatio;
-    final bool hasAnyItem = licenses.isNotEmpty || _activeDownloads.isNotEmpty;
+    final bool hasAnyItem = licenses.isNotEmpty;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -473,12 +307,6 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                                   final w = c.maxWidth;
                                   return Row(
                                     children: [
-                                      if (videoPortion > 0)
-                                        Container(
-                                          width: w * videoPortion,
-                                          height: 8,
-                                          color: tokens.actionPrimary,
-                                        ),
                                       if (ebookPortion > 0)
                                         Container(
                                           width: w * ebookPortion,
@@ -497,13 +325,6 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                             runSpacing: 6,
                             children: [
                               _LegendDot(
-                                color: tokens.actionPrimary,
-                                label: videoQueuedMb > 0
-                                    ? 'Video $videoQueuedMb MB'
-                                    : 'Video 0 MB',
-                                tokens: tokens,
-                              ),
-                              _LegendDot(
                                 color: tokens.badgePromo,
                                 label: 'E-book $ebookFormatted',
                                 tokens: tokens,
@@ -521,44 +342,6 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                             style: SirkuitTypography.bodySm(
                               tokens.textSecondary,
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          Divider(height: 1, color: tokens.borderDefault),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Unduh hanya lewat Wi-Fi',
-                                      style: SirkuitTypography.labelLg(
-                                        tokens.textPrimary,
-                                      ).copyWith(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    GestureDetector(
-                                      onTap: () => _showQualityPicker(tokens),
-                                      child: Text(
-                                        'Kualitas unduhan $_downloadQuality ›',
-                                        style: SirkuitTypography.bodySm(
-                                          tokens.textBrand,
-                                        ).copyWith(fontSize: 11),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Switch.adaptive(
-                                value: _wifiOnly,
-                                activeTrackColor: tokens.actionPrimary,
-                                onChanged: _setWifiOnly,
-                              ),
-                            ],
                           ),
                           if (pendingEvents.isNotEmpty) ...[
                             const SizedBox(height: 10),
@@ -599,51 +382,6 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                         ],
                       ),
                     ),
-                    // --- SEDANG DIUNDUH (Figma 114:6231) ---
-                    if (_activeDownloads.isNotEmpty) ...[
-                      const SizedBox(height: SirkuitSpacing.s16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Sedang diunduh (${_activeDownloads.length})',
-                              style: SirkuitTypography.titleSm(
-                                tokens.textPrimary,
-                              ).copyWith(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: _toggleAllDownloads,
-                            child: Text(
-                              _activeDownloads.any((d) => !d.paused)
-                                  ? 'Jeda semua'
-                                  : 'Lanjutkan semua',
-                              style: SirkuitTypography.labelMd(
-                                tokens.textBrand,
-                              ).copyWith(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      for (int i = 0; i < _activeDownloads.length; i++) ...[
-                        _ActiveDownloadCard(
-                          task: _activeDownloads[i],
-                          wifiOnly: _wifiOnly,
-                          tokens: tokens,
-                          isDark: isDark,
-                          onToggle: () => _toggleDownloadAt(i),
-                        ),
-                        if (i < _activeDownloads.length - 1)
-                          const SizedBox(height: 10),
-                      ],
-                    ],
                 ],
               );
 
@@ -821,96 +559,6 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
             },
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ActiveDownloadCard extends StatelessWidget {
-  final OfflineDownloadTask task;
-  final bool wifiOnly;
-  final SirkuitColors tokens;
-  final bool isDark;
-  final VoidCallback onToggle;
-
-  const _ActiveDownloadCard({
-    required this.task,
-    required this.wifiOnly,
-    required this.tokens,
-    required this.isDark,
-    required this.onToggle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final int pct = (task.progress.clamp(0.0, 1.0) * 100).round();
-    final String networkNote = wifiOnly ? 'Wi-Fi' : 'Wi-Fi / Seluler';
-    final String statusText = task.paused
-        ? 'Dijeda · ${task.downloadedMb} dari ${task.totalMb} MB'
-        : '$pct% · ${task.downloadedMb} dari ${task.totalMb} MB · $networkNote';
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: isDark ? Border.all(color: tokens.borderDefault) : null,
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: SizedBox(
-              width: 72,
-              height: 40,
-              child: CourseThumbnail(url: task.thumbnail),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  task.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SirkuitTypography.labelLg(tokens.textPrimary).copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: task.progress.clamp(0.0, 1.0),
-                    minHeight: 8,
-                    color: tokens.actionPrimary,
-                    backgroundColor: tokens.bgMuted,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  statusText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SirkuitTypography.bodySm(
-                    tokens.textTertiary,
-                  ).copyWith(fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: onToggle,
-            tooltip: task.paused ? 'Lanjutkan unduhan' : 'Jeda unduhan',
-            icon: Icon(
-              task.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-              color: tokens.textBrand,
-            ),
-          ),
-        ],
       ),
     );
   }

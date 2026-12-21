@@ -14,7 +14,6 @@ void main() {
   });
 
   Widget wrapPage({
-    List<OfflineDownloadTask> initialDownloads = const [],
     Size size = const Size(393, 852),
     ThemeMode themeMode = ThemeMode.light,
     double textScale = 1.0,
@@ -24,8 +23,7 @@ void main() {
       routes: [
         GoRoute(
           path: '/offline-downloads',
-          builder: (_, _) =>
-              OfflineDownloadsPage(initialDownloads: initialDownloads),
+          builder: (_, _) => const OfflineDownloadsPage(),
         ),
         GoRoute(
           path: '/main',
@@ -47,7 +45,7 @@ void main() {
     );
   }
 
-  testWidgets('OfflineDownloadsPage renders storage card, Wi-Fi switch, and quality sheet', (
+  testWidgets('OfflineDownloadsPage shows storage without controls that do nothing', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(393, 852));
@@ -58,62 +56,13 @@ void main() {
 
     expect(find.text('Unduhan'), findsOneWidget);
     expect(find.text('Penyimpanan'), findsOneWidget);
-    expect(find.text('Unduh hanya lewat Wi-Fi'), findsOneWidget);
-    expect(find.text('Kualitas unduhan 480p (hemat) ›'), findsOneWidget);
     expect(find.text('Belum ada unduhan offline'), findsOneWidget);
-
-    await tester.tap(find.text('Kualitas unduhan 480p (hemat) ›'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kualitas unduhan video'), findsOneWidget);
-    await tester.tap(find.text('720p (HD)'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kualitas unduhan 720p (HD) ›'), findsOneWidget);
-
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    // Nothing reads a Wi-Fi-only choice or a video quality, and videos are online only.
+    expect(find.byType(Switch), findsNothing);
+    expect(find.textContaining('Wi-Fi'), findsNothing);
+    expect(find.textContaining('Kualitas unduhan'), findsNothing);
+    expect(find.textContaining('Video'), findsNothing);
   });
-
-  testWidgets('OfflineDownloadsPage shows active queue pause/resume and clear all', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(393, 852));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(
-      wrapPage(
-        initialDownloads: const [
-          OfflineDownloadTask(
-            id: 'dl-1',
-            title: 'Bab 4 · Jalur Face ID iPhone X–13',
-            progress: 0.62,
-            downloadedMb: 118,
-            totalMb: 190,
-          ),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Sedang diunduh (1)'), findsOneWidget);
-    expect(find.text('Bab 4 · Jalur Face ID iPhone X–13'), findsOneWidget);
-    expect(find.text('62% · 118 dari 190 MB · Wi-Fi'), findsOneWidget);
-
-    await tester.tap(find.text('Jeda semua'));
-    await tester.pumpAndSettle();
-    expect(find.text('Dijeda · 118 dari 190 MB'), findsOneWidget);
-    expect(find.text('Lanjutkan semua'), findsOneWidget);
-
-    await tester.drag(find.byType(ListView).first, const Offset(0, -350));
-    await tester.pumpAndSettle();
-    expect(find.text('Hapus semua unduhan'), findsOneWidget);
-    await tester.tap(find.text('Hapus semua unduhan'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Hapus semua'));
-    await tester.pumpAndSettle();
-    expect(find.text('Sedang diunduh (1)'), findsNothing);
-  });
-
   testWidgets('OfflineDownloadsPage reflows on tablet, dark mode, and 200 percent text', (
     tester,
   ) async {
