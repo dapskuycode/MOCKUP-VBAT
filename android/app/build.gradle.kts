@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -15,6 +16,17 @@ val hasReleaseKey = keystorePropertiesFile.exists()
 if (hasReleaseKey) {
     FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
 }
+
+// --dart-define and --dart-define-from-file values; Flutter passes each one
+// base64-encoded and comma separated. Later entries win, as in Dart.
+val dartDefines: Map<String, String> =
+    (project.findProperty("dart-defines") as String?)
+        ?.split(",")
+        ?.filter { it.isNotEmpty() }
+        ?.map { String(Base64.getDecoder().decode(it)).split("=", limit = 2) }
+        ?.filter { it.size == 2 }
+        ?.associate { it[0] to it[1] }
+        ?: emptyMap()
 
 android {
     namespace = "id.nawa.vbat.vbat_ponsel"
@@ -54,13 +66,12 @@ android {
 
     buildTypes {
         release {
-            // Release key from android/key.properties (see README). Falls back to the
-            // debug key so builds keep working until the keystore exists (BUG-039).
+            // Release key from android/key.properties (see README). The debug key is
+            // only a placeholder so debug builds configure; the release check below
+            // refuses to build a release without key.properties (BUG-039, T41).
             signingConfig = if (hasReleaseKey) {
                 signingConfigs.getByName("release")
             } else {
-                // logger.error, like Flutter's own warnings: `flutter build` hides warn-level output.
-                logger.error("WARNING: android/key.properties not found; release build is signed with the DEBUG key. Not for Play Store upload.")
                 signingConfigs.getByName("debug")
             }
             isMinifyEnabled = true
@@ -72,4 +83,25 @@ android {
 
 flutter {
     source = "../.."
+}
+
+// A release must fail to build, not ship an app that cannot reach its server
+// (Android blocks cleartext in release) or that Play cannot update (T41).
+gradle.taskGraph.whenReady {
+    if (allTasks.none { it.project == project && it.name.contains("Release") }) {
+        return@whenReady
+    }
+    val api = dartDefines["API_BASE_URL"].orEmpty()
+    if (!api.startsWith("https://")) {
+        throw GradleException(
+            "Release build refused: API_BASE_URL must be an https:// address " +
+                "(got ${if (api.isEmpty()) "none" else "\"$api\""}). Build with tool/build_release.ps1.",
+        )
+    }
+    if (!hasReleaseKey) {
+        throw GradleException(
+            "Release build refused: android/key.properties is missing, so the app " +
+                "would be signed with the debug key. See README, Build Rilis Android.",
+        )
+    }
 }

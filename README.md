@@ -115,7 +115,7 @@ Aplikasi ini menggunakan teknologi modern dalam ekosistem Flutter:
 5. **Membangun Aplikasi APK Rilis (untuk Android):** lihat bagian berikut.
 
 ### Build Rilis Android (Keystore & Obfuscate)
-Build `release` membaca kunci dari `android/key.properties`. File itu dan keystore **tidak boleh masuk git** (sudah di `.gitignore`). Bila `key.properties` tidak ada, Gradle mencetak peringatan dan APK ditandatangani debug key: boleh untuk uji, **tidak boleh** diunggah ke Play Store.
+Build `release` membaca kunci dari `android/key.properties`. File itu dan keystore **tidak boleh masuk git** (sudah di `.gitignore`). Gradle **menolak** build rilis bila `key.properties` tidak ada atau `API_BASE_URL` bukan `https://`, jadi aplikasi rusak atau bertanda tangan debug tidak pernah terbentuk.
 
 1. Buat upload keystore sekali saja, simpan di luar repo dan cadangkan (kunci hilang = tidak bisa update aplikasi):
    ```bash
@@ -128,11 +128,12 @@ Build `release` membaca kunci dari `android/key.properties`. File itu dan keysto
    keyAlias=upload
    storeFile=C:/Users/<nama>/vbat-upload.jks
    ```
-3. Build dengan URL API HTTPS (build rilis menolak HTTP), obfuscate, dan simpan simbol debug di luar APK:
-   ```bash
-   flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define=API_BASE_URL=https://<domain-api>/api/v1
+3. Buat `release.env.json` di akar repo (sudah di `.gitignore`) berisi `GOOGLE_SERVER_CLIENT_ID`, `APP_LINK_HOST`, dan `FIREBASE_*`; contohnya di kepala `tool/build_release.ps1`.
+4. Build app bundle untuk Play Store. Skrip memeriksa semua hal di atas tanpa mencetak rahasia, lalu menjalankan `flutter build appbundle --release --obfuscate`:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tool\build_release.ps1 -ApiBaseUrl https://<domain>/api/v1
    ```
-   Simpan folder `build/symbols` per versi rilis; dipakai `flutter symbolize` untuk membaca stack trace crash.
+   Tambah `-CheckOnly` untuk memeriksa tanpa build. Simpan folder `build/symbols/<versi>` per rilis; dipakai `flutter symbolize` untuk membaca stack trace crash. Uji skrip: `powershell -ExecutionPolicy Bypass -File tool\build_release_test.ps1`.
 
 ---
 

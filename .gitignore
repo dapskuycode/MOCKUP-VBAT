@@ -63,3 +63,4 @@ firebase.env.json
 AGENTS.md
 graphify-out/
 .superpowers/
+release.env.json

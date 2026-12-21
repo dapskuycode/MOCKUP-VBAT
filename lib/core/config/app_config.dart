@@ -33,12 +33,22 @@ class AppConfig {
     'GOOGLE_SERVER_CLIENT_ID',
   );
 
+  /// Release builds talk only to an HTTPS server; debug builds may use HTTP.
+  /// `tool/build_release.ps1` and the release Gradle check enforce the same.
+  static bool isAllowedBaseUrl(String url, {bool release = kReleaseMode}) {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || uri.host.isEmpty) return false;
+    return uri.isScheme('https') || (!release && uri.isScheme('http'));
+  }
+
   /// Inisialisasi konfigurasi saat startup
-  static Future<void> init() async {
+  static Future<void> init({bool release = kReleaseMode}) async {
+    // A release build uses only the address it was built with (T41).
+    if (release) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final customUrl = prefs.getString(_prefKeyApiBaseUrl);
-      if (customUrl != null && customUrl.isNotEmpty) {
+      if (customUrl != null && isAllowedBaseUrl(customUrl, release: false)) {
         _apiBaseUrl = customUrl;
       }
       debugPrint('[AppConfig] Initialized. Env: $buildEnvironment | API Base URL: $_apiBaseUrl');
@@ -49,6 +59,7 @@ class AppConfig {
 
   /// Override URL secara dinamis untuk pengujian staging/production
   static Future<void> setBaseUrl(String newUrl) async {
+    if (!isAllowedBaseUrl(newUrl)) return;
     _apiBaseUrl = newUrl;
     try {
       final prefs = await SharedPreferences.getInstance();
