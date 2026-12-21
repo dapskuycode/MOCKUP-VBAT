@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/transaction_history_page.dart';
 
 import 'auth_session_test.dart' show FixtureAdapter, jsonBody;
@@ -30,6 +31,10 @@ void main() {
         GoRoute(
           path: '/transaction-history',
           builder: (_, _) => TransactionHistoryPage(repository: repo),
+        ),
+        GoRoute(
+          path: '/pricelist',
+          builder: (_, _) => const Scaffold(body: Text('pricelist_route')),
         ),
         GoRoute(
           path: '/payment-status',
@@ -82,6 +87,28 @@ void main() {
     expect(find.text('Lanjutkan pembayaran'), findsNothing);
     expect(find.text(ref(41)), findsOneWidget);
   });
+
+  for (final (status, label, again) in [
+    ('refund', 'Dana dikembalikan', false),
+    ('expired', 'Kedaluwarsa', true),
+    ('cancelled', 'Dibatalkan', true),
+    ('failed', 'Gagal', false),
+  ]) {
+    testWidgets('a $status transaction reads "$label"', (tester) async {
+      await open(
+        tester,
+        FixtureAdapter((_) => jsonBody(historyJson([transactionJson(status)]))),
+      );
+      final pill = find.byType(SirkuitStatusPill);
+      expect(find.descendant(of: pill, matching: find.text(label)), findsOneWidget);
+      expect(find.text('Lanjutkan pembayaran'), findsNothing);
+      expect(find.text('Mulai lagi'), again ? findsOneWidget : findsNothing);
+      if (!again) return;
+      await tester.tap(find.text('Mulai lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('pricelist_route'), findsOneWidget);
+    });
+  }
 
   testWidgets('scrolling loads page two once and drops repeated rows', (
     tester,

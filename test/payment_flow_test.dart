@@ -475,9 +475,50 @@ void main() {
       status = 'expired';
       await tester.pump(const Duration(seconds: 5));
       await settle(tester);
-      expect(find.text('Pembayaran gagal'), findsOneWidget);
+      expect(find.text('Kedaluwarsa'), findsOneWidget);
       await close(tester);
     });
+
+    for (final (ended, label, again) in [
+      ('refund', 'Dana dikembalikan', false),
+      ('expired', 'Kedaluwarsa', true),
+      ('cancelled', 'Dibatalkan', true),
+      ('failed', 'Gagal', false),
+    ]) {
+      testWidgets('a $ended payment reads "$label"', (tester) async {
+        status = ended;
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(420, 1000);
+        addTearDown(tester.view.reset);
+        final router = GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, _) => PaymentStatusPage(
+                transactionId: 41,
+                fromCheckout: true,
+                repository: paymentRepository(api),
+              ),
+            ),
+            GoRoute(
+              path: '/pricelist',
+              builder: (_, _) => const Scaffold(body: Text('pricelist_route')),
+            ),
+          ],
+        );
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await settle(tester);
+        expect(find.text(label), findsOneWidget);
+        expect(find.text('Coba lagi'), ended == 'failed' ? findsOneWidget : findsNothing);
+        expect(find.text('Mulai lagi'), again ? findsOneWidget : findsNothing);
+        if (again) {
+          await tester.tap(find.text('Mulai lagi'));
+          await settle(tester);
+          expect(find.text('pricelist_route'), findsOneWidget);
+        }
+        await close(tester);
+      });
+    }
 
     testWidgets('a slow answer is not asked for again', (tester) async {
       final slow = Completer<ResponseBody>();

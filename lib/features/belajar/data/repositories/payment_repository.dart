@@ -127,6 +127,18 @@ class PaymentTransactionModel {
 
   String get paymentMethodLabel => PaymentRepository.methodLabel(paymentMethod);
 
+  String get statusLabel => switch (status) {
+    'settlement' => 'Berhasil',
+    'pending' => 'Menunggu pembayaran',
+    'refund' => 'Dana dikembalikan',
+    'expired' => 'Kedaluwarsa',
+    'cancelled' => 'Dibatalkan',
+    _ => 'Gagal',
+  };
+
+  /// Closed without a payment, so the buyer can start again.
+  bool get canStartAgain => status == 'expired' || status == 'cancelled';
+
   factory PaymentTransactionModel.fromJson(Map<String, dynamic> json) {
     final pkg = json['package'] is Map
         ? Map<String, dynamic>.from(json['package'] as Map)

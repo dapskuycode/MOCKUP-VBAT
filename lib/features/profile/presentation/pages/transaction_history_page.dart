@@ -89,15 +89,12 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
     _load();
   }
 
-  static (SirkuitStatusKind, String, String) _statusOf(String status) =>
+  /// Pill colour and the filter chip a transaction belongs to.
+  static (SirkuitStatusKind, String) _statusOf(String status) =>
       switch (status) {
-        'settlement' => (SirkuitStatusKind.success, 'Berhasil', 'Berhasil'),
-        'pending' => (
-          SirkuitStatusKind.pending,
-          'Menunggu pembayaran',
-          'Menunggu',
-        ),
-        _ => (SirkuitStatusKind.failed, 'Dibatalkan', 'Gagal'),
+        'settlement' => (SirkuitStatusKind.success, 'Berhasil'),
+        'pending' => (SirkuitStatusKind.pending, 'Menunggu'),
+        _ => (SirkuitStatusKind.failed, 'Gagal'),
       };
 
   void _onThemeChanged() {
@@ -115,7 +112,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
       _selectedFilter == 'Semua'
       ? _transactions
       : _transactions
-            .where((tx) => _statusOf(tx.status).$3 == _selectedFilter)
+            .where((tx) => _statusOf(tx.status).$2 == _selectedFilter)
             .toList();
 
   @override
@@ -232,7 +229,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
     bool isDark,
     PaymentTransactionModel tx,
   ) {
-    final (kind, statusLabel, _) = _statusOf(tx.status);
+    final (kind, _) = _statusOf(tx.status);
     final created = tx.createdAt?.toLocal();
     final date = created == null
         ? '-'
@@ -260,7 +257,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
               const SizedBox(width: SirkuitSpacing.s8),
               SirkuitStatusPill(
                 status: kind,
-                customLabel: statusLabel,
+                customLabel: tx.statusLabel,
               ),
             ],
           ),
@@ -298,6 +295,14 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
               label: 'Lanjutkan pembayaran',
               variant: SirkuitButtonVariant.secondary,
               onPressed: () => _continuePayment(tx),
+            ),
+          ],
+          if (tx.canStartAgain) ...[
+            const SizedBox(height: SirkuitSpacing.s8),
+            SirkuitButton(
+              label: 'Mulai lagi',
+              variant: SirkuitButtonVariant.secondary,
+              onPressed: () => context.push('/pricelist'),
             ),
           ],
         ],

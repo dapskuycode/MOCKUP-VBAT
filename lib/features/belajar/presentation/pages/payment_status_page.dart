@@ -10,7 +10,7 @@ import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repository.dart';
 
-enum PaymentResultStatus { success, pending, failed }
+enum PaymentResultStatus { success, pending, failed, closed, refunded }
 
 class PaymentStatusPage extends StatefulWidget {
   final int transactionId;
@@ -98,8 +98,9 @@ class _PaymentStatusPageState extends State<PaymentStatusPage>
         _detail = detail;
         _status = switch (detail.status) {
           'settlement' => PaymentResultStatus.success,
-          'failed' || 'cancelled' || 'expired' || 'refund' =>
-            PaymentResultStatus.failed,
+          'failed' => PaymentResultStatus.failed,
+          'refund' => PaymentResultStatus.refunded,
+          _ when detail.canStartAgain => PaymentResultStatus.closed,
           _ => PaymentResultStatus.pending,
         };
       });
@@ -192,8 +193,8 @@ class _PaymentStatusPageState extends State<PaymentStatusPage>
       String subtitle,
       String primaryLabel,
       VoidCallback? onPrimary,
-      String secondaryLabel,
-      VoidCallback onSecondary,
+      String? secondaryLabel,
+      VoidCallback? onSecondary,
     ) = switch (_status) {
       PaymentResultStatus.success => (
         Icons.check_circle_rounded,
@@ -221,12 +222,34 @@ class _PaymentStatusPageState extends State<PaymentStatusPage>
         Icons.cancel_rounded,
         tokens.textDanger,
         isDark ? const Color(0x2EF87171) : const Color(0xFFFEE2E2),
-        'Pembayaran gagal',
+        _detail!.statusLabel,
         'Transaksi $packageTitle tidak dapat diselesaikan. Silakan coba lagi atau ganti metode pembayaran.',
         'Coba lagi',
         _payAgain,
         'Ganti metode pembayaran',
         _changeMethod,
+      ),
+      PaymentResultStatus.closed => (
+        Icons.cancel_rounded,
+        tokens.textDanger,
+        isDark ? const Color(0x2EF87171) : const Color(0xFFFEE2E2),
+        _detail!.statusLabel,
+        'Pesanan $packageTitle sudah ditutup tanpa pembayaran. Mulai lagi dari daftar paket.',
+        'Mulai lagi',
+        () => context.pushReplacement('/pricelist'),
+        null,
+        null,
+      ),
+      PaymentResultStatus.refunded => (
+        Icons.undo_rounded,
+        tokens.textWarning,
+        tokens.bgPromoSubtle,
+        _detail!.statusLabel,
+        'Dana untuk $packageTitle sudah dikembalikan.',
+        'Kembali ke beranda',
+        () => context.go('/main'),
+        null,
+        null,
       ),
     };
 
@@ -326,11 +349,12 @@ class _PaymentStatusPageState extends State<PaymentStatusPage>
                     ),
                     const SizedBox(height: 14),
                   ],
-                  SirkuitButton(
-                    label: secondaryLabel,
-                    variant: SirkuitButtonVariant.tertiary,
-                    onPressed: onSecondary,
-                  ),
+                  if (secondaryLabel != null)
+                    SirkuitButton(
+                      label: secondaryLabel,
+                      variant: SirkuitButtonVariant.tertiary,
+                      onPressed: onSecondary,
+                    ),
                 ],
               ),
             ),
