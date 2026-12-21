@@ -34,7 +34,8 @@ int _decodePx(BuildContext context, double logical) =>
 class HomePage extends StatefulWidget {
   final CourseRepository? courses;
   final InfoRepository? info;
-  const HomePage({super.key, this.courses, this.info});
+  final ApiClient? apiClient;
+  const HomePage({super.key, this.courses, this.info, this.apiClient});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -69,7 +70,7 @@ class _HomePageState extends State<HomePage> {
   List<Map<String, dynamic>> _bestDeals = [];
 
   Timer? _countdownTimer;
-  Duration _dealCountdown = const Duration(hours: 2, minutes: 14, seconds: 33);
+  Duration _dealCountdown = Duration.zero;
 
   final ScrollController _scrollController = ScrollController();
 
@@ -143,14 +144,8 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchActiveDiscountEvents() async {
     try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: SessionManager.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
-      );
-      final res = await dio.get('/shop/events/active');
+      final api = widget.apiClient ?? ApiClient(dio: Dio());
+      final res = await api.get('/shop/events/active');
       if (res.data != null && res.data['has_active_event'] == true) {
         final List rawEvents = res.data['events'] ?? (res.data['data'] != null ? [res.data['data']] : []);
         final parsed = rawEvents.map((e) => Map<String, dynamic>.from(e)).toList();
@@ -1226,7 +1221,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildCountdownRow() {
     String twoDigits(int n) => n.toString().padLeft(2, '0');
-    final hours = twoDigits(_dealCountdown.inHours.remainder(24));
+    final hours = twoDigits(_dealCountdown.inHours);
     final mins = twoDigits(_dealCountdown.inMinutes.remainder(60));
     final secs = twoDigits(_dealCountdown.inSeconds.remainder(60));
 

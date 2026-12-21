@@ -15,7 +15,9 @@ import 'package:vbat_ponsel/core/utils/product_fields.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/features/shop/data/repositories/feed_repository.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/best_deals_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/discount_event_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/product_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/shop_page.dart';
@@ -106,6 +108,7 @@ void main() {
         GoRoute(path: '/', builder: (_, _) => page),
         GoRoute(path: '/product-detail', builder: record),
         GoRoute(path: '/sponsor-detail', builder: record),
+        GoRoute(path: '/brands', builder: record),
       ],
     );
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -192,6 +195,46 @@ void main() {
       await tester.tap(find.text('Coba lagi'));
       await tester.pumpAndSettle();
       expect(find.text('Belum ada model'), findsOneWidget);
+    });
+  });
+
+  group('brand list', () {
+    testWidgets('holds only the brands of the server, A to Z', (tester) async {
+      Map<String, dynamic> brand(int id, String name, bool popular) => {
+        'id': id,
+        'name': name,
+        'slug': name.toLowerCase(),
+        'logo_url': null,
+        'is_popular': popular,
+      };
+      answers['/device-brands'] = () => jsonBody({
+        'success': true,
+        'data': {
+          'popular': [],
+          'all': [brand(1, 'Zeta', true), brand(2, 'Alfa', false)],
+        },
+      });
+      await show(tester, BrandPage(apiClient: api()));
+      expect(find.text('Zeta'), findsNWidgets(2), reason: 'popular and list');
+      expect(find.text('Alfa'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Alfa')).dy,
+        lessThan(tester.getTopLeft(find.text('Zeta').last).dy),
+      );
+      expect(find.text('Samsung'), findsNothing);
+      expect(find.textContaining('BraderParts'), findsNothing);
+    });
+
+    testWidgets('a failure and an empty list differ', (tester) async {
+      answers['/device-brands'] = () => jsonBody({}, 500);
+      await show(tester, BrandPage(apiClient: api()));
+      expect(find.text('Samsung'), findsNothing);
+      answers['/device-brands'] = () => jsonBody({
+        'data': {'popular': [], 'all': []},
+      });
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Belum ada brand'), findsOneWidget);
     });
   });
 
@@ -398,6 +441,51 @@ void main() {
       await show(tester, ShopPage(apiClient: api()));
       expect(find.text('Coba lagi'), findsOneWidget);
       expect(find.text('Belum ada produk'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('"Semua brand" opens the brand list', (tester) async {
+      answers['/sponsors/partners'] = () => jsonBody({
+        'data': [
+          {'id': 3, 'name': 'Toko Uji', 'tier': 'gold', 'products': []},
+        ],
+      });
+      await show(tester, ShopPage(apiClient: api()));
+      await tester.tap(find.text('Semua brand'));
+      await tester.pumpAndSettle();
+      expect(find.text('di /brands'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('best deals tell a failure from an empty list', (tester) async {
+      answers['/shop/best-deals'] = () => jsonBody({}, 500);
+      await show(tester, BestDealsPage(apiClient: api()));
+      expect(find.text('Belum ada produk'), findsNothing);
+      expect(find.textContaining('produk diskon'), findsNothing);
+      answers['/shop/best-deals'] = () => jsonBody({'data': []});
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Belum ada produk'), findsOneWidget);
+      expect(find.text('Coba lagi'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('the event page tells a failure from no event', (tester) async {
+      answers['/shop/events/active'] = () => jsonBody({}, 500);
+      await show(tester, DiscountEventPage(apiClient: api()));
+      expect(find.text('Belum ada produk'), findsNothing);
+      expect(find.textContaining('Belum ada event'), findsNothing);
+      answers['/shop/events/active'] = () =>
+          jsonBody({'has_active_event': false, 'events': [], 'data': null});
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Belum ada produk'), findsOneWidget);
+      expect(
+        find.text('Belum ada event diskon aktif saat ini'),
+        findsOneWidget,
+      );
       await close(tester);
     });
 

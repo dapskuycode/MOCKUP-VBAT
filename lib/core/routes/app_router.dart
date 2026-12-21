@@ -37,6 +37,7 @@ import 'package:vbat_ponsel/features/forum/presentation/pages/forum_detail_page.
 import 'package:vbat_ponsel/features/forum/presentation/pages/create_thread_page.dart';
 import 'package:vbat_ponsel/features/notifikasi/presentation/pages/notification_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/brand_detail_page.dart';
+import 'package:vbat_ponsel/features/shop/presentation/pages/brand_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/product_detail_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/wishlist_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/settings_page.dart';
@@ -416,6 +417,7 @@ class AppRouter {
         path: '/notification',
         builder: (context, state) => const NotificationPage(),
       ),
+      GoRoute(path: '/brands', builder: (context, state) => const BrandPage()),
       GoRoute(
         path: '/brand-detail/:brandName',
         builder: (context, state) {

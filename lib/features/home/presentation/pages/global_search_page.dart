@@ -1,20 +1,27 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
-import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/utils/popular_searches.dart';
+import 'package:vbat_ponsel/core/utils/product_fields.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets.dart';
 
 class GlobalSearchPage extends StatefulWidget {
-  const GlobalSearchPage({super.key});
+  final ApiClient? apiClient;
+  const GlobalSearchPage({super.key, this.apiClient});
 
   @override
   State<GlobalSearchPage> createState() => _GlobalSearchPageState();
@@ -41,13 +48,17 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
 
   final List<String> _recentSearches = [];
 
-  // CW-09: daftar produk, mitra, kursus, dan informasi hanya diisi dari API.
-  List<Map<String, dynamic>> _dynamicProducts = [];
-  List<Map<String, dynamic>> _allBrands = [];
+  // CW-09: hasil hanya dari `GET /search`, tidak ada data contoh.
+  List<Map<String, dynamic>> _products = [];
+  List<Map<String, dynamic>> _brands = [];
+  List<Map<String, dynamic>> _courses = [];
+  List<Map<String, dynamic>> _infos = [];
 
-  List<Map<String, dynamic>> _allCourses = [];
-
-  List<Map<String, dynamic>> _allForums = [];
+  late final ApiClient _api = widget.apiClient ?? ApiClient(dio: Dio());
+  Timer? _debounce;
+  int _request = 0;
+  bool _loading = false;
+  bool _failed = false;
 
   bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
@@ -58,7 +69,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
     _searchFocusNode.addListener(_onFocusChanged);
     _loadRecentSearches();
-    _fetchDynamicData();
+    _loadPopularSearches();
   }
 
   Future<void> _loadRecentSearches() async {
@@ -92,6 +103,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
     _searchFocusNode.removeListener(_onFocusChanged);
     _searchController.dispose();
@@ -99,161 +111,78 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     super.dispose();
   }
 
-  Future<void> _fetchDynamicData() async {
+  Future<void> _loadPopularSearches() async {
+    final popular = await fetchPopularSearches(_api);
+    if (mounted) setState(() => _popularSearches = popular);
+  }
+
+  void _onChanged(String value) {
+    final query = value.trim();
+    if (query == _currentQuery) return setState(() {});
+    _debounce?.cancel();
+    // Anything still on its way belongs to the older text.
+    _request++;
+    setState(() {
+      _currentQuery = query;
+      _loading = query.isNotEmpty;
+      _failed = false;
+    });
+    if (query.isNotEmpty) {
+      _debounce = Timer(const Duration(milliseconds: 300), _search);
+    }
+  }
+
+  static List<Map<String, dynamic>> _rows(dynamic raw) => [
+    for (final row in (raw as List).whereType<Map>())
+      Map<String, dynamic>.from(row),
+  ];
+
+  Future<void> _search() async {
+    _debounce?.cancel();
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    List<List<Map<String, dynamic>>>? found;
     try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: SessionManager.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
+      final res = await _api.get(
+        '/search',
+        queryParameters: {'q': _currentQuery, 'limit': 30},
       );
-
-      // 1. Fetch Live Products from Database (/shop/products)
-      try {
-        final dealsRes = await dio.get('/shop/products');
-        if (dealsRes.data != null && dealsRes.data['data'] != null) {
-          final List list = dealsRes.data['data'];
-          if (list.isNotEmpty && mounted) {
-            final mapped = list.map<Map<String, dynamic>>((item) {
-              final sponsor = item['sponsor'];
-              final String tier = sponsor is Map
-                  ? SponsorTierBadge.cleanTierName(
-                      (sponsor['tier_label'] ?? sponsor['tier'] ?? '')
-                          .toString(),
-                    )
-                  : '';
-              return {
-                'type': 'product',
-                'id': item['id'],
-                'name': item['name'] ?? '',
-                'category': (item['category'] ?? '').toString().toUpperCase(),
-                'price': item['discount_price'] ?? item['price'] ?? 0,
-                'originalPrice': item['price'] ?? 0,
-                'partner': (sponsor != null && sponsor['name'] != null)
-                    ? sponsor['name']
-                    : 'Mitra VBAT',
-                'tier': tier,
-                'rating': (item['rating'] ?? '').toString(),
-                'sold': (item['sold'] ?? '').toString(),
-                'image': (item['image'] ?? '').toString(),
-                'link':
-                    (item['shopee_url'] ?? item['tokopedia_url'] ?? '').toString(),
-              };
-            }).toList();
-
-            setState(() {
-              _dynamicProducts = mapped;
-            });
-          }
-        }
-      } catch (_) {}
-
-      // 2. Fetch Partner Brands from Database (/sponsors/partners)
-      try {
-        final brandRes = await dio.get('/sponsors/partners');
-        if (brandRes.data != null && brandRes.data['data'] != null) {
-          final List list = brandRes.data['data'];
-          if (list.isNotEmpty && mounted) {
-            final mapped = list.map<Map<String, dynamic>>((item) {
-              final prods = (item['products'] as List?) ?? [];
-              final tierName = SponsorTierBadge.cleanTierName(
-                (item['tier_label'] ?? item['tier'] ?? '').toString(),
-              );
-              return {
-                'type': 'brand',
-                'id': item['id'],
-                'name': item['name'] ?? '',
-                'subtitle': item['description'] ?? '',
-                'tier': tierName,
-                'rating': (item['rating'] ?? '').toString(),
-                'productsCount':
-                    prods.isEmpty ? '' : '${prods.length} Produk',
-                'logo': item['logo'] ?? '',
-                'link': item['website_url'] ?? '',
-              };
-            }).toList();
-
-            setState(() {
-              _allBrands = mapped;
-            });
-          }
-        }
-      } catch (_) {}
-
-      // 3. Fetch Live Courses (/courses)
-      try {
-        final courseRes = await dio.get('/courses');
-        final rawCourses = courseRes.data is Map ? courseRes.data['data'] : null;
-        if (rawCourses is List && mounted) {
-          setState(() {
-            _allCourses = rawCourses.whereType<Map>().map<Map<String, dynamic>>((c) {
-              return {
-                'type': 'course',
-                'id': c['id'],
-                'title': (c['title'] ?? '').toString(),
-                'instructor': (c['instructor_name'] ?? 'VBAT Academy').toString(),
-                'topic': (c['category'] ?? c['package_type'] ?? '').toString(),
-                'image': resolveMediaUrl(c['thumbnail_url'] ?? c['image']),
-              };
-            }).toList();
-          });
-        }
-      } catch (_) {}
-
-      // 4. Fetch Live Information Posts (/info)
-      try {
-        final infoRes = await dio.get('/info');
-        final rawInfo = infoRes.data is Map ? infoRes.data['data'] : null;
-        if (rawInfo is List && mounted) {
-          setState(() {
-            _allForums = rawInfo.whereType<Map>().map<Map<String, dynamic>>((f) {
-              return {
-                'type': 'info',
-                'id': f['id'],
-                'title': (f['title'] ?? '').toString(),
-                'content': (f['excerpt'] ?? f['body'] ?? f['content'] ?? '').toString(),
-                'category': (f['category'] ?? 'Informasi').toString(),
-              };
-            }).toList();
-          });
-        }
-      } catch (_) {}
-
-      // 5. Fetch Popular Searches (/search/popular)
-      try {
-        final popRes = await dio.get('/search/popular');
-        final rawPop = popRes.data is Map ? popRes.data['data'] : null;
-        if (rawPop is List && mounted) {
-          setState(() {
-            _popularSearches = rawPop
-                .map((e) => e is Map ? (e['query'] ?? e['keyword'] ?? '').toString() : e.toString())
-                .where((s) => s.trim().isNotEmpty)
-                .take(8)
-                .toList();
-          });
-        }
-      } catch (_) {}
+      final data = res.data['data'];
+      found = [
+        _rows(data['products']),
+        _rows(data['courses']),
+        _rows(data['partners']),
+        _rows(data['info']),
+      ];
     } catch (_) {}
+    if (!mounted || request != _request) return;
+    setState(() {
+      _loading = false;
+      _failed = found == null;
+      if (found == null) return;
+      _products = found[0];
+      _courses = found[1];
+      _brands = found[2];
+      _infos = found[3];
+    });
   }
 
   void _onSearch(String query) {
     final trimmed = query.trim();
+    if (trimmed.isEmpty) return _clearSearch();
     setState(() {
       _currentQuery = trimmed;
-      if (trimmed.isNotEmpty) {
-        _recentSearches.removeWhere(
-          (item) => item.toLowerCase() == trimmed.toLowerCase(),
-        );
-        _recentSearches.insert(0, trimmed);
-        if (_recentSearches.length > 6) {
-          _recentSearches.removeLast();
-        }
-      }
+      _recentSearches.removeWhere(
+        (item) => item.toLowerCase() == trimmed.toLowerCase(),
+      );
+      _recentSearches.insert(0, trimmed);
+      if (_recentSearches.length > 6) _recentSearches.removeLast();
     });
-    if (trimmed.isNotEmpty) {
-      _saveRecentSearches();
-    }
+    _saveRecentSearches();
+    _search();
   }
 
   void _applyQuickQuery(String query) {
@@ -266,10 +195,8 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
 
   void _clearSearch() {
     _searchController.clear();
-    setState(() {
-      _currentQuery = '';
-      _selectedTab = 'Semua';
-    });
+    _selectedTab = 'Semua';
+    _onChanged('');
   }
 
   void _handleBack() {
@@ -280,50 +207,8 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     }
   }
 
-  List<Map<String, dynamic>> get _filteredProducts {
-    if (_currentQuery.isEmpty) return _dynamicProducts;
-    final q = _currentQuery.toLowerCase();
-    return _dynamicProducts.where((p) {
-      return p['name'].toString().toLowerCase().contains(q) ||
-          p['category'].toString().toLowerCase().contains(q) ||
-          p['partner'].toString().toLowerCase().contains(q);
-    }).toList();
-  }
-
-  List<Map<String, dynamic>> get _filteredCourses {
-    if (_currentQuery.isEmpty) return _allCourses;
-    final q = _currentQuery.toLowerCase();
-    return _allCourses.where((c) {
-      return c['title'].toString().toLowerCase().contains(q) ||
-          c['instructor'].toString().toLowerCase().contains(q) ||
-          c['topic'].toString().toLowerCase().contains(q);
-    }).toList();
-  }
-
-  List<Map<String, dynamic>> get _filteredBrands {
-    if (_currentQuery.isEmpty) return _allBrands;
-    final q = _currentQuery.toLowerCase();
-    return _allBrands.where((b) {
-      return b['name'].toString().toLowerCase().contains(q) ||
-          b['subtitle'].toString().toLowerCase().contains(q);
-    }).toList();
-  }
-
-  List<Map<String, dynamic>> get _filteredForums {
-    if (_currentQuery.isEmpty) return _allForums;
-    final q = _currentQuery.toLowerCase();
-    return _allForums.where((f) {
-      return f['title'].toString().toLowerCase().contains(q) ||
-          f['content'].toString().toLowerCase().contains(q) ||
-          f['category'].toString().toLowerCase().contains(q);
-    }).toList();
-  }
-
   int get _totalResultsCount =>
-      _filteredProducts.length +
-      _filteredCourses.length +
-      _filteredBrands.length +
-      _filteredForums.length;
+      _products.length + _courses.length + _brands.length + _infos.length;
 
   String _formatRupiah(num val) {
     final str = val.toInt().toString();
@@ -401,9 +286,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                                     focusNode: _searchFocusNode,
                                     autofocus: true,
                                     textInputAction: TextInputAction.search,
-                                    onChanged: (val) => setState(
-                                      () => _currentQuery = val.trim(),
-                                    ),
+                                    onChanged: _onChanged,
                                     onSubmitted: _onSearch,
                                     style: SirkuitTypography.bodyMd(
                                       tokens.textPrimary,
@@ -466,6 +349,10 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                 padding: EdgeInsets.zero,
                 child: _currentQuery.isEmpty
                     ? _buildInitialSuggestionsView(tokens)
+                    : _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _failed
+                    ? SirkuitStatePresets.serverError(onRetry: _search)
                     : (_totalResultsCount == 0
                           ? _buildEmptyState(tokens)
                           : _buildSearchResultsView(tokens)),
@@ -567,7 +454,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
           children: [
             Expanded(
               child: Text(
-                'Pencarian populer',
+                _popularSearches.isEmpty ? '' : 'Pencarian populer',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: SirkuitTypography.titleSm(tokens.textPrimary),
@@ -622,20 +509,6 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
             );
           }).toList(),
         ),
-        if (_dynamicProducts.isNotEmpty) ...[
-          const SizedBox(height: SirkuitSpacing.s20),
-          _buildSectionHeader(
-            tokens,
-            'Produk (${_dynamicProducts.length})',
-            'Produk',
-          ),
-          const SizedBox(height: 12),
-          _buildHorizontalProductsRow(tokens, _dynamicProducts),
-        ],
-        const SizedBox(height: SirkuitSpacing.s20),
-        _buildSectionHeader(tokens, 'Kursus (${_allCourses.length})', 'Kursus'),
-        const SizedBox(height: 12),
-        ..._allCourses.take(3).map((c) => _buildCourseCard(tokens, c)),
       ],
     );
   }
@@ -648,10 +521,10 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         children: [
           _buildFilterAndHistoryHeader(tokens),
           const SizedBox(height: 14),
-          if (_filteredCourses.isEmpty)
+          if (_courses.isEmpty)
             _buildEmptyTabState(tokens, 'Kursus')
           else
-            ..._filteredCourses.map((c) => _buildCourseCard(tokens, c)),
+            ..._courses.map((c) => _buildCourseCard(tokens, c)),
         ],
       );
     }
@@ -663,7 +536,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         children: [
           _buildFilterAndHistoryHeader(tokens),
           const SizedBox(height: 14),
-          if (_filteredProducts.isEmpty)
+          if (_products.isEmpty)
             _buildEmptyTabState(tokens, 'Produk')
           else
             GridView.builder(
@@ -675,9 +548,9 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                 mainAxisSpacing: 12,
                 childAspectRatio: SirkuitProductCard.gridAspectRatio(context),
               ),
-              itemCount: _filteredProducts.length,
+              itemCount: _products.length,
               itemBuilder: (context, index) =>
-                  _buildProductCard(tokens, _filteredProducts[index]),
+                  _buildProductCard(tokens, _products[index]),
             ),
         ],
       );
@@ -690,10 +563,10 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         children: [
           _buildFilterAndHistoryHeader(tokens),
           const SizedBox(height: 14),
-          if (_filteredBrands.isEmpty)
+          if (_brands.isEmpty)
             _buildEmptyTabState(tokens, 'Mitra')
           else
-            ..._filteredBrands.map((b) => _buildBrandCard(tokens, b)),
+            ..._brands.map((b) => _buildBrandCard(tokens, b)),
         ],
       );
     }
@@ -705,10 +578,10 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         children: [
           _buildFilterAndHistoryHeader(tokens),
           const SizedBox(height: 14),
-          if (_filteredForums.isEmpty)
+          if (_infos.isEmpty)
             _buildEmptyTabState(tokens, 'Informasi')
           else
-            ..._filteredForums.map((f) => _buildForumCard(tokens, f)),
+            ..._infos.map((f) => _buildInfoCard(tokens, f)),
         ],
       );
     }
@@ -720,44 +593,44 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
       children: [
         _buildFilterAndHistoryHeader(tokens),
         const SizedBox(height: 14),
-        if (_filteredCourses.isNotEmpty) ...[
+        if (_courses.isNotEmpty) ...[
           _buildSectionHeader(
             tokens,
-            'Kursus (${_filteredCourses.length})',
+            'Kursus (${_courses.length})',
             'Kursus',
           ),
           const SizedBox(height: 12),
-          ..._filteredCourses.take(2).map((c) => _buildCourseCard(tokens, c)),
+          ..._courses.take(2).map((c) => _buildCourseCard(tokens, c)),
           const SizedBox(height: 8),
         ],
-        if (_filteredProducts.isNotEmpty) ...[
+        if (_products.isNotEmpty) ...[
           _buildSectionHeader(
             tokens,
-            'Produk (${_filteredProducts.length})',
+            'Produk (${_products.length})',
             'Produk',
           ),
           const SizedBox(height: 12),
-          _buildHorizontalProductsRow(tokens, _filteredProducts),
+          _buildHorizontalProductsRow(tokens, _products),
           const SizedBox(height: 14),
         ],
-        if (_filteredBrands.isNotEmpty) ...[
+        if (_brands.isNotEmpty) ...[
           _buildSectionHeader(
             tokens,
-            'Mitra (${_filteredBrands.length})',
+            'Mitra (${_brands.length})',
             'Mitra',
           ),
           const SizedBox(height: 12),
-          ..._filteredBrands.take(2).map((b) => _buildBrandCard(tokens, b)),
+          ..._brands.take(2).map((b) => _buildBrandCard(tokens, b)),
           const SizedBox(height: 8),
         ],
-        if (_filteredForums.isNotEmpty) ...[
+        if (_infos.isNotEmpty) ...[
           _buildSectionHeader(
             tokens,
-            'Informasi (${_filteredForums.length})',
+            'Informasi (${_infos.length})',
             'Informasi',
           ),
           const SizedBox(height: 12),
-          ..._filteredForums.take(2).map((f) => _buildForumCard(tokens, f)),
+          ..._infos.take(2).map((f) => _buildInfoCard(tokens, f)),
         ],
       ],
     );
@@ -792,12 +665,6 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   }
 
   Widget _buildCourseCard(SirkuitColors tokens, Map<String, dynamic> course) {
-    final String title = course['title'] as String;
-    final String topic = course['topic'] as String? ?? 'Materi Video';
-    final String duration = course['duration'] as String? ?? '';
-    final String image =
-        course['image'] as String? ?? 'assets/images/course_soldering.png';
-
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -810,45 +677,26 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Membuka materi: $title'),
-                backgroundColor: tokens.actionPrimary,
-                duration: const Duration(seconds: 2),
-              ),
-            );
-          },
+          onTap: () => context.push('/courses/${course['id']}'),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
-                  child: SizedBox(
-                    width: 72,
-                    height: 48,
-                    child: Image.asset(
-                      image,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _buildPlaceholder(tokens),
-                    ),
-                  ),
-                ),
+                const SirkuitIconTile(icon: SirkuitIconName.course),
                 const SizedBox(width: SirkuitSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        title,
+                        (course['title'] ?? '').toString(),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: SirkuitTypography.titleSm(tokens.textPrimary),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '$topic · video $duration',
+                        courseCategory(course['course_type']),
                         style: SirkuitTypography.bodySm(tokens.textSecondary),
                       ),
                     ],
@@ -882,30 +730,25 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   }
 
   Widget _buildProductCard(SirkuitColors tokens, Map<String, dynamic> product) {
-    final String title = product['name'] as String;
-    final num priceNum = product['price'] as num? ?? 0;
-    final num origNum = product['originalPrice'] as num? ?? priceNum;
-    final String partner = product['partner'] as String? ?? 'Mitra VBAT';
-    final String tier = product['tier'] as String? ?? '';
-    final String image = product['image'] as String? ?? '';
-    final String rating = product['rating'] as String? ?? '';
-    final String sold = product['sold'] as String? ?? '';
-    final String link = product['link'] as String? ?? '';
+    final String title = (product['name'] ?? '').toString();
+    final num origNum = parsePrice(product['price']);
+    final num priceNum = parsePrice(product['discount_price'] ?? origNum);
+    final String partner = (product['store'] ?? '').toString();
+    final String tier = SponsorTierBadge.cleanTierName(
+      (product['tier'] ?? '').toString(),
+    );
+    final String image = resolveMediaUrl(product['image_url']);
 
-    final int discountPct = origNum > priceNum && origNum > 0
+    final int discountPct = origNum > priceNum
         ? (((origNum - priceNum) / origNum) * 100).round()
         : 0;
-    final String? ratingInfo = rating.isNotEmpty
-        ? (sold.isNotEmpty ? '$rating · $sold terjual' : rating)
-        : null;
-    final bool isFav = WishlistHelper.items.any((x) => x['name'] == title);
+    final bool isFav = WishlistHelper.isWishlisted(title);
 
     return SirkuitProductCard(
       title: title,
       price: _formatRupiah(priceNum),
       originalPrice: origNum > priceNum ? _formatRupiah(origNum) : null,
       discountLabel: discountPct > 0 ? '-$discountPct%' : null,
-      ratingInfo: ratingInfo,
       storeName: partner,
       storeTier: tier.isNotEmpty ? tier : null,
       storeTierIcon: tier.isNotEmpty ? SponsorTierStore.iconFor(tier) : null,
@@ -918,7 +761,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
             'image': image,
             'partner': partner,
             'tier': tier,
-            'link': link,
+            'link': '',
           });
           setState(() {});
         },
@@ -936,23 +779,8 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
           ),
         ),
       ),
-      onTap: () {
-        context.push(
-          '/product-detail',
-          extra: {
-            ...product,
-            'name': title,
-            'price': _formatRupiah(priceNum),
-            if (origNum > priceNum) 'original_price': _formatRupiah(origNum),
-            if (discountPct > 0) 'discount_label': '-$discountPct%',
-            'image': image,
-            'partner': partner,
-            'tier': tier,
-            'partner_logo': extractSponsorLogo(product),
-            'link': link,
-          },
-        );
-      },
+      // The search answer has no buy links; the page loads the full product.
+      onTap: () => context.push('/product-detail?id=${product['id']}'),
       image: image.startsWith('http')
           ? Image.network(
               image,
@@ -970,12 +798,10 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   }
 
   Widget _buildBrandCard(SirkuitColors tokens, Map<String, dynamic> brand) {
-    final String name = brand['name'] as String;
-    final String subtitle = brand['subtitle'] as String;
-    final String tier = brand['tier'] as String? ?? '';
-    final String logo = brand['logo'] as String? ?? '';
-    final String productsCount = brand['productsCount'] as String? ?? '';
-    final String link = brand['link'] as String? ?? '';
+    final String name = (brand['name'] ?? '').toString();
+    final String tier = SponsorTierBadge.cleanTierName(
+      (brand['tier'] ?? '').toString(),
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -987,7 +813,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-        onTap: () => WishlistHelper.showMarketplaceSheet(context, name, link),
+        onTap: () => context.push('/sponsor-detail?id=${brand['id']}'),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -1001,7 +827,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: () {
-                  final resolvedLogo = resolveMediaUrl(logo);
+                  final resolvedLogo = extractSponsorLogo(brand);
                   if (resolvedLogo.startsWith('http')) {
                     return Image.network(
                       resolvedLogo,
@@ -1052,22 +878,6 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                         ],
                       ],
                     ),
-                    if (subtitle.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SirkuitTypography.bodySm(tokens.textSecondary),
-                      ),
-                    ],
-                    if (productsCount.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        productsCount,
-                        style: SirkuitTypography.labelMd(tokens.textBrand),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -1079,12 +889,10 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     );
   }
 
-  Widget _buildForumCard(SirkuitColors tokens, Map<String, dynamic> forum) {
-    final String title = forum['title'] as String;
-    final String author = forum['author'] as String;
-    final String date = forum['date'] as String;
-    final String content = forum['content'] as String;
-    final String category = forum['category'] as String;
+  Widget _buildInfoCard(SirkuitColors tokens, Map<String, dynamic> info) {
+    final String title = (info['title'] ?? '').toString();
+    final String content = (info['body'] ?? '').toString();
+    final String category = (info['category'] ?? '').toString();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -1096,36 +904,25 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-        onTap: () => context.push('/forum-detail', extra: forum),
+        onTap: () => context.push('/info/${info['slug']}'),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SirkuitSpacing.s8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tokens.bgBrandSubtle,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      category,
-                      style: SirkuitTypography.labelSm(tokens.textBrand),
-                    ),
-                  ),
-                  const SizedBox(width: SirkuitSpacing.s8),
-                  Expanded(
-                    child: Text(
-                      '$author · $date',
-                      style: SirkuitTypography.bodySm(tokens.textTertiary),
-                    ),
-                  ),
-                ],
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SirkuitSpacing.s8,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.bgBrandSubtle,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  category,
+                  style: SirkuitTypography.labelSm(tokens.textBrand),
+                ),
               ),
               const SizedBox(height: SirkuitSpacing.s8),
               Text(
@@ -1206,19 +1003,6 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
       description: 'Coba pilih tab “Semua” untuk melihat hasil kategori lainnya.',
       actionLabel: 'Lihat semua kategori',
       onAction: () => setState(() => _selectedTab = 'Semua'),
-    );
-  }
-
-  Widget _buildPlaceholder(SirkuitColors tokens) {
-    return Container(
-      color: tokens.bgMuted,
-      child: Center(
-        child: Icon(
-          Icons.image_rounded,
-          color: tokens.textTertiary,
-          size: 28,
-        ),
-      ),
     );
   }
 }

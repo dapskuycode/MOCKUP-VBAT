@@ -1282,8 +1282,7 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                 ),
               ),
               InkWell(
-                onTap: () =>
-                    _openStore(_partners.first),
+                onTap: () => context.push('/brands'),
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

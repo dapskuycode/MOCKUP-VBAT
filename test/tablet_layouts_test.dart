@@ -141,6 +141,22 @@ PaymentRepository _packagesRepository() => paymentRepository(
   ),
 );
 
+ApiClient _api(Object body) => ApiClient(
+  dio: Dio()..httpClientAdapter = FixtureAdapter((_) => jsonBody(body)),
+);
+
+BrandPage _brandPage() => BrandPage(
+  apiClient: _api({
+    'data': {
+      'popular': [],
+      'all': [
+        for (final name in ['Advan', 'Samsung', 'Xiaomi'])
+          {'name': name, 'slug': name, 'is_popular': name != 'Advan'},
+      ],
+    },
+  }),
+);
+
 Future<void> _seedSession() async {
   SessionManager.dioFactoryOverride = (o) => Dio(o)
     ..httpClientAdapter = FixtureAdapter(
@@ -241,7 +257,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // TB12 BrandPage + BrandDetailPage
-    await tester.pumpWidget(_wrapRouter(home: const BrandPage()));
+    await tester.pumpWidget(_wrapRouter(home: _brandPage()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(SirkuitSplitLayout), findsOneWidget);
@@ -1075,7 +1091,10 @@ void main() {
     _setLogicalSize(tester, const Size(393, 852));
 
     await tester.pumpWidget(
-      _wrapRouter(home: const BestDealsPage(), themeMode: ThemeMode.dark),
+      _wrapRouter(
+        home: BestDealsPage(apiClient: _api({'data': []})),
+        themeMode: ThemeMode.dark,
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 5));
@@ -1125,7 +1144,7 @@ void main() {
     _setLogicalSize(tester, const Size(393, 852));
 
     await tester.pumpWidget(
-      _wrapRouter(home: const BrandPage(), themeMode: ThemeMode.dark),
+      _wrapRouter(home: _brandPage(), themeMode: ThemeMode.dark),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -1134,10 +1153,6 @@ void main() {
     expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
     expect(find.text('Brand HP'), findsOneWidget);
     expect(find.text('Cari brand HP…'), findsOneWidget);
-    expect(
-      find.text('Sparepart resmi semua brand bersama BraderParts'),
-      findsOneWidget,
-    );
     expect(find.text('Brand terpopuler'), findsOneWidget);
     expect(find.text('Semua brand (A–Z)'), findsOneWidget);
     expect(find.text('Advan'), findsOneWidget);
@@ -1318,7 +1333,10 @@ void main() {
     _setLogicalSize(tester, const Size(393, 852));
 
     await tester.pumpWidget(
-      _wrapRouter(home: const DiscountEventPage(), themeMode: ThemeMode.dark),
+      _wrapRouter(
+        home: DiscountEventPage(apiClient: _api({'has_active_event': false})),
+        themeMode: ThemeMode.dark,
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 5));

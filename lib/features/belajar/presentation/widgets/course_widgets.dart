@@ -14,6 +14,14 @@ import '../bloc/course_state.dart';
 CourseRepository defaultCourseRepository() =>
     CourseRepositoryImpl(apiClient: ApiClient(dio: Dio()));
 
+/// Classes have no category of their own; the server derives it the same way.
+String courseCategory(Object? type) => switch (type) {
+  'android' => 'Android',
+  'iphone' => 'iPhone',
+  'hardware_solution' => 'Hardware Solution',
+  _ => 'Umum',
+};
+
 String accessMessage(String state) => switch (state) {
   'accessible' => 'Akses aktif',
   'expired' => 'Masa akses berakhir',

@@ -13,6 +13,7 @@ import 'package:vbat_ponsel/core/widgets/video_preview_widget.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/course_repository_impl.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
 import 'package:vbat_ponsel/features/home/presentation/pages/home_page.dart';
+import 'package:vbat_ponsel/features/home/presentation/widgets/flash_sale_popup_dialog.dart';
 import 'package:vbat_ponsel/features/shop/data/repositories/feed_repository.dart';
 
 import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
@@ -73,8 +74,9 @@ void main() {
 
   Future<void> openHome(
     WidgetTester tester,
-    List<Map<String, dynamic>> items,
-  ) async {
+    List<Map<String, dynamic>> items, {
+    ApiClient? apiClient,
+  }) async {
     tester.view.physicalSize = const Size(393, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -95,6 +97,7 @@ void main() {
             GoRoute(
               path: '/home',
               builder: (_, _) => HomePage(
+                apiClient: apiClient,
                 courses: CourseRepositoryImpl(
                   apiClient: ApiClient(
                     dio: Dio()..httpClientAdapter = courses,
@@ -124,6 +127,76 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
   }
+
+  testWidgets('an event that lasts days keeps all its hours', (tester) async {
+    final events = FixtureAdapter(
+      (_) => jsonBody({
+        'has_active_event': true,
+        'events': [
+          {
+            'id': 1,
+            'name': 'Promo Uji',
+            'end_at': DateTime.now()
+                .add(const Duration(hours: 50, minutes: 30))
+                .toUtc()
+                .toIso8601String(),
+          },
+        ],
+      }),
+    );
+    await openHome(
+      tester,
+      [],
+      apiClient: ApiClient(dio: Dio()..httpClientAdapter = events),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Berakhir'), findsOneWidget);
+    expect(find.text('50'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('the promo popup shows only what the server sent', (
+    tester,
+  ) async {
+    Future<void> show(Map<String, dynamic> item) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FlashSalePopupDialog(
+            key: UniqueKey(),
+            item: item,
+            onSuppressToday: () {},
+          ),
+        ),
+      ),
+    );
+
+    await show({'id': 1, 'title': 'Obeng Uji', 'discount_price': 200000});
+    expect(find.text('Obeng Uji'), findsOneWidget);
+    expect(find.text('Rp200.000'), findsOneWidget);
+    expect(find.text(':'), findsNothing);
+    expect(find.textContaining('Tersisa'), findsNothing);
+    expect(find.textContaining('%'), findsNothing);
+    expect(find.textContaining('dijual'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+
+    await show({
+      'id': 1,
+      'title': 'Obeng Uji',
+      'price': 400000,
+      'discount_price': 200000,
+      'stock_total': 10,
+      'stock_remaining': 4,
+      'sponsor_name': 'Toko Uji',
+      'ends_at': DateTime.now()
+          .add(const Duration(hours: 30, minutes: 1))
+          .toIso8601String(),
+    });
+    expect(find.text('-50%'), findsOneWidget);
+    expect(find.text('Tersisa 4 dari 10 · dijual Toko Uji'), findsOneWidget);
+    expect(find.text('30'), findsOneWidget);
+    expect(find.text(':'), findsNWidgets(2));
+    await close(tester);
+  });
 
   testWidgets('cards show the thumbnail, the lock and the discount of the feed', (
     tester,

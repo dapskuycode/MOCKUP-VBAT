@@ -6,10 +6,9 @@ import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
-import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
-import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 
 class BrandPage extends StatefulWidget {
   final ApiClient? apiClient;
@@ -21,14 +20,6 @@ class BrandPage extends StatefulWidget {
 }
 
 class _BrandPageState extends State<BrandPage> {
-  static const List<String> _popularBrands = [
-    'Apple',
-    'Samsung',
-    'Xiaomi',
-    'Oppo',
-    'Vivo',
-  ];
-
   static const Set<String> _brandsWithLogo = {
     'apple',
     'asus',
@@ -38,20 +29,6 @@ class _BrandPageState extends State<BrandPage> {
     'xiaomi',
   };
 
-  static const List<String> _allBrands = [
-    'Advan',
-    'Apple',
-    'Asus',
-    'Infinix',
-    'Itel',
-    'Oppo',
-    'Realme',
-    'Samsung',
-    'Tecno',
-    'Vivo',
-    'Xiaomi',
-  ];
-
   static const List<String> _indexLetters = [
     'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K',
     'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V', 'X', 'Z',
@@ -59,7 +36,10 @@ class _BrandPageState extends State<BrandPage> {
 
   final TextEditingController _searchController = TextEditingController();
   final Map<String, GlobalKey> _sectionKeys = {};
-  List<String> _remoteAllBrands = const [];
+  List<String> _allBrands = const [];
+  List<String> _popularBrands = const [];
+  bool _loading = true;
+  bool _failed = false;
   final Map<String, String> _remoteBrandLogos = {};
 
   bool get _isDark => ThemeManager.isDark(context);
@@ -69,37 +49,44 @@ class _BrandPageState extends State<BrandPage> {
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
-    _loadRemoteBrands();
+    _loadBrands();
   }
 
-  Future<void> _loadRemoteBrands() async {
+  Future<void> _loadBrands() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    final all = <String>[];
+    final popular = <String>[];
+    final logos = <String, String>{};
+    var failed = false;
     try {
       final client = widget.apiClient ?? ApiClient(dio: Dio());
       final res = await client.get('/device-brands');
-      final body = res.data is Map ? res.data as Map : const {};
-      final data = body['data'];
-      if (data is Map && data['all'] is List) {
-        final names = <String>[];
-        final logos = <String, String>{};
-        for (final entry in (data['all'] as List).whereType<Map>()) {
-          final name = entry['name']?.toString().trim() ?? '';
-          if (name.isEmpty) continue;
-          names.add(name);
-          final logoUrl = resolveMediaUrl(entry['logo_url'] ?? entry['logo']);
-          if (logoUrl.isNotEmpty) {
-            logos[name.toLowerCase()] = logoUrl;
-          }
-        }
-        if (mounted && names.isNotEmpty) {
-          setState(() {
-            _remoteAllBrands = names;
-            _remoteBrandLogos
-              ..clear()
-              ..addAll(logos);
-          });
-        }
+      for (final entry in (res.data['data']['all'] as List).whereType<Map>()) {
+        final name = entry['name']?.toString().trim() ?? '';
+        if (name.isEmpty) continue;
+        all.add(name);
+        if (entry['is_popular'] == true) popular.add(name);
+        final logoUrl = resolveMediaUrl(entry['logo_url']);
+        if (logoUrl.isNotEmpty) logos[name.toLowerCase()] = logoUrl;
       }
-    } catch (_) {}
+    } catch (_) {
+      failed = true;
+    }
+    if (!mounted) return;
+    // The server sorts by its own order; this list is A-Z.
+    all.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    setState(() {
+      _loading = false;
+      _failed = failed;
+      _allBrands = all;
+      _popularBrands = popular;
+      _remoteBrandLogos
+        ..clear()
+        ..addAll(logos);
+    });
   }
 
   @override
@@ -115,8 +102,7 @@ class _BrandPageState extends State<BrandPage> {
 
   Map<String, List<String>> get _groupedBrands {
     final query = _searchController.text.trim().toLowerCase();
-    final source = _remoteAllBrands.isNotEmpty ? _remoteAllBrands : _allBrands;
-    final filtered = source.where((b) {
+    final filtered = _allBrands.where((b) {
       return query.isEmpty || b.toLowerCase().contains(query);
     }).toList();
 
@@ -178,6 +164,19 @@ class _BrandPageState extends State<BrandPage> {
         ),
         body: LayoutBuilder(
           builder: (context, constraints) {
+            if (_loading) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (_failed) {
+              return SirkuitStatePresets.serverError(onRetry: _loadBrands);
+            }
+            if (_allBrands.isEmpty) {
+              return const SirkuitStateView(
+                icon: SirkuitIconName.phone,
+                title: 'Belum ada brand',
+                description: 'Daftar brand HP akan muncul di sini.',
+              );
+            }
             final bool isSplit =
                 constraints.maxWidth >= SirkuitBreakpoints.mediumMax;
             final Widget searchAndList = Column(
@@ -231,28 +230,20 @@ class _BrandPageState extends State<BrandPage> {
                   ),
                   const SizedBox(height: 14),
 
-                  if (!isSplit) ...[
-                    // --- 2. Sponsored Banner (`11:750`) ---
-                    _buildSponsoredBanner(
-                      context,
-                      tokens,
-                      isDark,
-                      padding: const EdgeInsets.all(14),
-                    ),
-                    const SizedBox(height: 14),
-
+                  if (!isSplit && _popularBrands.isNotEmpty) ...[
                     // --- 3. Brand terpopuler (`11:757` & `11:758`) ---
                     Text(
                       'Brand terpopuler',
                       style: SirkuitTypography.titleSm(tokens.textPrimary),
                     ),
                     const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 12,
                       children: [
                         for (final brand in _popularBrands)
-                          Expanded(
+                          SizedBox(
+                            width: 60,
                             child: _buildPopularBrand(context, brand, tokens),
                           ),
                       ],
@@ -311,49 +302,37 @@ class _BrandPageState extends State<BrandPage> {
                 ],
               );
 
-            final Widget tabletSideOverview = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildSponsoredBanner(
-                  context,
-                  tokens,
-                  isDark,
-                  padding: const EdgeInsets.all(16),
-                ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                Container(
-                  padding: const EdgeInsets.all(SirkuitSpacing.s16),
-                  decoration: BoxDecoration(
-                    color: tokens.bgSurface,
-                    borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-                    border: isDark
-                        ? Border.all(color: tokens.borderDefault)
-                        : null,
-                    boxShadow: SirkuitShadows.card(isDark),
+            final Widget tabletSideOverview = Container(
+              padding: const EdgeInsets.all(SirkuitSpacing.s16),
+              decoration: BoxDecoration(
+                color: tokens.bgSurface,
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                border: isDark
+                    ? Border.all(color: tokens.borderDefault)
+                    : null,
+                boxShadow: SirkuitShadows.card(isDark),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Brand terpopuler',
+                    style: SirkuitTypography.titleSm(tokens.textPrimary),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: SirkuitSpacing.s16,
+                    runSpacing: SirkuitSpacing.s16,
                     children: [
-                      Text(
-                        'Brand terpopuler',
-                        style: SirkuitTypography.titleSm(tokens.textPrimary),
-                      ),
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: SirkuitSpacing.s16,
-                        runSpacing: SirkuitSpacing.s16,
-                        children: [
-                          for (final brand in _popularBrands)
-                            SizedBox(
-                              width: 84,
-                              child: _buildPopularBrand(context, brand, tokens),
-                            ),
-                        ],
-                      ),
+                      for (final brand in _popularBrands)
+                        SizedBox(
+                          width: 84,
+                          child: _buildPopularBrand(context, brand, tokens),
+                        ),
                     ],
                   ),
-                ),
-              ],
+                ],
+              ),
             );
 
             return Stack(
@@ -369,7 +348,7 @@ class _BrandPageState extends State<BrandPage> {
                     ),
                     physics: const BouncingScrollPhysics(),
                     children: [
-                      if (isSplit)
+                      if (isSplit && _popularBrands.isNotEmpty)
                         SirkuitSplitLayout(
                           primaryFlex: 6,
                           secondaryFlex: 4,
@@ -427,60 +406,6 @@ class _BrandPageState extends State<BrandPage> {
     );
   }
 
-  /// Kartu promo mitra di halaman Brand HP (compact & tablet).
-  Widget _buildSponsoredBanner(
-    BuildContext context,
-    SirkuitColors tokens,
-    bool isDark, {
-    required EdgeInsetsGeometry padding,
-  }) {
-    return Material(
-      color: tokens.bgBrandSubtle,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-        side: isDark
-            ? BorderSide(color: tokens.textBrand.withValues(alpha: 0.25))
-            : BorderSide.none,
-      ),
-      child: InkWell(
-        onTap: () => context.push('/best-deals'),
-        borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-        child: Padding(
-          padding: padding,
-          child: Row(
-            children: [
-              const SirkuitIconTile(
-                icon: SirkuitIconName.shop,
-                hue: SirkuitIconHue.orange,
-                size: SirkuitIconTileSize.s48,
-              ),
-              const SizedBox(width: SirkuitSpacing.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SponsorTierBadge(
-                      rawTier: 'GOLD',
-                      fontSize: 11,
-                      iconSize: 14,
-                      padding: const EdgeInsets.fromLTRB(10, 4, 8, 4),
-                      iconSource: SponsorTierStore.iconFor('GOLD'),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Sparepart resmi semua brand bersama BraderParts',
-                      style: SirkuitTypography.labelLg(tokens.textPrimary),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildBrandLogoImage(String name, double fallbackIconSize) {
     final String remoteLogo = _remoteBrandLogos[name.toLowerCase()] ?? '';
     final Widget fallback = Center(
@@ -515,7 +440,7 @@ class _BrandPageState extends State<BrandPage> {
     SirkuitColors tokens,
   ) {
     return GestureDetector(
-      onTap: () => context.push('/brand-detail/$name'),
+      onTap: () => context.push('/brand-detail/${Uri.encodeComponent(name)}'),
       behavior: HitTestBehavior.opaque,
       child: Column(
         children: [
@@ -553,7 +478,7 @@ class _BrandPageState extends State<BrandPage> {
         (_remoteBrandLogos[name.toLowerCase()] ?? '').isNotEmpty ||
         _brandsWithLogo.contains(name.toLowerCase());
     return InkWell(
-      onTap: () => context.push('/brand-detail/$name'),
+      onTap: () => context.push('/brand-detail/${Uri.encodeComponent(name)}'),
       child: Container(
         height: 52,
         padding: const EdgeInsets.symmetric(horizontal: SirkuitSpacing.s16),

@@ -4,20 +4,22 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/product_fields.dart';
-import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 
 class DiscountEventPage extends StatefulWidget {
   final Map<String, dynamic>? initialEventData;
-  const DiscountEventPage({super.key, this.initialEventData});
+  final ApiClient? apiClient;
+  const DiscountEventPage({super.key, this.initialEventData, this.apiClient});
 
   @override
   State<DiscountEventPage> createState() => _DiscountEventPageState();
@@ -37,6 +39,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
   SirkuitColors get _tokens => ThemeManager.tokens(context);
 
   bool _isLoading = true;
+  bool _failed = false;
   Map<String, dynamic>? _event;
   List<Map<String, dynamic>> _products = [];
   String _selectedCategory = 'Semua';
@@ -85,48 +88,39 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
   }
 
   Future<void> _fetchEventData() async {
+    Map<String, dynamic>? event;
+    var products = <Map<String, dynamic>>[];
+    var failed = false;
     try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: SessionManager.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
-      );
-      final res = await dio.get('/shop/events/active');
-      if (res.data != null &&
-          res.data['has_active_event'] == true &&
-          res.data['data'] != null) {
-        final data = Map<String, dynamic>.from(res.data['data'] as Map);
-        final List rawProds = data['products'] ?? [];
-        if (mounted) {
-          setState(() {
-            _event = data;
-            _products = rawProds
-                .map((e) => Map<String, dynamic>.from(e as Map))
-                .toList();
-            _isLoading = false;
-          });
-        }
-      } else {
-        _fallbackEvent();
+      final api = widget.apiClient ?? ApiClient(dio: Dio());
+      final body = (await api.get('/shop/events/active')).data as Map;
+      if (body['has_active_event'] == true) {
+        event = Map<String, dynamic>.from(body['data'] as Map);
+        products = [
+          for (final row in event['products'] as List? ?? const [])
+            Map<String, dynamic>.from(row as Map),
+        ];
       }
     } catch (_) {
-      _fallbackEvent();
+      failed = true;
     }
-  }
-
-  void _fallbackEvent() {
     if (!mounted) return;
     setState(() {
-      _event ??= {
+      _isLoading = false;
+      _failed = failed;
+      _products = products;
+      if (failed) return;
+      _event = event ?? {
         'name': 'Event Diskon',
         'badge_label': 'EVENT',
         'banner_text': 'Belum ada event diskon aktif saat ini',
       };
-      _products = [];
-      _isLoading = false;
     });
+  }
+
+  void _retry() {
+    setState(() => _isLoading = true);
+    _fetchEventData();
   }
 
   List<Map<String, dynamic>> get _filteredProducts {
@@ -222,7 +216,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
             ),
             slivers: [
               // --- 1. Event Header (`11:1065`) ---
-              SliverToBoxAdapter(
+              if (_event != null) SliverToBoxAdapter(
                 child: Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
@@ -402,6 +396,11 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                     ),
                   ),
                 )
+              else if (_failed)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: SirkuitStatePresets.serverError(onRetry: _retry),
+                )
               else if (displayProducts.isEmpty)
                 const SliverFillRemaining(
                   hasScrollBody: false,
@@ -438,7 +437,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                 ),
 
               // --- 4. Feed Footer (`50:313`) ---
-              SliverToBoxAdapter(
+              if (!_failed) SliverToBoxAdapter(
                 child: _isLoading
                     ? const SirkuitFeedFooter(
                         state: SirkuitFeedFooterState.loading,

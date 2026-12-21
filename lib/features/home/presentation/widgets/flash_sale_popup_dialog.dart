@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/ad_link_handler.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
+import 'package:vbat_ponsel/core/utils/product_fields.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
@@ -83,42 +85,15 @@ class FlashSalePopupDialog extends StatefulWidget {
 
 class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
   Timer? _timer;
-  Duration _remaining = const Duration(hours: 2, minutes: 14, seconds: 36);
 
   @override
   void initState() {
     super.initState();
-    _initCountdown();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() {
-        if (_remaining.inSeconds > 0) {
-          _remaining -= const Duration(seconds: 1);
-        } else {
-          _timer?.cancel();
-        }
-      });
+    if (eventTimeLeft(widget.item) == null) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (eventTimeLeft(widget.item) == null) timer.cancel();
+      setState(() {});
     });
-  }
-
-  void _initCountdown() {
-    final rawEndsAt = widget.item['ends_at']?.toString();
-    if (rawEndsAt != null && rawEndsAt.isNotEmpty) {
-      final parsed = DateTime.tryParse(rawEndsAt);
-      if (parsed != null) {
-        final diff = parsed.difference(DateTime.now());
-        if (!diff.isNegative) {
-          _remaining = diff;
-          return;
-        }
-      }
-    }
-    final now = DateTime.now();
-    final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59);
-    final diff = endOfDay.difference(now);
-    if (!diff.isNegative) {
-      _remaining = diff;
-    }
   }
 
   @override
@@ -165,51 +140,41 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
     final double cardWidth = (screen.width - 72).clamp(280.0, 360.0);
     final double imageHeight = (screen.height * 0.28).clamp(170.0, 240.0);
 
-    final String title =
-        (widget.item['title'] ??
-                widget.item['name'] ??
-                'Paket Toolkit Obeng 25in1 + Baterai 4000mAh')
-            .toString()
-            .trim();
-    final num promoPrice =
-        num.tryParse(
-          (widget.item['promo_price'] ??
-                  widget.item['discount_price'] ??
-                  '244000')
-              .toString(),
-        ) ??
-        244000;
-    final num originalPrice =
-        num.tryParse((widget.item['original_price'] ?? widget.item['price'] ?? '349000').toString()) ??
-        349000;
-    final int discountPct = originalPrice > promoPrice && originalPrice > 0
+    final item = widget.item;
+    final String title = (item['title'] ?? item['name'] ?? '')
+        .toString()
+        .trim();
+    final num promoPrice = parsePrice(
+      item['promo_price'] ?? item['discount_price'],
+    );
+    final num originalPrice = parsePrice(
+      item['original_price'] ?? item['price'],
+    );
+    final int discountPct = promoPrice > 0 && originalPrice > promoPrice
         ? (((originalPrice - promoPrice) / originalPrice) * 100).round()
-        : (int.tryParse((widget.item['discount_percentage'] ?? '30').toString()) ?? 30);
+        : parsePrice(item['discount_percentage']).round();
 
-    final int stockTotal =
-        int.tryParse((widget.item['stock_total'] ?? '30').toString()) ?? 30;
-    final int stockLeft =
-        int.tryParse((widget.item['stock_remaining'] ?? '8').toString()) ?? 8;
-    final double soldProgress = stockTotal > 0
-        ? ((stockTotal - stockLeft) / stockTotal).clamp(0.08, 1.0)
-        : 0.7;
+    final int? stockTotal = int.tryParse('${item['stock_total']}');
+    final int? stockLeft = int.tryParse('${item['stock_remaining']}');
+    final bool hasStock =
+        stockTotal != null && stockLeft != null && stockTotal > 0;
 
-    final String storeName =
-        (widget.item['sponsor_name'] ?? widget.item['partner'] ?? 'Mitra VBAT')
-            .toString()
-            .trim();
-    final String ctaLabel =
-        (widget.item['cta_label'] ?? 'Beli di Shopee').toString().trim();
-    final String imageSrc =
-        (widget.item['media_path'] ??
-                widget.item['image'] ??
-                'assets/images/promo_flash_sale.png')
-            .toString()
-            .trim();
+    final String storeName = (item['sponsor_name'] ?? item['partner'] ?? '')
+        .toString()
+        .trim();
+    final String footnote = [
+      if (hasStock) 'Tersisa $stockLeft dari $stockTotal',
+      if (storeName.isNotEmpty) 'dijual $storeName',
+    ].join(' · ');
+    final String ctaLabel = (item['cta_label'] ?? 'Lihat promo')
+        .toString()
+        .trim();
+    final String imageSrc = resolveMediaUrl(
+      item['media_path'] ?? item['image'],
+    );
 
-    final String hh = _remaining.inHours.toString().padLeft(2, '0');
-    final String mm = (_remaining.inMinutes % 60).toString().padLeft(2, '0');
-    final String ss = (_remaining.inSeconds % 60).toString().padLeft(2, '0');
+    final Duration? left = eventTimeLeft(item);
+    String two(int n) => n.toString().padLeft(2, '0');
 
     return SafeArea(
       child: Center(
@@ -282,17 +247,19 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _buildTimeBox(hh),
-                                _buildTimeColon(),
-                                _buildTimeBox(mm),
-                                _buildTimeColon(),
-                                _buildTimeBox(ss),
-                              ],
-                            ),
+                            if (left != null) ...[
+                              const SizedBox(width: 8),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _buildTimeBox(two(left.inHours)),
+                                  _buildTimeColon(),
+                                  _buildTimeBox(two(left.inMinutes % 60)),
+                                  _buildTimeColon(),
+                                  _buildTimeBox(two(left.inSeconds % 60)),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -374,51 +341,58 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
                                 tokens.textPrimary,
                               ).copyWith(fontSize: 15),
                             ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  _formatRupiah(promoPrice),
-                                  style: SirkuitTypography.priceMd(
-                                    tokens.textPrice,
-                                  ).copyWith(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                if (originalPrice > promoPrice)
+                            if (promoPrice > 0) ...[
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
                                   Text(
-                                    _formatRupiah(originalPrice),
-                                    style: SirkuitTypography.bodySm(
-                                      tokens.textSecondary,
+                                    _formatRupiah(promoPrice),
+                                    style: SirkuitTypography.priceMd(
+                                      tokens.textPrice,
                                     ).copyWith(
-                                      decoration: TextDecoration.lineThrough,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(3),
-                              child: LinearProgressIndicator(
-                                value: soldProgress,
-                                minHeight: 6,
-                                backgroundColor: tokens.bgPromoSubtle,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  tokens.badgePromo,
+                                  if (originalPrice > promoPrice)
+                                    Text(
+                                      _formatRupiah(originalPrice),
+                                      style: SirkuitTypography.bodySm(
+                                        tokens.textSecondary,
+                                      ).copyWith(
+                                        decoration: TextDecoration.lineThrough,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                            if (hasStock) ...[
+                              const SizedBox(height: 8),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(3),
+                                child: LinearProgressIndicator(
+                                  value: ((stockTotal - stockLeft) / stockTotal)
+                                      .clamp(0.0, 1.0),
+                                  minHeight: 6,
+                                  backgroundColor: tokens.bgPromoSubtle,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    tokens.badgePromo,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Tersisa $stockLeft dari $stockTotal · dijual $storeName',
-                              style: SirkuitTypography.labelSm(
-                                tokens.textSecondary,
-                              ).copyWith(fontWeight: FontWeight.w500),
-                            ),
+                            ],
+                            if (footnote.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                footnote,
+                                style: SirkuitTypography.labelSm(
+                                  tokens.textSecondary,
+                                ).copyWith(fontWeight: FontWeight.w500),
+                              ),
+                            ],
                             const SizedBox(height: 8),
                             SirkuitButton(
                               label: ctaLabel,
@@ -496,24 +470,22 @@ class _FlashSalePopupDialogState extends State<FlashSalePopupDialog> {
   }
 
   Widget _buildProductImage(SirkuitColors tokens, String path) {
-    if (path.startsWith('http')) {
-      return Image.network(
-        path,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Image.asset(
-          'assets/images/promo_flash_sale.png',
-          fit: BoxFit.cover,
-        ),
-      );
-    }
-    return Image.asset(
-      path,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(
-        color: tokens.bgMuted,
-        alignment: Alignment.center,
-        child: const SirkuitIcon(SirkuitIconName.bestdeal, size: 36),
-      ),
+    final placeholder = Container(
+      color: tokens.bgMuted,
+      alignment: Alignment.center,
+      child: const SirkuitIcon(SirkuitIconName.bestdeal, size: 36),
     );
+    if (path.isEmpty) return placeholder;
+    return path.startsWith('http')
+        ? Image.network(
+            path,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => placeholder,
+          )
+        : Image.asset(
+            path,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => placeholder,
+          );
   }
 }

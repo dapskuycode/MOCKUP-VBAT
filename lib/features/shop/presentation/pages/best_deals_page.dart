@@ -2,18 +2,20 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
-import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 
 class BestDealsPage extends StatefulWidget {
-  const BestDealsPage({super.key});
+  final ApiClient? apiClient;
+  const BestDealsPage({super.key, this.apiClient});
 
   @override
   State<BestDealsPage> createState() => _BestDealsPageState();
@@ -24,6 +26,7 @@ class _BestDealsPageState extends State<BestDealsPage> {
   bool get _isDark => ThemeManager.isDark(context);
 
   bool _isLoading = true;
+  bool _failed = false;
   List<Map<String, dynamic>> _products = [];
   String _selectedCategory = "Semua";
   String _sortBy = "discount"; // discount, default, price_asc, price_desc
@@ -78,38 +81,29 @@ class _BestDealsPageState extends State<BestDealsPage> {
   };
 
   Future<void> _fetchBestDeals() async {
+    var products = <Map<String, dynamic>>[];
+    var failed = false;
     try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: SessionManager.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
-      );
-      final res = await dio.get('/shop/best-deals');
-      if (res.data != null && res.data['data'] != null) {
-        final List rawProds = res.data['data'];
-        if (mounted) {
-          setState(() {
-            _products =
-                rawProds.map((e) => Map<String, dynamic>.from(e)).toList();
-            _isLoading = false;
-          });
-        }
-      } else {
-        _fallbackDeals();
-      }
+      final api = widget.apiClient ?? ApiClient(dio: Dio());
+      final res = await api.get('/shop/best-deals');
+      products = [
+        for (final row in res.data['data'] as List)
+          Map<String, dynamic>.from(row as Map),
+      ];
     } catch (_) {
-      _fallbackDeals();
+      failed = true;
     }
-  }
-
-  void _fallbackDeals() {
     if (!mounted) return;
     setState(() {
-      _products = [];
+      _products = products;
+      _failed = failed;
       _isLoading = false;
     });
+  }
+
+  void _retry() {
+    setState(() => _isLoading = true);
+    _fetchBestDeals();
   }
 
   List<Map<String, dynamic>> get _filteredProducts {
@@ -389,7 +383,9 @@ class _BestDealsPageState extends State<BestDealsPage> {
                 ),
 
                 // --- 3. Sort & Counter Row (`10:855`) ---
-                SliverToBoxAdapter(
+                if (_failed)
+                  const SliverToBoxAdapter(child: SizedBox(height: 12))
+                else SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     child: Row(
@@ -452,6 +448,11 @@ class _BestDealsPageState extends State<BestDealsPage> {
                       ),
                     ),
                   )
+                else if (_failed)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: SirkuitStatePresets.serverError(onRetry: _retry),
+                  )
                 else if (displayProducts.isEmpty)
                   const SliverFillRemaining(
                     hasScrollBody: false,
@@ -487,7 +488,7 @@ class _BestDealsPageState extends State<BestDealsPage> {
                   ),
 
                 // --- 5. Feed Footer (`50:313`) ---
-                SliverToBoxAdapter(
+                if (!_failed) SliverToBoxAdapter(
                   child: _isLoading
                       ? const SirkuitFeedFooter(
                           state: SirkuitFeedFooterState.loading,
