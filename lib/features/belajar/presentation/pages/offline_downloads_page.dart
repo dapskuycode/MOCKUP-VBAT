@@ -81,7 +81,11 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
     OfflineMediaManager.changes.addListener(_onThemeChanged);
     _loadPreferences();
     // Reads the library from disk, also when the server could not verify the session.
-    OfflineMediaManager.init().then((_) => OfflineMediaManager.syncWhenOnline());
+    // Online, the server's time and license list correct the library.
+    OfflineMediaManager.init().then((_) {
+      OfflineMediaManager.syncWhenOnline();
+      OfflineMediaManager.reconcileWithServer();
+    });
   }
 
   Future<void> _loadPreferences() async {

@@ -459,6 +459,8 @@ class OfflineMediaManager {
         queryParameters: {'device_id': currentDeviceId},
       );
       if (epoch != _epoch) return;
+      _see(_serverDate(res));
+      _persistQuietly();
       final kept = {
         for (final l in activeLicensesForCurrentUser) l.licenseId,
       };
@@ -526,8 +528,13 @@ class OfflineMediaManager {
     });
   }
 
+  /// Server time moves the latest time forward, and also back when a phone
+  /// clock that ran ahead pushed it past the tolerance: the server decides.
   static void _see(DateTime? time) {
-    if (time != null && (_seen == null || time.isAfter(_seen!))) {
+    if (time == null) return;
+    if (_seen == null ||
+        time.isAfter(_seen!) ||
+        _seen!.difference(time).inSeconds > clockSkewToleranceSeconds) {
       _seen = time.toUtc();
     }
   }

@@ -239,6 +239,37 @@ void main() {
     );
   });
 
+  test('a clock that ran ahead is corrected by the next server time', () async {
+    await download();
+    final ahead = DateTime.now().toUtc().add(const Duration(days: 30));
+    expect(
+      () => OfflineMediaManager.openOfflinePdfBytes(501, now: ahead),
+      policy('license_expired'),
+    );
+    // The clock is set right again: everything looks rolled back.
+    expect(
+      () => OfflineMediaManager.openOfflinePdfBytes(501),
+      policy('clock_rollback_detected'),
+    );
+    final original = adapter.respond;
+    adapter.respond = (r) => r.path == '/lms/offline/licenses'
+        ? ResponseBody.fromString(
+            jsonEncode({'success': true, 'data': {'licenses': []}}),
+            200,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+              'date': [HttpDate.format(DateTime.now().toUtc())],
+            },
+          )
+        : original(r);
+    // Opening Unduhan online asks the server.
+    await OfflineMediaManager.reconcileWithServer();
+    expect(OfflineMediaManager.openOfflinePdfBytes(501), pdf);
+    // The correction is saved.
+    await restartOffline();
+    expect(OfflineMediaManager.openOfflinePdfBytes(501), pdf);
+  });
+
   test('a temporary network failure deletes nothing', () async {
     await download();
     offline = true;
