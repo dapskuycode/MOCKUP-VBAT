@@ -20,4 +20,13 @@ void main() {
     expect(whenReady, contains('requiredReleaseDefines'));
     expect(whenReady, contains('throw GradleException'));
   });
+
+  test('CI runs on every pushed branch and compiles the release path', () {
+    final ci = File('.github/workflows/tests.yml').readAsStringSync();
+    final on = ci.substring(ci.indexOf('\non:'), ci.indexOf('\npermissions:'));
+    expect(on, contains('push:'));
+    expect(on, isNot(contains('branches:')));
+    expect(ci, contains('flutter build apk --release --obfuscate'));
+    expect(ci, contains('keytool -genkeypair'));
+  });
 }

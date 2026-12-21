@@ -1,9 +1,8 @@
 name: tests
 
 on:
+  # Every branch, so a phase branch is checked before it has a pull request.
   push:
-    branches:
-      - main
   pull_request:
 
 permissions:
@@ -75,3 +74,23 @@ jobs:
 
       - name: Build debug APK
         run: flutter build apk --debug
+
+      # Compiles what only a release uses (the Gradle guard, R8 shrinking,
+      # obfuscation) with a throwaway key and placeholder values. The APK is
+      # never published.
+      - name: Build release APK with a throwaway key
+        run: |
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/ci.jks" -alias ci \
+            -keyalg RSA -keysize 2048 -validity 1 -storepass ci-pass -keypass ci-pass \
+            -dname "CN=CI only"
+          printf 'storeFile=%s\nstorePassword=ci-pass\nkeyAlias=ci\nkeyPassword=ci-pass\n' \
+            "$RUNNER_TEMP/ci.jks" > android/key.properties
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols \
+            --dart-define=API_BASE_URL=https://ci.example.invalid/api/v1 \
+            --dart-define=APP_LINK_HOST=ci.example.invalid \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID=ci.apps.googleusercontent.com \
+            --dart-define=FIREBASE_PUSH_ENABLED=false \
+            --dart-define=FIREBASE_PROJECT_ID=ci \
+            --dart-define=FIREBASE_API_KEY=ci \
+            --dart-define=FIREBASE_APP_ID=1:1:android:1 \
+            --dart-define=FIREBASE_MESSAGING_SENDER_ID=1
