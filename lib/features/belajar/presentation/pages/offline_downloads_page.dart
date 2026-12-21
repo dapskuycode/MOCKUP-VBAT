@@ -447,10 +447,13 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                                   ).copyWith(fontWeight: FontWeight.w700),
                                 ),
                               ),
-                              Text(
-                                '$totalFormatted dari ${OfflineMediaManager.quotaBytes ~/ (1024 * 1024)} MB dipakai',
-                                style: SirkuitTypography.labelMd(
-                                  tokens.textSecondary,
+                              Flexible(
+                                child: Text(
+                                  '$totalFormatted dari ${OfflineMediaManager.quotaBytes ~/ (1024 * 1024)} MB dipakai',
+                                  textAlign: TextAlign.end,
+                                  style: SirkuitTypography.labelMd(
+                                    tokens.textSecondary,
+                                  ),
                                 ),
                               ),
                             ],
