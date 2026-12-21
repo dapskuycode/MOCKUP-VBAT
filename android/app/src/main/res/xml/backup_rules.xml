@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. A restored or second phone must get its own device id;
+     the offline PDFs are bound to this phone and their key does not travel;
+     secure storage cannot be decrypted on another phone. Everything else,
+     such as theme and preferences, is still backed up. -->
+<full-backup-content>
+    <exclude domain="file" path="vbat_device_id" />
+    <exclude domain="file" path="lms-offline-v3/" />
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+</full-backup-content>

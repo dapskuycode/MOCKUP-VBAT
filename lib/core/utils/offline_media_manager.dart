@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/utils/offline_vault.dart';
@@ -482,14 +483,32 @@ class OfflineMediaManager {
   }
 
   /// The server keeps one push token and one license slot per device, so every install needs its own id.
+  /// It lives in its own file, which Android backup skips
+  /// (res/xml/backup_rules.xml), so a restored phone gets a new id.
   static Future<String> _loadDeviceId() async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_deviceIdKey);
-    if (saved != null && saved.isNotEmpty) return saved;
+    File? file;
+    try {
+      final dir =
+          storageRootOverride?.parent ?? await getApplicationSupportDirectory();
+      file = File('${dir.path}/$_deviceIdKey');
+      final stored = file.existsSync() ? file.readAsStringSync().trim() : '';
+      if (stored.isNotEmpty) return stored;
+    } catch (_) {
+      file = null; // No file storage here; the preferences keep it.
+    }
     final random = Random.secure();
+    // Earlier versions kept it in the preferences, which backup copies.
     final id =
+        prefs.getString(_deviceIdKey) ??
         'vbat-${List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
-    await prefs.setString(_deviceIdKey, id);
+    try {
+      file!.parent.createSync(recursive: true);
+      file.writeAsStringSync(id, flush: true);
+      await prefs.remove(_deviceIdKey);
+    } catch (_) {
+      await prefs.setString(_deviceIdKey, id);
+    }
     return id;
   }
 
