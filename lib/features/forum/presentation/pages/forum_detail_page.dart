@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
+import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
@@ -91,8 +92,7 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
     if (trimmedUrl.isNotEmpty) {
       final uri = Uri.tryParse(trimmedUrl);
       if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
-        if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
-            mounted) {
+        if (!await SafeLink.open(context, trimmedUrl) && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Gagal membuka tautan eksternal')),
           );
@@ -101,17 +101,16 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
       }
     }
 
-    final digits = (whatsappNumber ?? '62811268717').replaceAll(
-      RegExp(r'[^0-9]'),
-      '',
-    );
+    String digitsOf(String raw) => raw.replaceAll(RegExp(r'[^0-9]'), '');
+    final own = digitsOf(whatsappNumber ?? '');
+    final digits = own.isEmpty
+        ? digitsOf(AppConfigStore.communityWhatsapp)
+        : own;
     final text = Uri.encodeComponent(
       'Halo Admin VBAT Ponsel, saya ingin bertanya & bergabung terkait informasi: $title',
     );
-    final uri = Uri.parse(
-      'https://wa.me/${digits.isEmpty ? '62811268717' : digits}?text=$text',
-    );
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    if (!mounted) return;
+    if (!await SafeLink.open(context, 'https://wa.me/$digits?text=$text')) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Gagal membuka WhatsApp')),

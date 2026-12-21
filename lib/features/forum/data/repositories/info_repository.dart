@@ -63,6 +63,10 @@ class InfoItem {
           : (externalUrl != null && externalUrl!.trim().isNotEmpty
                 ? 'Buka tautan →'
                 : 'Lihat detail →'),
+      if (ctaLabel != null && ctaLabel!.trim().isNotEmpty)
+        'actionLabel': ctaLabel!.trim()
+      else if (externalUrl != null && externalUrl!.trim().isNotEmpty)
+        'actionLabel': 'Buka tautan',
       if (externalUrl != null && externalUrl!.isNotEmpty)
         'externalUrl': externalUrl,
       if (whatsappNumber != null && whatsappNumber!.isNotEmpty)
@@ -77,13 +81,24 @@ class InfoRepository {
 
   InfoRepository({ApiClient? api}) : api = api ?? ApiClient(dio: Dio());
 
+  /// What the server accepts for a new post, in the order the app shows them.
   static const List<String> categories = [
     'Pengumuman',
-    'Magang',
+    'Ruang Konsultasi',
     'Lowongan',
-    'Pelatihan',
+    'Magang',
+    'Upgrade Kelas Offline',
     'Alumni',
   ];
+
+  /// The categories that have posts, known ones first in the agreed order.
+  static List<String> categoriesOf(Iterable<String> present) {
+    final found = present.toSet();
+    return [
+      ...categories.where(found.contains),
+      ...found.where((c) => !categories.contains(c)),
+    ];
+  }
 
   Future<List<InfoItem>> listPublished({
     String? category,

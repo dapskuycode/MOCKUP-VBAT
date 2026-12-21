@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/features/forum/data/repositories/info_repository.dart';
 
@@ -281,9 +282,9 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
                           TextFormField(
                             controller: _whatsappController,
                             keyboardType: TextInputType.phone,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               labelText: 'Nomor WhatsApp CTA (opsional)',
-                              hintText: '62811268717',
+                              hintText: AppConfigStore.communityWhatsapp,
                             ),
                           ),
                           const SizedBox(height: 8),

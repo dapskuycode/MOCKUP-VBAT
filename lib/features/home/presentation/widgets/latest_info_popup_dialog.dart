@@ -1,47 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/features/forum/data/repositories/info_repository.dart';
 
-/// Dialog pop-up info terbaru (1×/sesi) sesuai Figma `17:1502`.
+/// Dialog pop-up info unggulan sesuai Figma `17:1502`, sekali per informasi.
 class LatestInfoPopupDialog extends StatelessWidget {
-  final String badgeLabel;
-  final String title;
-  final String description;
-  final String imageAsset;
-  final String? imageUrl;
-  final String primaryLabel;
-  final String dismissLabel;
+  static const String _seenKey = 'last_featured_info_id';
+
+  final InfoItem item;
   final VoidCallback onPrimaryTap;
 
   const LatestInfoPopupDialog({
     super.key,
-    this.badgeLabel = 'BARU',
-    this.title = 'Kelas iPhone modul Face ID sudah rilis',
-    this.description =
-        '8 materi baru + Hardware Solution Face ID untuk pemilik kelas iPhone & Bundling.',
-    this.imageAsset = 'assets/images/popup_info_banner.png',
-    this.imageUrl,
-    this.primaryLabel = 'Lihat sekarang',
-    this.dismissLabel = 'Nanti saja',
+    required this.item,
     required this.onPrimaryTap,
   });
 
-  static Future<void> show(
+  /// Shows the newest featured info unless this device already showed it.
+  static Future<void> showFeatured(
     BuildContext context, {
-    String? badgeLabel,
-    String? title,
-    String? description,
-    String? imageUrl,
-    String? category,
-  }) {
-    final resolvedTitle = title ?? 'Kelas iPhone modul Face ID sudah rilis';
-    final resolvedDescription =
-        description ??
-        '8 materi baru + Hardware Solution Face ID untuk pemilik kelas iPhone & Bundling.';
+    InfoRepository? repository,
+  }) async {
+    final InfoItem item;
+    final SharedPreferences prefs;
+    try {
+      final featured = await (repository ?? InfoRepository()).listPublished(
+        featuredOnly: true,
+      );
+      prefs = await SharedPreferences.getInstance();
+      if (featured.isEmpty || featured.first.id == prefs.getInt(_seenKey)) {
+        return;
+      }
+      item = featured.first;
+    } catch (_) {
+      return;
+    }
+    // The user may have opened something else in the meantime; ask next time.
+    if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) return;
+    await prefs.setInt(_seenKey, item.id);
+    if (context.mounted) await _show(context, item);
+  }
 
+  static Future<void> _show(BuildContext context, InfoItem item) {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -63,25 +68,10 @@ class LatestInfoPopupDialog extends StatelessWidget {
       },
       pageBuilder: (ctx, anim, secondAnim) {
         return LatestInfoPopupDialog(
-          badgeLabel: badgeLabel ?? 'BARU',
-          title: resolvedTitle,
-          description: resolvedDescription,
-          imageUrl: imageUrl,
+          item: item,
           onPrimaryTap: () {
             Navigator.of(ctx).pop();
-            if (GoRouter.maybeOf(context) != null) {
-              context.push(
-                '/forum-detail',
-                extra: {
-                  'category': category ?? 'Pembaruan Kelas',
-                  'title': resolvedTitle,
-                  'content': resolvedDescription,
-                  'date': 'Baru saja',
-                  'imageAsset': 'assets/images/popup_info_banner.png',
-                  'actionLabel': 'Buka kelas sekarang',
-                },
-              );
-            }
+            context.push('/info/${item.slug}');
           },
         );
       },
@@ -146,7 +136,7 @@ class LatestInfoPopupDialog extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                badgeLabel,
+                                'BARU',
                                 style: SirkuitTypography.labelSm(
                                   tokens.badgeOnPromo,
                                 ),
@@ -154,26 +144,28 @@ class LatestInfoPopupDialog extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              title,
+                              item.title,
                               style: SirkuitTypography.titleMd(
                                 tokens.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              description,
+                              item.body,
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
                               style: SirkuitTypography.bodyMd(
                                 tokens.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 8),
                             SirkuitButton(
-                              label: primaryLabel,
+                              label: 'Lihat sekarang',
                               onPressed: onPrimaryTap,
                             ),
                             const SizedBox(height: 8),
                             SirkuitButton(
-                              label: dismissLabel,
+                              label: 'Nanti saja',
                               variant: SirkuitButtonVariant.tertiary,
                               onPressed: () => Navigator.of(context).pop(),
                             ),
@@ -211,19 +203,16 @@ class LatestInfoPopupDialog extends StatelessWidget {
   }
 
   Widget _buildHeroImage(SirkuitColors tokens) {
-    final fallback = Image.asset(
-      imageAsset,
-      fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => Container(
-        color: tokens.bgBrandSubtle,
-        alignment: Alignment.center,
-        child: const SirkuitIcon(SirkuitIconName.megaphone, size: 48),
-      ),
+    final fallback = Container(
+      color: tokens.bgBrandSubtle,
+      alignment: Alignment.center,
+      child: const SirkuitIcon(SirkuitIconName.megaphone, size: 48),
     );
 
-    if (imageUrl != null && imageUrl!.startsWith('http')) {
+    final imageUrl = resolveMediaUrl(item.imageUrl);
+    if (imageUrl.isNotEmpty) {
       return Image.network(
-        imageUrl!,
+        imageUrl,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) => fallback,
       );

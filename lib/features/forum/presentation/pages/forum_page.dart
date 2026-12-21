@@ -8,6 +8,7 @@ import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 import 'package:vbat_ponsel/features/forum/data/repositories/info_repository.dart';
 
 class ForumPage extends StatefulWidget {
@@ -23,6 +24,8 @@ class _ForumPageState extends State<ForumPage> {
   String _selectedCategory = 'Semua';
   int _selectedPostIndex = 0;
   List<Map<String, dynamic>> _remotePosts = const [];
+  bool _loading = true;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -33,16 +36,49 @@ class _ForumPageState extends State<ForumPage> {
   }
 
   Future<void> _loadRemotePosts() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
     try {
       final repo = widget.repository ?? InfoRepository();
       final items = await repo.listPublished();
       if (!mounted) return;
       setState(() {
         _remotePosts = items.map((e) => e.toForumPostMap()).toList(growable: false);
+        if (!_categories.contains(_selectedCategory)) {
+          _selectedCategory = 'Semua';
+        }
       });
     } catch (_) {
-      // Keep fallback sample posts when offline / in tests.
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
+  }
+
+  List<String> get _categories => [
+    'Semua',
+    ...InfoRepository.categoriesOf(
+      _remotePosts.map((post) => post['category'] as String),
+    ),
+  ];
+
+  Widget _buildNoPosts() {
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.all(SirkuitSpacing.s24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_failed) {
+      return SirkuitStatePresets.serverError(onRetry: _loadRemotePosts);
+    }
+    return const SirkuitStateView(
+      icon: SirkuitIconName.megaphone,
+      title: 'Belum ada informasi',
+      description: 'Pengumuman, lowongan, dan magang akan muncul di sini.',
+    );
   }
 
   @override
@@ -89,16 +125,7 @@ class _ForumPageState extends State<ForumPage> {
     final tokens = _tokens;
     final bool isDark = _isDark;
     final bool canPop = Navigator.of(context).canPop();
-    const categories = [
-      'Semua',
-      'Ruang Konsultasi',
-      'Lowongan',
-      'Magang',
-      'Kelas Offline',
-      'Alumni',
-      'LPK Quantum',
-      'Berita',
-    ];
+    final categories = _categories;
 
     final bool isWideTablet =
         MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.mediumMax;
@@ -180,6 +207,14 @@ class _ForumPageState extends State<ForumPage> {
                                   ),
                                 ),
                               ),
+                              IconButton(
+                                tooltip: 'Cari informasi',
+                                onPressed: () => context.push('/forum-search'),
+                                icon: Icon(
+                                  Icons.search_rounded,
+                                  color: tokens.textPrimary,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -247,7 +282,7 @@ class _ForumPageState extends State<ForumPage> {
                           Expanded(
                             flex: 6,
                             child: posts.isEmpty
-                                ? const SizedBox.shrink()
+                                ? _buildNoPosts()
                                 : _buildTabletDetailPanel(
                                     posts[activeIndex],
                                     tokens,
@@ -287,7 +322,9 @@ class _ForumPageState extends State<ForumPage> {
                     ),
                     sliver: SliverList(
                       delegate: SliverChildListDelegate(
-                        posts.map(_buildInfoCard).toList(),
+                        posts.isEmpty
+                            ? [_buildNoPosts()]
+                            : posts.map(_buildInfoCard).toList(),
                       ),
                     ),
                   ),

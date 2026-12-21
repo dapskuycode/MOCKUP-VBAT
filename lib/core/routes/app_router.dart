@@ -24,6 +24,7 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/certificate_page
 import 'package:vbat_ponsel/features/belajar/presentation/pages/certificate_verification_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_completed_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/ebook_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/ebook_list_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/free_course_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_search_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/offline_downloads_page.dart';
@@ -88,6 +89,7 @@ class AppRouter {
         '/learning-dashboard',
         '/offline-downloads',
         '/wishlist',
+        '/ebooks',
       ];
 
       final bool isIdentityRoute = identityRoutes.any(
@@ -366,7 +368,20 @@ class AppRouter {
           return LearningSearchPage(initialQuery: query);
         },
       ),
-      GoRoute(path: '/ebooks', builder: (context, state) => const EbookPage()),
+      GoRoute(
+        path: '/ebooks',
+        builder: (context, state) {
+          final id = _intQuery(state, 'id');
+          if (id == null) return const EbookListPage();
+          final extra = _mapExtra(state);
+          return EbookPage(
+            key: ValueKey(state.uri),
+            materialId: id,
+            title: extra?['title'] as String?,
+            isFreeClass: extra?['isFreeClass'] == true,
+          );
+        },
+      ),
       GoRoute(
         path: '/offline-downloads',
         builder: (context, state) => const OfflineDownloadsPage(),
@@ -379,8 +394,7 @@ class AppRouter {
       GoRoute(
         path: '/forum-detail',
         builder: (context, state) {
-          final data = state.extra as Map<String, dynamic>?;
-          return ForumDetailPage(data: data);
+          return ForumDetailPage(data: _mapExtra(state));
         },
       ),
       GoRoute(

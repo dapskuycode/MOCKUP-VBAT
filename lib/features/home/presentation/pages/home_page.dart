@@ -21,7 +21,9 @@ import 'package:vbat_ponsel/core/widgets/horizontal_sponsor_slider.dart';
 import 'package:vbat_ponsel/core/widgets/event_promo_carousel.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
+import 'package:vbat_ponsel/features/forum/data/repositories/info_repository.dart';
 import '../widgets/flash_sale_popup_dialog.dart';
+import '../widgets/latest_info_popup_dialog.dart';
 import '../widgets/sponsor_ad_popup_dialog.dart';
 
 /// Physical pixels for a [logical] extent, so network images decode at display
@@ -31,7 +33,8 @@ int _decodePx(BuildContext context, double logical) =>
 
 class HomePage extends StatefulWidget {
   final CourseRepository? courses;
-  const HomePage({super.key, this.courses});
+  final InfoRepository? info;
+  const HomePage({super.key, this.courses, this.info});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -125,10 +128,15 @@ class _HomePageState extends State<HomePage> {
     });
 
     // Tampilkan pop-up iklan saat pertama kali buka
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!_adShown && mounted) {
         _adShown = true;
-        _showAdDialog();
+        await _showAdDialog();
+        if (!mounted) return;
+        await LatestInfoPopupDialog.showFeatured(
+          context,
+          repository: widget.info,
+        );
       }
     });
   }
