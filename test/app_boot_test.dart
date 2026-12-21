@@ -292,6 +292,22 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('a tapped streak notification leaves the page it finds for the home tab', (
+      tester,
+    ) async {
+      await start(tester);
+      await realTime(tester, const Duration(seconds: 2));
+      await settle(tester);
+      AppRouter.router.go('/about');
+      await settle(tester);
+      expect(find.byType(MainScaffold), findsNothing);
+      FirebasePushBridge.tapped.value = {'deep_link': '/main'};
+      await settle(tester);
+      expect(find.byType(MainScaffold), findsOneWidget);
+      expect(SessionManager.currentTabIndex.value, 0);
+      await close(tester);
+    });
+
     testWidgets('an expired session opens one login page, from any tab', (
       tester,
     ) async {

@@ -147,9 +147,11 @@ class AdLinkHandler {
   static void _goTab(BuildContext context, int index) {
     SessionManager.currentTabIndex.value = index;
     try {
-      final String location = GoRouterState.of(context).matchedLocation;
-      if (!location.startsWith('/main')) {
-        context.go('/main');
+      // Not GoRouterState: a tapped push passes the Navigator's own context,
+      // which has no route of its own.
+      final router = GoRouter.of(context);
+      if (router.routerDelegate.currentConfiguration.uri.path != '/main') {
+        router.go('/main');
       }
     } catch (_) {
       // Bila dipanggil di luar jangkauan router, perubahan tab tetap terpakai.
