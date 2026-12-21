@@ -75,6 +75,8 @@ class SessionManager {
   /// The verified token, or the one restored at startup that the server could
   /// not check yet.
   static String? get sessionToken => currentToken ?? _storedToken;
+
+  static const _unexpected = 'Terjadi kesalahan. Coba lagi beberapa saat lagi.';
   static final ValueNotifier<String> userEmailNotifier = ValueNotifier<String>(
     "",
   );
@@ -452,8 +454,9 @@ class SessionManager {
         'message': errorMsg,
         if (error is Map && error['code'] is String) 'code': error['code'],
       };
-    } catch (e) {
-      return {'success': false, 'message': 'Terjadi kesalahan: $e'};
+    } catch (_) {
+      // The text of an exception is not for users.
+      return {'success': false, 'message': _unexpected};
     }
   }
 
@@ -540,8 +543,9 @@ class SessionManager {
         }
       }
       return {'success': false, 'message': errorMsg};
-    } catch (e) {
-      return {'success': false, 'message': 'Terjadi kesalahan: $e'};
+    } catch (_) {
+      // The text of an exception is not for users.
+      return {'success': false, 'message': _unexpected};
     }
   }
 
@@ -613,8 +617,9 @@ class SessionManager {
             message;
       }
       return {'success': false, 'message': message};
-    } catch (e) {
-      return {'success': false, 'message': 'Terjadi kesalahan: $e'};
+    } catch (_) {
+      // The text of an exception is not for users.
+      return {'success': false, 'message': _unexpected};
     }
   }
 

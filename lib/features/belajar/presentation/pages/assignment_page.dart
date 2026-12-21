@@ -128,7 +128,11 @@ class _AssignmentPageState extends State<AssignmentPage>
       debugPrint('[AssignmentPage] Gagal memilih/membaca berkas: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Berkas tidak dapat dipilih atau dibaca: $e')),
+        const SnackBar(
+          content: Text(
+            'Berkas tidak dapat dipilih atau dibaca. Coba pilih berkas lain.',
+          ),
+        ),
       );
     }
   }
