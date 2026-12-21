@@ -862,6 +862,7 @@ void main() {
       pageContext,
       'Solder Station Digital 75W',
       'https://shopee.co.id/brader_parts',
+      productId: 12,
       storeName: 'BraderParts',
     );
     await tester.pumpAndSettle();

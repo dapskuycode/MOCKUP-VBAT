@@ -286,7 +286,9 @@ class SessionManager {
       await prefs.remove(_userRoleKey);
       await BookmarkHelper.resetForSession();
       await OfflineMediaManager.clearForSession();
-      return version == _sessionVersion && isLoggedIn.value;
+      final signedIn = version == _sessionVersion && isLoggedIn.value;
+      if (signedIn) unawaited(WishlistHelper.loadForCurrentUser());
+      return signedIn;
     } catch (_) {
       if (version == _sessionVersion) {
         _clearMemory();

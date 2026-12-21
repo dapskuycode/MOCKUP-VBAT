@@ -15,6 +15,67 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late FixtureAdapter server;
 
+  Future<void> signIn() async {
+    await SessionManager.saveSession(
+      token: 'fixture-token',
+      name: '',
+      email: '',
+    );
+    await pumpEventQueue();
+  }
+
+  test('signing in loads the wishlist of that account', () async {
+    await SessionManager.logout(revoke: false);
+    server.respond = (_) => jsonBody({
+      'status': 'success',
+      'data': [
+        {'id': 14, 'name': 'LCD'},
+      ],
+    });
+    await signIn();
+    expect(WishlistHelper.items.single['name'], 'LCD');
+    expect(WishlistHelper.itemsCountNotifier.value, 1);
+  });
+
+  testWidgets('an ad without a product does not offer the wishlist', (
+    tester,
+  ) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+    unawaited(
+      WishlistHelper.showMarketplaceSheet(context, 'Sponsor', 'https://shopee.co.id/x'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Buka Shopee'), findsOneWidget);
+    expect(find.text('Simpan ke wishlist'), findsNothing);
+    Navigator.of(context).pop();
+    await tester.pumpAndSettle();
+
+    unawaited(
+      WishlistHelper.showMarketplaceSheet(
+        context,
+        'LCD',
+        'https://shopee.co.id/x',
+        productId: 14,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Simpan ke wishlist'), findsOneWidget);
+    Navigator.of(context).pop();
+    await tester.pumpAndSettle();
+  });
+
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
@@ -24,14 +85,11 @@ void main() {
           r.path == '/auth/me' ? profile(7) : {'success': true, 'data': {}},
         ),
       );
-    await SessionManager.saveSession(
-      token: 'fixture-token',
-      name: '',
-      email: '',
-    );
     server = FixtureAdapter((_) => jsonBody({'status': 'success', 'data': []}));
     WishlistHelper.dioOverride = Dio()..httpClientAdapter = server;
     AnalyticsTracker.dio.httpClientAdapter = server;
+    await signIn();
+    server.requests.clear();
     WishlistHelper.clear();
   });
   tearDown(() async {
@@ -114,6 +172,8 @@ void main() {
   });
 
   test('an answer for the previous account is dropped', () async {
+    // Forget what the sign-in load stored.
+    await (await SharedPreferences.getInstance()).clear();
     final reply = Completer<ResponseBody>();
     server.respond = (_) => reply.future;
     final loading = WishlistHelper.loadForCurrentUser();

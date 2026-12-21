@@ -2299,7 +2299,7 @@ class PartnerLogoCardWidget extends StatelessWidget {
         : SponsorTierBadge.cleanTierName(rawTier);
     final String description =
         (data['description'] ??
-                'Mitra distribusi resmi & terverifikasi VBAT. Suku cadang asli bergaransi, tools presisi, dan pasokan rutin untuk alumni & teknisi VBAT.')
+                'Mitra resmi VBAT untuk alumni & teknisi VBAT.')
             .toString();
     final String? logoPath = data['image'] as String?;
 
@@ -2360,37 +2360,6 @@ class PartnerLogoCardWidget extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
-      IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: _buildGuaranteeTile(
-                tokens,
-                icon: SirkuitIconName.seal,
-                label: '100% ori',
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildGuaranteeTile(
-                tokens,
-                icon: SirkuitIconName.refund,
-                label: 'Garansi retur',
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildGuaranteeTile(
-                tokens,
-                icon: SirkuitIconName.truck,
-                label: 'Kirim cepat',
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 12),
       SirkuitButton(
         label: 'Lihat toko',
         onPressed: () {
@@ -2411,35 +2380,6 @@ class PartnerLogoCardWidget extends StatelessWidget {
         onPressed: () => Navigator.of(context).pop(),
       ),
     ]);
-  }
-
-  Widget _buildGuaranteeTile(
-    SirkuitColors tokens, {
-    required SirkuitIconName icon,
-    required String label,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-      decoration: BoxDecoration(
-        color: tokens.bgMuted,
-        borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SirkuitIcon(icon, size: 24),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: SirkuitTypography.labelSm(tokens.textPrimary),
-          ),
-        ],
-      ),
-    );
   }
 
   @override

@@ -3,8 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
-import 'package:vbat_ponsel/core/utils/app_config_store.dart';
-import 'package:vbat_ponsel/core/utils/camera_picker_helper.dart';
 
 class HomeHeaderSliver extends StatelessWidget {
   final String searchHint;
@@ -72,22 +70,6 @@ class HomeHeaderSliver extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (AppConfigStore.isEnabled('image_search_enabled'))
-                    GestureDetector(
-                      onTap: () => CameraPickerHelper.show(context),
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SirkuitSpacing.s4,
-                          vertical: SirkuitSpacing.s8,
-                        ),
-                        child: Icon(
-                          Icons.camera_alt_outlined,
-                          color: tokens.textTertiary,
-                          size: 20,
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),

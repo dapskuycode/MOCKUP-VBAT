@@ -68,6 +68,17 @@ void main() {
     expect(found, isEmpty);
   });
 
+  test('lib promises nothing the server does not keep and simulates nothing', () {
+    final claim = RegExp(r'100% ori|[Gg]aransi|\(Simulasi\)|minimal 70%');
+    final found = [
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File && file.path.endsWith('.dart'))
+          for (final match in claim.allMatches(file.readAsStringSync()))
+            '${file.path}: ${match[0]}',
+    ];
+    expect(found, isEmpty);
+  });
+
   testWidgets('a wishlist item without a store does not get a guessed one', (
     tester,
   ) async {
@@ -81,6 +92,34 @@ void main() {
     await show(tester, const WishlistPage());
     expect(find.text('Toko mitra'), findsOneWidget);
     expect(find.text('Sunshine Official'), findsNothing);
+  });
+
+  testWidgets('gender shows in Indonesian and is sent as the server stores it', (
+    tester,
+  ) async {
+    SessionManager.gender = 'male';
+    SessionManager.userName = 'Uji';
+    SessionManager.dioFactoryOverride = (o) => Dio(o)..httpClientAdapter = server;
+    addTearDown(() {
+      SessionManager.gender = null;
+      SessionManager.userNameNotifier.value = '';
+      SessionManager.dioFactoryOverride = null;
+    });
+    answers['/user/demographics'] = () => jsonBody({'status': 'success'});
+    await show(tester, EditProfilePage(apiClient: api()));
+    expect(find.text('Laki-laki'), findsOneWidget);
+    expect(find.text('male'), findsNothing);
+
+    await tester.tap(find.text('Laki-laki'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Perempuan').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan perubahan'));
+    await tester.pumpAndSettle();
+    final sent = server.requests.singleWhere(
+      (r) => r.path == '/user/demographics',
+    );
+    expect((sent.data as Map)['gender'], 'female');
   });
 
   group('region picker', () {

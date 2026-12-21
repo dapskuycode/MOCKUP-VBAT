@@ -103,4 +103,39 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('HelpCenterPage shows no built-in answers when /help/faqs fails', (
+    WidgetTester tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(393, 1400);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    var fail = true;
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.vbat.test/api/v1'));
+    dio.httpClientAdapter = FixtureAdapter(
+      (options) async => fail
+          ? jsonBody({'message': 'Server error'}, 500)
+          : jsonBody({
+              'data': [
+                {'question': 'Pertanyaan server', 'answer': 'Jawaban server'},
+              ],
+            }),
+    );
+
+    await tester.pumpWidget(
+      _wrapRouter(HelpCenterPage(apiClient: ApiClient(dio: dio))),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('70%'), findsNothing);
+    expect(find.textContaining('garansi'), findsNothing);
+    expect(find.text('Coba lagi'), findsOneWidget);
+
+    fail = false;
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pertanyaan server'), findsOneWidget);
+    expect(find.text('Coba lagi'), findsNothing);
+  });
 }

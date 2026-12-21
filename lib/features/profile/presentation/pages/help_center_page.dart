@@ -28,42 +28,12 @@ class _FaqEntry {
 }
 
 class _HelpCenterPageState extends State<HelpCenterPage> {
-  static const List<_FaqEntry> _faqs = [
-    _FaqEntry(
-      question: 'Kenapa video tidak bisa dipercepat?',
-      answer:
-          'Materi pokok wajib ditonton minimal 70% sebagai syarat sertifikat, jadi tombol percepat dan lewati dimatikan.',
-    ),
-    _FaqEntry(
-      question: 'Kapan Hardware Solution terbuka?',
-      answer:
-          'Panduan Hardware Solution terbuka setelah kamu menyelesaikan syarat belajar dasar di kelas terkait.',
-    ),
-    _FaqEntry(
-      question: 'Apa yang terjadi setelah Januari 2027?',
-      answer:
-          'Sertifikat dan KTA digital tetap aktif seumur hidup, sementara akses materi video terbaru mengikuti status langganan aktif.',
-    ),
-    _FaqEntry(
-      question: 'Bagaimana memverifikasi sertifikat?',
-      answer:
-          'Pindai QR pada sertifikat atau KTA digital untuk membuka halaman verifikasi publik resmi VBAT Ponsel.',
-    ),
-    _FaqEntry(
-      question: 'Bagaimana cara klaim garansi baterai/LCD?',
-      answer:
-          'Pastikan segel distributor tidak rusak. Sertakan video unboxing dan tes nyala produk lalu hubungi tim retur mitra via marketplace terkait.',
-    ),
-    _FaqEntry(
-      question: 'Metode pembayaran apa saja yang tersedia?',
-      answer:
-          'Mendukung Transfer Bank, Virtual Account, E-Wallet, dan QRIS melalui Midtrans.',
-    ),
-  ];
-
   final TextEditingController _searchController = TextEditingController();
   final Set<int> _expandedIndices = {0};
+  // Only the admin's answers: built-in ones went stale and promised rules the server does not keep.
   List<_FaqEntry> _remoteFaqs = const [];
+  bool _loading = true;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -75,6 +45,12 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
 
   Future<void> _loadRemoteFaqs() async {
     final client = widget.apiClient ?? ApiClient(dio: Dio());
+    if (_failed) {
+      setState(() {
+        _failed = false;
+        _loading = true;
+      });
+    }
     try {
       final faqRes = await client.get('/help/faqs');
       final body = faqRes.data is Map ? faqRes.data as Map : const {};
@@ -89,10 +65,20 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
           )
           .where((e) => e.question.isNotEmpty && e.answer.isNotEmpty)
           .toList(growable: false);
-      if (mounted && loaded.isNotEmpty) {
-        setState(() => _remoteFaqs = loaded);
+      if (mounted) {
+        setState(() {
+          _remoteFaqs = loaded;
+          _loading = false;
+        });
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
+    }
   }
 
   void _onThemeChanged() {
@@ -108,8 +94,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
 
   List<MapEntry<int, _FaqEntry>> get _filteredFaqs {
     final query = _searchController.text.trim().toLowerCase();
-    final source = _remoteFaqs.isNotEmpty ? _remoteFaqs : _faqs;
-    final entries = source.asMap().entries;
+    final entries = _remoteFaqs.asMap().entries;
     if (query.isEmpty) {
       return entries.take(4).toList();
     }
@@ -411,7 +396,25 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                     style: SirkuitTypography.titleSm(tokens.textPrimary),
                   ),
                   const SizedBox(height: 14),
-                  if (visibleFaqs.isEmpty)
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_failed)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32),
+                      child: SirkuitStateView(
+                        icon: SirkuitIconName.info,
+                        hue: SirkuitIconHue.amber,
+                        title: 'Tanya jawab gagal dimuat',
+                        description:
+                            'Periksa koneksi internet, lalu coba lagi. Bantuan tetap bisa lewat email.',
+                        actionLabel: 'Coba lagi',
+                        onAction: _loadRemoteFaqs,
+                      ),
+                    )
+                  else if (visibleFaqs.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 32),
                       child: SirkuitStateView(

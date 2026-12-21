@@ -501,7 +501,8 @@ class WishlistHelper {
                     label: 'Buka $platform',
                     onPressed: () => Navigator.of(ctx).pop(true),
                   ),
-                  if (offerWishlist) ...[
+                  // An ad without a product id cannot be saved on the server.
+                  if (offerWishlist && (productId != null || alreadySaved)) ...[
                     const SizedBox(height: SirkuitSpacing.s8),
                     SirkuitButton(
                       label: alreadySaved

@@ -76,7 +76,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _ytController = TextEditingController(text: SessionManager.youtube ?? '');
 
     _selectedBirthDate = SessionManager.birthDate;
-    _selectedGender = SessionManager.gender;
+    // The server stores male/female; older rows may still hold the Indonesian word.
+    _selectedGender = switch (SessionManager.gender?.trim().toLowerCase()) {
+      'male' || 'laki-laki' => 'male',
+      'female' || 'perempuan' => 'female',
+      _ => null,
+    };
     _selectedProvinsi = SessionManager.province;
     _selectedKota = SessionManager.city;
   }
@@ -738,7 +743,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 _DropdownField(
                   label: 'Jenis kelamin',
                   hint: 'Pilih jenis kelamin',
-                  items: const ['Laki-laki', 'Perempuan'],
+                  items: const ['male', 'female'],
+                  labels: const {'male': 'Laki-laki', 'female': 'Perempuan'},
                   selected: _selectedGender,
                   onChanged: (val) => setState(() => _selectedGender = val),
                 ),
@@ -979,12 +985,16 @@ class _DropdownField extends StatelessWidget {
   final String? selected;
   final ValueChanged<String?> onChanged;
 
+  /// Shown instead of the value itself, when given.
+  final Map<String, String> labels;
+
   const _DropdownField({
     required this.label,
     required this.hint,
     required this.items,
     required this.selected,
     required this.onChanged,
+    this.labels = const {},
   });
 
   @override
@@ -1032,7 +1042,7 @@ class _DropdownField extends StatelessWidget {
                     (item) => DropdownMenuItem<String>(
                       value: item,
                       child: Text(
-                        item,
+                        labels[item] ?? item,
                         style: SirkuitTypography.bodyMd(tokens.textPrimary),
                       ),
                     ),
