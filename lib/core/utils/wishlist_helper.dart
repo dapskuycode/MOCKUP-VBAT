@@ -14,6 +14,9 @@ import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 
 class WishlistHelper {
+  @visibleForTesting
+  static Dio? dioOverride;
+
   // Simpan data wishlist - mulai KOSONG agar terisolasi per pengguna
   static final List<Map<String, String>> items = [];
   static final ValueNotifier<int> itemsCountNotifier = ValueNotifier<int>(0);
@@ -54,8 +57,8 @@ class WishlistHelper {
 
       // Sinkronisasi data wishlist dengan backend jika pengguna login
       if (SessionManager.userEmail.isNotEmpty || SessionManager.userId != null) {
-        final dio = Dio(
-          BaseOptions(
+        final dio = (dioOverride ?? Dio())
+          ..options = BaseOptions(
             baseUrl: SessionManager.apiBaseUrl,
             connectTimeout: const Duration(seconds: 4),
             receiveTimeout: const Duration(seconds: 4),
@@ -64,29 +67,26 @@ class WishlistHelper {
               if (SessionManager.currentToken != null)
                 'Authorization': 'Bearer ${SessionManager.currentToken}',
             },
-          ),
-        );
+          );
 
         // Backend identifies the user from the Sanctum token; never put email in the URL (BUG-038).
         final res = await dio.get('/wishlist/user');
         if (res.statusCode == 200 && res.data['status'] == 'success') {
           final List backendData = res.data['data'] ?? [];
-          if (backendData.isNotEmpty) {
-            items.clear();
-            for (final item in backendData) {
-              items.add({
-                'id': item['id'],
-                'name': item['name']?.toString() ?? '',
-                'price': item['price']?.toString() ?? '',
-                'image': item['image']?.toString() ?? '',
-                'partner': item['partner']?.toString() ?? '',
-                'tier': item['tier']?.toString() ?? '',
-                'partner_logo': item['partner_logo']?.toString() ?? '',
-                'link': item['link']?.toString() ?? '',
-              });
-            }
-            await prefs.setString(_storageKey, jsonEncode(items));
+          items.clear();
+          for (final item in backendData) {
+            items.add({
+              'id': item['id']?.toString() ?? '',
+              'name': item['name']?.toString() ?? '',
+              'price': item['price']?.toString() ?? '',
+              'image': item['image']?.toString() ?? '',
+              'partner': item['partner']?.toString() ?? '',
+              'tier': item['tier']?.toString() ?? '',
+              'partner_logo': item['partner_logo']?.toString() ?? '',
+              'link': item['link']?.toString() ?? '',
+            });
           }
+          await prefs.setString(_storageKey, jsonEncode(items));
         }
       }
       itemsCountNotifier.value = items.length;
@@ -163,18 +163,20 @@ class WishlistHelper {
     return items.any((element) => element["name"] == productName);
   }
 
-  static bool toggleWishlist(BuildContext context, Map<String, String> item) {
+  static bool toggleWishlist(BuildContext context, Map<String, dynamic> item) {
     if (!SessionManager.isLoggedIn.value) {
       context.push('/login');
       return false;
     }
 
-    final index = items.indexWhere((element) => element["name"] == item["name"]);
+    final String name = item["name"]?.toString() ?? '';
+    final index = items.indexWhere((element) => element["name"] == name);
     final isAdded = index == -1;
     if (isAdded) {
-      items.add(item);
+      // Product ids arrive from the API as numbers.
+      items.add(item.map((key, value) => MapEntry(key, value?.toString() ?? '')));
       _save();
-      AnalyticsTracker.trackWishlist(productName: item["name"], isAdded: true);
+      AnalyticsTracker.trackWishlist(productName: name, isAdded: true);
       SirkuitStatePresets.showSuccessSnackBar(
         context,
         'Disimpan ke wishlist',
@@ -184,7 +186,7 @@ class WishlistHelper {
     } else {
       items.removeAt(index);
       _save();
-      AnalyticsTracker.trackWishlist(productName: item["name"], isAdded: false);
+      AnalyticsTracker.trackWishlist(productName: name, isAdded: false);
       SirkuitStatePresets.showSnackBar(
         context,
         message: 'Dihapus dari wishlist',
