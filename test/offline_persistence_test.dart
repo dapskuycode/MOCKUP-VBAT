@@ -258,6 +258,20 @@ void main() {
     expect(OfflineMediaManager.activeLicensesForCurrentUser, isEmpty);
   });
 
+  test('logout asks the server to free the licenses of this phone without waiting', () async {
+    await download();
+    final revoked = <String>[];
+    adapter.respond = (r) {
+      revoked.add('${r.path} ${r.headers['Authorization']}');
+      return Completer<ResponseBody>().future; // the server never answers
+    };
+    await SessionManager.logout(revoke: false).timeout(const Duration(seconds: 2));
+    await pumpEventQueue();
+    expect(revoked, ['/lms/offline/licenses/$_licenseId/revoke Bearer $_token']);
+    expect(files(), isEmpty);
+    expect(SessionManager.isLoggedIn.value, isFalse);
+  });
+
   test('a 401 ends the session and deletes the library', () async {
     await download();
     adapter.respond = (r) => jsonBody({'message': 'Unauthenticated.'}, 401);
@@ -525,6 +539,43 @@ void main() {
     expect(find.byType(OfflineDownloadsPage), findsOneWidget);
     expect(find.textContaining('Fixture PDF offline'), findsOneWidget);
     expect(SessionManager.isLoggedIn.value, isFalse);
+    // The bar measures against the server quota, and the 24-hour rule is told.
+    expect(find.textContaining('dari 100 MB dipakai'), findsOneWidget);
+    expect(find.textContaining('kembali online dalam 24 jam'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('going on as a guest warns before it deletes the downloads', (tester) async {
+    await tester.runAsync(download);
+    await tester.runAsync(restartOffline);
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    AppRouter.router.go('/login');
+    await tester.pumpWidget(MaterialApp.router(routerConfig: AppRouter.router));
+    await tester.pump();
+
+    Future<void> tapGuest() async {
+      await tester.ensureVisible(find.text('Masuk sebagai tamu'));
+      await tester.tap(find.text('Masuk sebagai tamu'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    await tapGuest();
+    expect(find.text('Hapus bacaan offline?'), findsOneWidget);
+    await tester.tap(find.text('Batal'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(files(), isNotEmpty);
+    expect(OfflineMediaManager.activeLicensesForCurrentUser, hasLength(1));
+
+    await tapGuest();
+    await tester.tap(find.text('Hapus dan lanjut'));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump();
+    expect(files(), isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 30)); // timers of the home page
   });
 }

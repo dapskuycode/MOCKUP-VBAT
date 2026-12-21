@@ -362,7 +362,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
     final String ebookFormatted = _formatBytes(ebookBytes);
     final double totalBarRatio = totalBytes == 0
         ? 0.0
-        : (totalBytes / (500 * 1024 * 1024)).clamp(0.06, 1.0);
+        : (totalBytes / OfflineMediaManager.quotaBytes).clamp(0.06, 1.0);
     final double videoPortion = totalBytes == 0
         ? 0.0
         : ((videoQueuedMb * 1024 * 1024) / totalBytes) * totalBarRatio;
@@ -448,7 +448,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                                 ),
                               ),
                               Text(
-                                '$totalFormatted dipakai',
+                                '$totalFormatted dari ${OfflineMediaManager.quotaBytes ~/ (1024 * 1024)} MB dipakai',
                                 style: SirkuitTypography.labelMd(
                                   tokens.textSecondary,
                                 ),
@@ -507,6 +507,13 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                                 tokens: tokens,
                               ),
                             ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Bacaan offline hanya dihitung bila HP kembali online dalam 24 jam setelah membaca.',
+                            style: SirkuitTypography.bodySm(
+                              tokens.textSecondary,
+                            ),
                           ),
                           const SizedBox(height: 10),
                           Divider(height: 1, color: tokens.borderDefault),

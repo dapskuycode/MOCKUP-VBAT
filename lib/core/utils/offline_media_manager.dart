@@ -265,6 +265,9 @@ class OfflineMediaManager {
   static const String _defaultDeviceId = 'vbat-device-default';
   static const int clockSkewToleranceSeconds = 300; // 5 minutes
   static const int maxFileBytes = 10 * 1024 * 1024;
+
+  /// The server's limit for the offline PDFs of one account on one device.
+  static const int quotaBytes = 100 * 1024 * 1024;
   static const int _keptRejections = 50;
 
   static String currentDeviceId = _defaultDeviceId;
@@ -910,19 +913,30 @@ class OfflineMediaManager {
 
   /// Deletes every download on this phone and frees their server quota.
   static Future<void> removeAll() async {
-    final licenses = activeLicensesForCurrentUser;
-    if (SessionManager.isLoggedIn.value) {
-      final dio = _client();
-      for (final l in licenses) {
-        try {
-          await dio.post(
-            '/lms/offline/licenses/${l.licenseId}/revoke',
-            data: {'reason': 'client_removed'},
-          );
-        } catch (_) {}
-      }
-    }
+    if (SessionManager.isLoggedIn.value) await _revokeAll('client_removed');
     await clearForSession();
+  }
+
+  /// Logout: frees this phone's server quota as a best effort; never waits.
+  /// Must run while the session token is still set.
+  static void revokeOnLogout() {
+    if (SessionManager.isLoggedIn.value) unawaited(_revokeAll('logout'));
+  }
+
+  // All requests are built now, so they carry the token of this session.
+  static Future<void> _revokeAll(String reason) {
+    final licenses = activeLicensesForCurrentUser;
+    if (licenses.isEmpty) return Future.value();
+    final dio = _client();
+    return Future.wait([
+      for (final l in licenses)
+        dio
+            .post(
+              '/lms/offline/licenses/${l.licenseId}/revoke',
+              data: {'reason': reason},
+            )
+            .then<void>((_) {}, onError: (_) {}),
+    ]);
   }
 
   /// Queues one reading event; it is sent when a verified session is online.

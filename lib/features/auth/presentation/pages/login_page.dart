@@ -103,6 +103,37 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  /// Going on as a guest ends the stored session, which deletes its downloads.
+  Future<void> _continueAsGuest() async {
+    if (OfflineMediaManager.activeLicensesForCurrentUser.isNotEmpty) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Hapus bacaan offline?'),
+          content: const Text(
+            'Masuk sebagai tamu menghapus semua PDF yang tersimpan di HP ini. Untuk menyimpannya, masuk dengan akun Anda.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: ThemeManager.tokens(ctx).statusDanger,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Hapus dan lanjut'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    SessionManager.logout();
+    context.go('/main');
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
@@ -369,10 +400,7 @@ class _LoginPageState extends State<LoginPage> {
                       SirkuitButton(
                         label: 'Masuk sebagai tamu',
                         variant: SirkuitButtonVariant.tertiary,
-                        onPressed: () {
-                          SessionManager.logout();
-                          context.go('/main');
-                        },
+                        onPressed: _continueAsGuest,
                       ),
                     ],
                   ),

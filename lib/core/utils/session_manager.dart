@@ -708,6 +708,7 @@ class SessionManager {
       if (PushNotificationService.pushRegistered)
         PushNotificationService.revokePushToken(),
     ]);
+    OfflineMediaManager.revokeOnLogout();
     _sessionVersion++;
     final version = _sessionVersion;
     _clearMemory();
