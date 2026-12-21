@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/utils/app_config_store.dart';
 import '../../../../core/utils/session_manager.dart';
 
 class ResultsFailure implements Exception {
@@ -50,6 +51,7 @@ class ResultsRepository {
             _credential(row);
           }
         }
+        if (actual == 'credentials') await _hideUntrustedLinks(rows);
         if (_id(d['page']) != page) throw const FormatException();
         return ResultsPageData(rows, page, _id(d['last_page']));
       });
@@ -181,19 +183,44 @@ class ResultsRepository {
         !['valid', 'revoked'].contains(d['status'])) {
       throw const FormatException();
     }
-    if (d['verification_url'] != null) {
-      final uri = Uri.parse(d['verification_url'] as String);
-      final base = Uri.parse(api.dio.options.baseUrl);
-      if (uri.scheme != base.scheme ||
-          uri.host != base.host ||
-          uri.port != base.port ||
-          !uri.path.startsWith(
-            '${base.path.replaceFirst(RegExp(r'/$'), '')}/lms/credentials/verify/',
-          )) {
-        throw const FormatException();
-      }
+  }
+
+  /// The certificate itself is valid without its link, so an unknown link is
+  /// dropped instead of failing the whole list.
+  Future<void> _hideUntrustedLinks(List<Map<String, dynamic>> rows) async {
+    bool untrusted(Map<String, dynamic> d) =>
+        d['verification_url'] != null && !_trustedLink(d['verification_url']);
+    if (!rows.any(untrusted)) return;
+    // The public website may live on another domain than the API.
+    await AppConfigStore.ensureLoaded();
+    for (final row in rows.where(untrusted)) {
+      row['verification_url'] = null;
     }
   }
+
+  bool _trustedLink(Object? link) {
+    final uri = link is String ? Uri.tryParse(link) : null;
+    if (uri == null) return false;
+    bool under(String address, String path) {
+      final base = Uri.parse(address);
+      return uri.scheme == base.scheme &&
+          uri.host == base.host &&
+          uri.port == base.port &&
+          uri.path.startsWith(
+            '${base.path.replaceFirst(RegExp(r'/$'), '')}$path',
+          );
+    }
+
+    return under(AppConfigStore.publicWebUrl, '/verify/') &&
+            _uuid.hasMatch(uri.pathSegments.last) ||
+        // Servers before the public page send the API address.
+        under(api.dio.options.baseUrl, '/lms/credentials/verify/');
+  }
+
+  static final _uuid = RegExp(
+    r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
+    caseSensitive: false,
+  );
 
   static Map<String, dynamic> _map(dynamic v) =>
       Map<String, dynamic>.from(v as Map);

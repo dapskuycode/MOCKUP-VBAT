@@ -9,7 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vbat_ponsel/core/config/app_config.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/results_repository.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_results_page.dart';
@@ -103,7 +105,7 @@ void main() {
     },
   );
   test(
-    'pending history rejects provisional scores and foreign verification URLs',
+    'pending history rejects provisional scores',
     () async {
       final pending = <String, dynamic>{
         'id': 2,
@@ -129,22 +131,114 @@ void main() {
       pending['score'] = null;
       pending['passed'] = false;
       expect((await repository.load('history', 1)).items.single['score'], null);
-      final cert = credential()
-        ..['verification_url'] = 'https://outside.invalid/verify/fixture';
+    },
+  );
+  group('verification link', () {
+    const token = '0b6f3f0e-6a1c-4a57-9a3e-1f2d3c4b5a69';
+    final api = Uri.parse(AppConfig.apiBaseUrl);
+    late FixtureAdapter config;
+    setUp(() async {
+      config = FixtureAdapter((_) => jsonBody({'success': true, 'data': {}}));
+      AppConfigStore.dioOverride = Dio()..httpClientAdapter = config;
+      await AppConfigStore.ensureLoaded(force: true);
+      AppConfigStore.clearMemory();
+      config.requests.clear();
+    });
+    tearDown(() async {
+      config.respond = (_) => jsonBody({'success': true, 'data': {}});
+      await AppConfigStore.ensureLoaded(force: true);
+      AppConfigStore.dioOverride = null;
+    });
+    void publicWebUrl(String url) => config.respond = (_) => jsonBody({
+      'success': true,
+      'data': {'public_web_url': url},
+    });
+    Future<List<Object?>> links(List<Object?> urls) async {
       adapter.respond = (_) => jsonBody({
         'success': true,
         'data': {
-          'items': [cert],
+          'items': [
+            for (final url in urls) credential()..['verification_url'] = url,
+          ],
           'page': 1,
           'last_page': 1,
         },
       });
-      await expectLater(
-        repository.load('credentials', 1),
-        throwsA(isA<ResultsFailure>()),
+      final data = await repository.load('credentials', 1);
+      return [for (final row in data.items) row['verification_url']];
+    }
+
+    test('accepts the page on the public website, loading its address '
+        'only when needed', () async {
+      publicWebUrl('https://contoh.test');
+      expect(await links([null, '${api.origin}/verify/$token']), [
+        null,
+        '${api.origin}/verify/$token',
+      ]);
+      expect(config.requests, isEmpty);
+      final urls = [
+        'https://contoh.test/verify/$token',
+        'https://contoh.test/verify/${token.toUpperCase()}',
+      ];
+      expect(await links(urls), urls);
+      expect(await links(urls), urls);
+      expect(config.requests, hasLength(1));
+    });
+
+    test('still accepts the API link of an older server', () async {
+      publicWebUrl('https://contoh.test');
+      await AppConfigStore.ensureLoaded(force: true);
+      final old =
+          '${AppConfig.apiBaseUrl.replaceFirst(RegExp(r'/$'), '')}'
+          '/lms/credentials/verify/$token';
+      expect(await links([old]), [old]);
+    });
+
+    test('hides only the links it cannot trust', () async {
+      publicWebUrl('https://contoh.test');
+      const good = 'https://contoh.test/verify/$token';
+      expect(
+        await links([
+          'https://outside.invalid/verify/$token',
+          'https://contoh.test@outside.invalid/verify/$token',
+          'http://contoh.test/verify/$token',
+          'https://contoh.test:8443/verify/$token',
+          'https://contoh.test/verify/bukan-uuid',
+          'https://contoh.test/lain/$token',
+          'javascript:alert(1)',
+          'https://[',
+          7,
+          good,
+        ]),
+        [...List<Object?>.filled(9, null), good],
       );
-    },
-  );
+    });
+
+    test('keeps the list when the app config cannot be loaded', () async {
+      config.respond = (o) => throw DioException.connectionError(
+        requestOptions: o,
+        reason: 'offline',
+      );
+      expect(
+        await links([
+          'https://contoh.test/verify/$token',
+          'https://contoh.test/verify/$token',
+        ]),
+        [null, null],
+      );
+      expect(config.requests, hasLength(1), reason: 'once per list');
+    });
+
+    test('issuing and changing visibility survive an odd link', () async {
+      adapter.respond = (_) => jsonBody({
+        'success': true,
+        'data': credential()
+          ..['verification_url'] = 'https://outside.invalid/verify/$token',
+      });
+      await repository.issue(4);
+      await repository.visibility(9, true);
+    });
+  });
   test(
     'issuance and privacy mutations use canonical routes without client identity',
     () async {
