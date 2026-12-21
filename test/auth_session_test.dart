@@ -12,6 +12,8 @@ import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:vbat_ponsel/features/auth/presentation/pages/login_page.dart';
 
+import 'lms_access_test.dart' show snapshot;
+
 class FixtureAdapter implements HttpClientAdapter {
   FutureOr<ResponseBody> Function(RequestOptions) respond;
   final requests = <RequestOptions>[];
@@ -403,5 +405,70 @@ void main() {
     final throttled = await reset();
     expect(throttled['success'], isFalse);
     expect(throttled['message'], startsWith('Terlalu banyak percobaan'));
+  });
+
+  group('verified session', () {
+    Future<String?> storedToken() =>
+        const FlutterSecureStorage().read(key: 'vbat_auth_token');
+
+    Future<void> signIn({bool android = false, String? expires}) async {
+      adapter.respond = (request) => switch (request.path) {
+        '/auth/me' => jsonBody(profile(7)),
+        '/entitlements/access' => jsonBody(
+          snapshot(android: android, expires: expires),
+        ),
+        _ => jsonBody({'success': true}),
+      };
+      expect(
+        await SessionManager.saveSession(token: 'token7', name: '', email: ''),
+        isTrue,
+      );
+    }
+
+    final unreachable = <String, FutureOr<ResponseBody> Function(RequestOptions)>{
+      'offline': (o) => throw DioException.connectionError(
+        requestOptions: o,
+        reason: 'offline',
+      ),
+      'server error': (_) => jsonBody({'message': 'Unavailable'}, 503),
+      'unexpected body': (_) => jsonBody({'success': false}),
+      'unreadable profile': (_) => jsonBody({
+        'success': true,
+        'data': {'id': 'x'},
+      }),
+    };
+
+    for (final MapEntry(key: name, value: respond) in unreachable.entries) {
+      test('profile refresh keeps the session: $name', () async {
+        await signIn(android: true);
+        adapter.respond = respond;
+        expect(await SessionManager.fetchProfileFromBackend(), isFalse);
+        expect(SessionManager.isLoggedIn.value, isTrue);
+        expect(SessionManager.currentToken, 'token7');
+        expect(SessionManager.membershipNumber, 'KTA-7');
+        expect(await storedToken(), 'token7');
+      });
+
+      test('cached token is not a login at startup: $name', () async {
+        await signIn(android: true);
+        adapter.respond = respond;
+        await SessionManager.initSession();
+        expect(SessionManager.isLoggedIn.value, isFalse);
+        expect(SessionManager.currentToken, isNull);
+        expect(SessionManager.canAccessCourse('android'), isFalse);
+        expect(await storedToken(), 'token7', reason: 'retried next start');
+      });
+    }
+
+    for (final status in [401, 403]) {
+      test('a $status on profile refresh ends the session', () async {
+        await signIn(android: true);
+        adapter.respond = (_) => jsonBody({'message': 'Ditolak'}, status);
+        expect(await SessionManager.fetchProfileFromBackend(), isFalse);
+        expect(SessionManager.isLoggedIn.value, isFalse);
+        expect(SessionManager.currentToken, isNull);
+        expect(await storedToken(), isNull);
+      });
+    }
   });
 }

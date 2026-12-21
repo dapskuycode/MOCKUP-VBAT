@@ -678,12 +678,12 @@ class SessionManager {
       if (res.statusCode != 200 ||
           res.data is! Map ||
           res.data['success'] != true) {
-        _clearMemory();
+        _dropUnverifiedSession();
         return false;
       }
       final data = Map<String, dynamic>.from(res.data['data'] as Map);
       if (data['id'] is! int || data['email'] is! String) {
-        _clearMemory();
+        _dropUnverifiedSession();
         return false;
       }
       userId = data['id'] as int;
@@ -713,17 +713,27 @@ class SessionManager {
       return version == _sessionVersion && currentToken == token;
     } on DioException catch (e) {
       if (version != _sessionVersion || currentToken != token) return false;
-      _clearMemory();
       if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
+        _clearMemory();
         final prefs = await SharedPreferences.getInstance();
         await prefs.remove(_tokenKey);
         await _writeToken(null, version);
+      } else {
+        _dropUnverifiedSession();
       }
       return false;
     } catch (_) {
-      if (version == _sessionVersion && currentToken == token) _clearMemory();
+      if (version == _sessionVersion && currentToken == token) {
+        _dropUnverifiedSession();
+      }
       return false;
     }
+  }
+
+  /// A failed profile request proves nothing about a session the server already
+  /// verified, but a cached token that was never verified is not a login.
+  static void _dropUnverifiedSession() {
+    if (!isLoggedIn.value) _clearMemory();
   }
 
   /// Hapus akun sendiri (DELETE /api/v1/auth/account) dengan verifikasi kata sandi saat ini.
