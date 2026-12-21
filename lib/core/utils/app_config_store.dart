@@ -30,7 +30,9 @@ class AppConfigStore {
   }
 
   static String supportWhatsapp = '62811268717';
-  static String vipWhatsapp = '62811268717';
+
+  /// Pak Tomi's number; the server sends it only to users with class access.
+  static String? vipWhatsapp;
   static String communityWhatsapp = '62811268717';
 
   static Map<String, bool> features = {
@@ -47,6 +49,15 @@ class AppConfigStore {
   static bool isEnabled(String key, {bool fallback = false}) =>
       features[key] ?? fallback;
 
+  /// Forgets what belongs to the signed-in user, including replies still on
+  /// their way.
+  static void clearMemory() {
+    _request++;
+    _loaded = false;
+    vipWhatsapp = null;
+    revision.value++;
+  }
+
   static Future<void> ensureLoaded({bool force = false}) async {
     if (_loaded && !force) return;
     final request = ++_request;
@@ -57,10 +68,12 @@ class AppConfigStore {
       final data = res.data is Map ? res.data['data'] : null;
       if (data is Map) {
         final sWa = data['support_whatsapp']?.toString().trim() ?? '';
-        final vWa = data['vip_whatsapp']?.toString().trim() ?? '';
+        final vWa =
+            data['vip_whatsapp']?.toString().replaceAll(RegExp(r'[^0-9]'), '') ??
+            '';
         final cWa = data['community_whatsapp']?.toString().trim() ?? '';
         if (sWa.isNotEmpty) supportWhatsapp = sWa;
-        if (vWa.isNotEmpty) vipWhatsapp = vWa;
+        vipWhatsapp = vWa.isEmpty ? null : vWa;
         if (cWa.isNotEmpty) communityWhatsapp = cWa;
         _publicWebUrl = _webUrl(data['public_web_url']);
 

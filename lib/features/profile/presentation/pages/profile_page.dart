@@ -117,18 +117,8 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _openWhatsAppSupport(bool isPremium) async {
-    if (!isPremium) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Fitur Dukungan Bantuan Khusus Pengguna Langganan/Premium',
-          ),
-        ),
-      );
-      return;
-    }
-    final Uri waUri = Uri.parse('https://wa.me/${AppConfigStore.supportWhatsapp}');
+  Future<void> _openVipWhatsApp(String number) async {
+    final Uri waUri = Uri.parse('https://wa.me/$number');
     if (!await launchUrl(waUri, mode: LaunchMode.externalApplication)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -440,9 +430,14 @@ class _ProfilePageState extends State<ProfilePage> {
                         ]),
 
                         // --- 7. Menu: AKUN & LANGGANAN (`12:959`) ---
-                        ValueListenableBuilder<bool>(
-                          valueListenable: SessionManager.isPremium,
-                          builder: (context, isPremium, _) {
+                        ListenableBuilder(
+                          listenable: Listenable.merge([
+                            SessionManager.isPremium,
+                            AppConfigStore.revision,
+                          ]),
+                          builder: (context, _) {
+                            final isPremium = SessionManager.isPremium.value;
+                            final vipNumber = AppConfigStore.vipWhatsapp;
                             return _buildMenuSection(
                               'AKUN & LANGGANAN',
                               tokens,
@@ -471,14 +466,15 @@ class _ProfilePageState extends State<ProfilePage> {
                                   tokens,
                                   onTap: () => context.push('/wishlist'),
                                 ),
-                                _buildMenuItem(
-                                  SirkuitIconName.chat,
-                                  SirkuitIconHue.blue,
-                                  'Konsultasi WA Pak Tomi',
-                                  tokens,
-                                  trailingText: 'Premium',
-                                  onTap: () => _openWhatsAppSupport(isPremium),
-                                ),
+                                if (isPremium && vipNumber != null)
+                                  _buildMenuItem(
+                                    SirkuitIconName.chat,
+                                    SirkuitIconHue.blue,
+                                    'Konsultasi WA Pak Tomi',
+                                    tokens,
+                                    trailingText: 'Premium',
+                                    onTap: () => _openVipWhatsApp(vipNumber),
+                                  ),
                               ],
                             );
                           },

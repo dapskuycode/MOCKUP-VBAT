@@ -58,67 +58,18 @@ class _ForumPageState extends State<ForumPage> {
   bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
 
-  Future<void> _handleVipConsultation(BuildContext context, bool isMember) async {
-    if (isMember) {
-      final text = Uri.encodeComponent(
-        'Halo Tim Support VBAT Official, saya member KTA ${SessionManager.membershipNumber} (${SessionManager.userName}) ingin berkonsultasi mengenai materi pembelajaran & teknis ponsel.',
-      );
-      final Uri waUri = Uri.parse(
-        'https://wa.me/${AppConfigStore.vipWhatsapp}?text=$text',
-      );
-      if (!await launchUrl(waUri, mode: LaunchMode.externalApplication)) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Gagal membuka WhatsApp')),
-          );
-        }
+  Future<void> _openVipConsultation(BuildContext context, String number) async {
+    final String kta = SessionManager.membershipNumber;
+    final text = Uri.encodeComponent(
+      'Halo Tim Support VBAT Official, saya member${kta.isEmpty ? '' : ' KTA $kta'} (${SessionManager.userName}) ingin berkonsultasi mengenai materi pembelajaran & teknis ponsel.',
+    );
+    final Uri waUri = Uri.parse('https://wa.me/$number?text=$text');
+    if (!await launchUrl(waUri, mode: LaunchMode.externalApplication)) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal membuka WhatsApp')),
+        );
       }
-    } else {
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: _tokens.bgSurface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-          ),
-          title: Row(
-            children: [
-              const SirkuitIcon(SirkuitIconName.crown, size: 22),
-              const SizedBox(width: SirkuitSpacing.s8),
-              Expanded(
-                child: Text(
-                  'Konsultasi WhatsApp VIP',
-                  style: SirkuitTypography.titleSm(_tokens.textPrimary),
-                ),
-              ),
-            ],
-          ),
-          content: Text(
-            'Layanan pendampingan WhatsApp VIP dan Ruang Konsultasi teknisi hanya tersedia bagi member yang membeli Kelas Android, iPhone, atau Bundling.',
-            style: SirkuitTypography.bodyMd(_tokens.textSecondary),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Nanti Saja'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                context.push('/pricelist');
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: _tokens.actionPrimary,
-                foregroundColor: _tokens.actionOnPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
-                ),
-              ),
-              child: const Text('Lihat Paket Belajar'),
-            ),
-          ],
-        ),
-      );
     }
   }
 
@@ -355,57 +306,61 @@ class _ForumPageState extends State<ForumPage> {
     bool isDark,
   ) {
     return [
-      ValueListenableBuilder<Set<String>>(
-        valueListenable: SessionManager.activeEntitlements,
-        builder: (context, entitlements, _) {
-          final bool isMember =
-              SessionManager.hasPermanentMembership ||
-              SessionManager.isPremium.value;
-          return Material(
-            color: tokens.bgBrand,
-            borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-            child: InkWell(
-              onTap: () => _handleVipConsultation(context, isMember),
+      ListenableBuilder(
+        listenable: Listenable.merge([
+          SessionManager.isPremium,
+          AppConfigStore.revision,
+        ]),
+        builder: (context, _) {
+          final vipNumber = AppConfigStore.vipWhatsapp;
+          if (!SessionManager.isPremium.value || vipNumber == null) {
+            return const SizedBox.shrink();
+          }
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Material(
+              color: tokens.bgBrand,
               borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    const SirkuitIcon(SirkuitIconName.headset, size: 28),
-                    const SizedBox(width: SirkuitSpacing.s12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Konsultasi WhatsApp VIP',
-                            style: SirkuitTypography.titleSm(
-                              tokens.textOnBrand,
+              child: InkWell(
+                onTap: () => _openVipConsultation(context, vipNumber),
+                borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      const SirkuitIcon(SirkuitIconName.headset, size: 28),
+                      const SizedBox(width: SirkuitSpacing.s12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Konsultasi WhatsApp VIP',
+                              style: SirkuitTypography.titleSm(
+                                tokens.textOnBrand,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            isMember
-                                ? 'Langsung ke Pak Tomi · aktif untuk member'
-                                : 'Langsung ke Pak Tomi · khusus premium',
-                            style: SirkuitTypography.bodySm(tokens.textOnBrand),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              'Langsung ke Pak Tomi · aktif untuk member',
+                              style: SirkuitTypography.bodySm(tokens.textOnBrand),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 22,
-                      color: tokens.textOnBrand,
-                    ),
-                  ],
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 22,
+                        color: tokens.textOnBrand,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           );
         },
       ),
-      const SizedBox(height: 14),
       Material(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r16),

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
@@ -63,16 +64,16 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
   final TextEditingController _searchController = TextEditingController();
   final Set<int> _expandedIndices = {0};
   List<_FaqEntry> _remoteFaqs = const [];
-  String _supportWhatsapp = '62811268717';
 
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
-    _loadRemoteHelpData();
+    AppConfigStore.ensureLoaded();
+    _loadRemoteFaqs();
   }
 
-  Future<void> _loadRemoteHelpData() async {
+  Future<void> _loadRemoteFaqs() async {
     final client = widget.apiClient ?? ApiClient(dio: Dio());
     try {
       final faqRes = await client.get('/help/faqs');
@@ -90,21 +91,6 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
           .toList(growable: false);
       if (mounted && loaded.isNotEmpty) {
         setState(() => _remoteFaqs = loaded);
-      }
-    } catch (_) {}
-
-    try {
-      final cfgRes = await client.get('/app-config');
-      final body = cfgRes.data is Map ? cfgRes.data as Map : const {};
-      final data = body['data'];
-      if (data is Map && data['support_whatsapp'] is String) {
-        final digits = (data['support_whatsapp'] as String).replaceAll(
-          RegExp(r'[^0-9]'),
-          '',
-        );
-        if (mounted && digits.isNotEmpty) {
-          setState(() => _supportWhatsapp = digits);
-        }
       }
     } catch (_) {}
   }
@@ -136,12 +122,8 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
         .toList();
   }
 
-  Future<void> _openWhatsAppSupport(bool isPremium) async {
-    if (!isPremium) {
-      context.push('/subscription');
-      return;
-    }
-    final Uri waUri = Uri.parse('https://wa.me/$_supportWhatsapp');
+  Future<void> _openVipWhatsApp(String number) async {
+    final Uri waUri = Uri.parse('https://wa.me/$number');
     if (!await launchUrl(waUri, mode: LaunchMode.externalApplication)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -259,70 +241,77 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                   const SizedBox(height: 14),
 
                   // --- 2. Chat Pak Tomi (`13:1199`) & Non-premium info (`13:1206`) ---
-                  ValueListenableBuilder<bool>(
-                    valueListenable: SessionManager.isPremium,
-                    builder: (context, isPremium, _) {
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      SessionManager.isPremium,
+                      AppConfigStore.revision,
+                    ]),
+                    builder: (context, _) {
+                      final isPremium = SessionManager.isPremium.value;
+                      final vipNumber = AppConfigStore.vipWhatsapp;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Material(
-                            color: tokens.bgBrand,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                SirkuitSpacing.r16,
+                          if (isPremium && vipNumber != null) ...[
+                            Material(
+                              color: tokens.bgBrand,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  SirkuitSpacing.r16,
+                                ),
+                                side: isDark
+                                    ? BorderSide(color: tokens.borderDefault)
+                                    : BorderSide.none,
                               ),
-                              side: isDark
-                                  ? BorderSide(color: tokens.borderDefault)
-                                  : BorderSide.none,
-                            ),
-                            child: InkWell(
-                              onTap: () => _openWhatsAppSupport(isPremium),
-                              borderRadius: BorderRadius.circular(
-                                SirkuitSpacing.r16,
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Row(
-                                  children: [
-                                    const SirkuitIcon(
-                                      SirkuitIconName.chat,
-                                      size: 28,
-                                    ),
-                                    const SizedBox(width: SirkuitSpacing.s12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Chat Pak Tomi (WhatsApp)',
-                                            style: SirkuitTypography.titleSm(
-                                              tokens.textOnBrand,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            'Khusus member premium/berlangganan',
-                                            style: SirkuitTypography.bodySm(
-                                              tokens.textOnBrand,
-                                            ),
-                                          ),
-                                        ],
+                              child: InkWell(
+                                onTap: () => _openVipWhatsApp(vipNumber),
+                                borderRadius: BorderRadius.circular(
+                                  SirkuitSpacing.r16,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Row(
+                                    children: [
+                                      const SirkuitIcon(
+                                        SirkuitIconName.chat,
+                                        size: 28,
                                       ),
-                                    ),
-                                    const SizedBox(width: SirkuitSpacing.s8),
-                                    Icon(
-                                      Icons.chevron_right_rounded,
-                                      size: 22,
-                                      color: tokens.textOnBrand,
-                                    ),
-                                  ],
+                                      const SizedBox(width: SirkuitSpacing.s12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Chat Pak Tomi (WhatsApp)',
+                                              style: SirkuitTypography.titleSm(
+                                                tokens.textOnBrand,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              'Khusus member premium/berlangganan',
+                                              style: SirkuitTypography.bodySm(
+                                                tokens.textOnBrand,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: SirkuitSpacing.s8),
+                                      Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 22,
+                                        color: tokens.textOnBrand,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          if (!isPremium) ...[
                             const SizedBox(height: 14),
+                          ],
+                          if (!isPremium) ...[
                             Container(
                               padding: const EdgeInsets.all(SirkuitSpacing.s12),
                               decoration: BoxDecoration(
@@ -353,12 +342,12 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                                 ],
                               ),
                             ),
+                            const SizedBox(height: 14),
                           ],
                         ],
                       );
                     },
                   ),
-                  const SizedBox(height: 14),
 
                   // --- 3. Email Bantuan (`13:1209`) ---
                   Container(

@@ -256,6 +256,7 @@ class SessionManager {
     learningProgress.value = 0;
     streakDaysNotifier.value = 0;
     unlockedBadgeCodes.value = {};
+    AppConfigStore.clearMemory();
     WishlistHelper.clear();
     BookmarkHelper.clearMemory();
     OfflineMediaManager.clearMemory();

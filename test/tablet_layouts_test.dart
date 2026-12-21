@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
@@ -1683,6 +1684,8 @@ void main() {
   ) async {
     _setLogicalSize(tester, const Size(393, 852));
 
+    SessionManager.isPremium.value = true;
+    AppConfigStore.vipWhatsapp = '62811000';
     await tester.pumpWidget(
       _wrapRouter(home: const HelpCenterPage(), themeMode: ThemeMode.dark),
     );

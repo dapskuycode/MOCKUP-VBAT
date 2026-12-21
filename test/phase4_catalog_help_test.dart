@@ -67,7 +67,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('HelpCenterPage loads live /help/faqs and /app-config from server', (
+  testWidgets('HelpCenterPage loads live /help/faqs from server', (
     WidgetTester tester,
   ) async {
     tester.view.devicePixelRatio = 1.0;
@@ -87,12 +87,6 @@ void main() {
               'answer': 'Ya, mendukung semua bank VA dan QRIS melalui Midtrans.',
             },
           ],
-        }, 200);
-      }
-      if (options.path.endsWith('/app-config')) {
-        return jsonBody({
-          'success': true,
-          'data': {'support_whatsapp': '62811268717'},
         }, 200);
       }
       return jsonBody({'message': 'Not found'}, 404);
