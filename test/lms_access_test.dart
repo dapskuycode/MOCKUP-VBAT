@@ -8,13 +8,17 @@ import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/video_player_page.dart';
 import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
 
-Map<String, dynamic> snapshot({bool android = false, String? expires}) => {
+Map<String, dynamic> snapshot({
+  bool android = false,
+  String? expires,
+  bool iphone = false,
+}) => {
   'success': true,
   'data': {
     'server_time': DateTime.now().toUtc().toIso8601String(),
     'access': {
       'android': {'has_access': android, 'expires_at': expires},
-      'iphone': {'has_access': false, 'expires_at': null},
+      'iphone': {'has_access': iphone, 'expires_at': null},
       'hardware_solution': {'has_access': false, 'expires_at': null},
     },
   },
@@ -74,7 +78,7 @@ void main() {
     },
   );
 
-  test('expired server grants and network failures clear access', () async {
+  test('an expired server grant opens nothing', () async {
     adapter.respond = (_) => jsonBody(
       snapshot(
         android: true,
@@ -85,12 +89,6 @@ void main() {
       ),
     );
     await SessionManager.refreshAccess();
-    expect(SessionManager.canAccessCourse('android'), isFalse);
-    adapter.respond = (_) => jsonBody(snapshot(android: true));
-    await SessionManager.refreshAccess();
-    expect(SessionManager.canAccessCourse('android'), isTrue);
-    adapter.respond = (_) => jsonBody({'message': 'Unavailable'}, 503);
-    expect(await SessionManager.refreshAccess(), isFalse);
     expect(SessionManager.canAccessCourse('android'), isFalse);
   });
 

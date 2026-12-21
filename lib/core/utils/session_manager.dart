@@ -509,25 +509,34 @@ class SessionManager {
     }
   }
 
-  static final Map<String, DateTime> _verifiedAccess = {};
+  /// Granted class types with their server end date; null never ends.
+  static Map<String, DateTime?> _verifiedAccess = {};
   static int _accessRequest = 0;
   static Timer? _expiryTimer;
 
-  static void _applyAccess(Map<String, DateTime> grants, {DateTime? endsAt}) {
-    _verifiedAccess
-      ..clear()
-      ..addAll(grants);
-    activeEntitlements.value = {'free_class', ...grants.keys};
-    isPremium.value = grants.isNotEmpty;
+  static bool _isRunning(DateTime? end) =>
+      end == null || DateTime.now().isBefore(end);
+
+  static void _applyAccess(Map<String, DateTime?> grants) {
+    final running = {
+      for (final MapEntry(key: type, value: end) in grants.entries)
+        if (_isRunning(end)) type: end,
+    };
+    _verifiedAccess = running;
+    activeEntitlements.value = {'free_class', ...running.keys};
+    isPremium.value = running.isNotEmpty;
     _expiryTimer?.cancel();
-    if (endsAt != null) _recheckAt(endsAt);
+    final ends = running.values.nonNulls.toList()..sort();
+    if (ends.isNotEmpty) _recheckAt(ends.first);
   }
 
-  /// Asks the server again once access should have ended. Waits one minute at
-  /// most per step because timers stand still while the phone sleeps.
+  /// Ends access on its date, then asks the server whether it was extended.
+  /// Waits one minute at most per step because timers stand still while the
+  /// phone sleeps.
   static void _recheckAt(DateTime endsAt) {
     final left = endsAt.difference(DateTime.now());
     if (left <= Duration.zero) {
+      _applyAccess(_verifiedAccess);
       refreshAccess();
       return;
     }
@@ -537,8 +546,9 @@ class SessionManager {
 
   static bool canAccessCourse(String courseType) {
     if (courseType == 'free_class') return true;
-    final until = _verifiedAccess[courseType];
-    return isLoggedIn.value && until != null && DateTime.now().isBefore(until);
+    return isLoggedIn.value &&
+        _verifiedAccess.containsKey(courseType) &&
+        _isRunning(_verifiedAccess[courseType]);
   }
 
   static bool get isHardwareSolutionUnlocked =>
@@ -571,28 +581,22 @@ class SessionManager {
       final data = response.data['data'] as Map;
       final serverTime = DateTime.parse(data['server_time'] as String);
       final access = data['access'] as Map;
-      final grants = <String, DateTime>{};
+      final grants = <String, DateTime?>{};
       final localNow = DateTime.now();
-      DateTime? endsAt;
       for (final type in ['android', 'iphone', 'hardware_solution']) {
         final value = access[type];
         if (value is! Map || value['has_access'] != true) continue;
-        var ttl = const Duration(minutes: 5);
-        if (value['expires_at'] != null) {
-          final remaining = DateTime.parse(
-            value['expires_at'] as String,
-          ).difference(serverTime);
-          if (remaining <= Duration.zero) continue;
-          if (remaining < ttl) ttl = remaining;
-          final end = localNow.add(remaining);
-          if (endsAt == null || end.isBefore(endsAt)) endsAt = end;
-        }
-        grants[type] = localNow.add(ttl);
+        final expiresAt = value['expires_at'] as String?;
+        grants[type] = expiresAt == null
+            ? null
+            : localNow.add(DateTime.parse(expiresAt).difference(serverTime));
       }
-      _applyAccess(grants, endsAt: endsAt);
+      _applyAccess(grants);
       return true;
-    } catch (_) {
-      if (version == _sessionVersion &&
+    } catch (e) {
+      final status = e is DioException ? e.response?.statusCode : null;
+      if ((status == 401 || status == 403) &&
+          version == _sessionVersion &&
           token == currentToken &&
           request == _accessRequest) {
         _applyAccess(const {});

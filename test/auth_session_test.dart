@@ -411,11 +411,15 @@ void main() {
     Future<String?> storedToken() =>
         const FlutterSecureStorage().read(key: 'vbat_auth_token');
 
-    Future<void> signIn({bool android = false, String? expires}) async {
+    Future<void> signIn({
+      bool android = false,
+      bool iphone = false,
+      String? expires,
+    }) async {
       adapter.respond = (request) => switch (request.path) {
         '/auth/me' => jsonBody(profile(7)),
         '/entitlements/access' => jsonBody(
-          snapshot(android: android, expires: expires),
+          snapshot(android: android, iphone: iphone, expires: expires),
         ),
         _ => jsonBody({'success': true}),
       };
@@ -497,11 +501,54 @@ void main() {
       expect(SessionManager.isLoggedIn.value, isTrue);
     });
 
-    test('premium is cleared when access cannot be confirmed', () async {
-      await signIn(android: true);
-      adapter.respond = (_) => jsonBody({'message': 'Unavailable'}, 503);
+    for (final MapEntry(key: name, value: respond) in unreachable.entries) {
+      test('verified access survives a failed check: $name', () async {
+        await signIn(android: true);
+        adapter.respond = respond;
+        expect(await SessionManager.refreshAccess(), isFalse);
+        expect(SessionManager.isPremium.value, isTrue);
+        expect(SessionManager.canAccessCourse('android'), isTrue);
+        expect(SessionManager.activeEntitlements.value, contains('android'));
+      });
+    }
+
+    for (final status in [401, 403]) {
+      test('a $status on the access check clears access', () async {
+        await signIn(android: true);
+        adapter.respond = (_) => jsonBody({'message': 'Ditolak'}, status);
+        expect(await SessionManager.refreshAccess(), isFalse);
+        expect(SessionManager.isPremium.value, isFalse);
+        expect(SessionManager.canAccessCourse('android'), isFalse);
+      });
+    }
+
+    test('offline, each grant ends at its own server date', () async {
+      await signIn(
+        android: true,
+        iphone: true,
+        expires: DateTime.now()
+            .add(const Duration(milliseconds: 600))
+            .toUtc()
+            .toIso8601String(),
+      );
+      adapter.respond = unreachable['offline']!;
       expect(await SessionManager.refreshAccess(), isFalse);
+      expect(SessionManager.activeEntitlements.value, contains('android'));
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      expect(SessionManager.activeEntitlements.value, {'free_class', 'iphone'});
+      expect(SessionManager.isPremium.value, isTrue);
+    });
+
+    test('access that was never verified opens nothing', () async {
+      adapter.respond = (request) => request.path == '/auth/me'
+          ? jsonBody(profile(7))
+          : jsonBody({'message': 'Unavailable'}, 503);
+      expect(
+        await SessionManager.saveSession(token: 'token7', name: '', email: ''),
+        isTrue,
+      );
       expect(SessionManager.isPremium.value, isFalse);
+      expect(SessionManager.canAccessCourse('android'), isFalse);
     });
 
     test('premium does not survive logout or an account switch', () async {
