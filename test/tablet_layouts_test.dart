@@ -1747,7 +1747,23 @@ void main() {
     SessionManager.isPremium.value = true;
     AppConfigStore.vipWhatsapp = '62811000';
     await tester.pumpWidget(
-      _wrapRouter(home: const HelpCenterPage(), themeMode: ThemeMode.dark),
+      _wrapRouter(
+        home: HelpCenterPage(
+          apiClient: _api({
+            'data': [
+              {
+                'question': 'Kenapa video tidak bisa dipercepat?',
+                'answer': 'Jawaban dari server.',
+              },
+              {
+                'question': 'Bagaimana cara klaim retur baterai/LCD?',
+                'answer': 'Jawaban dari server.',
+              },
+            ],
+          }),
+        ),
+        themeMode: ThemeMode.dark,
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -1789,10 +1805,10 @@ void main() {
             as BoxDecoration;
     expect(faqDeco.border, Border.all(color: SirkuitColors.dark.borderDefault));
 
-    await tester.enterText(find.byType(TextField), 'garansi');
+    await tester.enterText(find.byType(TextField), 'retur');
     await tester.pump();
     expect(
-      find.text('Bagaimana cara klaim garansi baterai/LCD?'),
+      find.text('Bagaimana cara klaim retur baterai/LCD?'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
