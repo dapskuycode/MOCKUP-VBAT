@@ -1035,7 +1035,8 @@ class OfflinePdfReader extends StatefulWidget {
   State<OfflinePdfReader> createState() => _OfflinePdfReaderState();
 }
 
-class _OfflinePdfReaderState extends State<OfflinePdfReader> {
+class _OfflinePdfReaderState extends State<OfflinePdfReader>
+    with SecureScreenMixin {
   Timer? _check;
   int _page = 0;
   bool _confirmed = false;
@@ -1045,7 +1046,6 @@ class _OfflinePdfReaderState extends State<OfflinePdfReader> {
   @override
   void initState() {
     super.initState();
-    NativeSecurityService.enableSecureMode();
     OfflineMediaManager.changes.addListener(_recheck);
     // The license can end while the PDF is open.
     _check = Timer.periodic(const Duration(minutes: 1), (_) => _recheck());
@@ -1055,7 +1055,6 @@ class _OfflinePdfReaderState extends State<OfflinePdfReader> {
   void dispose() {
     _check?.cancel();
     OfflineMediaManager.changes.removeListener(_recheck);
-    NativeSecurityService.disableSecureMode();
     super.dispose();
   }
 

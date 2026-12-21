@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
+import '../../../../core/utils/native_security_service.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../data/repositories/assignment_repository.dart';
@@ -29,7 +30,8 @@ class AssignmentPage extends StatefulWidget {
   State<AssignmentPage> createState() => _AssignmentPageState();
 }
 
-class _AssignmentPageState extends State<AssignmentPage> {
+class _AssignmentPageState extends State<AssignmentPage>
+    with SecureScreenMixin {
   AssignmentController? _controller;
   late final TextEditingController _textController;
   bool _syncingText = false;

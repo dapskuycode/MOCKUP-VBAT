@@ -55,7 +55,10 @@ class VideoPlayerPage extends StatefulWidget {
 }
 
 class _VideoPlayerPageState extends State<VideoPlayerPage>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SecureScreenMixin {
+  @override
+  bool get secureScreen => !widget.isFreeClass;
+
   YoutubePlayerController? _controller;
   PlaybackTracker? _tracker;
   StreamSubscription<YoutubePlayerValue>? _playerEvents;
@@ -93,7 +96,6 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     }
     WidgetsBinding.instance.addObserver(this);
     SessionManager.isLoggedIn.addListener(_onSessionChanged);
-    if (!widget.isFreeClass) NativeSecurityService.enableSecureMode();
     if (widget.isPreview) _loadPrice();
     if (!_previewEnded) {
       _load();
@@ -387,7 +389,6 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     _playerEvents?.cancel();
     _controller?.close();
     _tracker?.dispose();
-    NativeSecurityService.disableSecureMode();
     super.dispose();
   }
 

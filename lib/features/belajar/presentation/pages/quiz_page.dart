@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
+import '../../../../core/utils/native_security_service.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../data/repositories/quiz_repository.dart';
@@ -18,7 +19,8 @@ class QuizPage extends StatefulWidget {
   State<QuizPage> createState() => _QuizPageState();
 }
 
-class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
+class _QuizPageState extends State<QuizPage>
+    with WidgetsBindingObserver, SecureScreenMixin {
   QuizController? _quiz;
   Timer? _timer;
   int _index = 0;

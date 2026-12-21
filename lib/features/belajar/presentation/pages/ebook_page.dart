@@ -41,7 +41,11 @@ class EbookPage extends StatefulWidget {
   State<EbookPage> createState() => _EbookPageState();
 }
 
-class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
+class _EbookPageState extends State<EbookPage>
+    with WidgetsBindingObserver, SecureScreenMixin {
+  @override
+  bool get secureScreen => !widget.isFreeClass;
+
   ReadingController? _reader;
   Timer? _timer;
   int _initialPage = 1;
@@ -49,7 +53,6 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (!widget.isFreeClass) NativeSecurityService.enableSecureMode();
     _open();
   }
 
@@ -112,7 +115,6 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _reader?.dispose();
-    NativeSecurityService.disableSecureMode();
     super.dispose();
   }
 

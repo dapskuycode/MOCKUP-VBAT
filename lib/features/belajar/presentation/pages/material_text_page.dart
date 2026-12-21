@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
+import '../../../../core/utils/native_security_service.dart';
 import '../../../../core/utils/safe_link.dart';
 import '../../../../core/utils/session_manager.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
@@ -27,7 +28,8 @@ class MaterialTextPage extends StatefulWidget {
   State<MaterialTextPage> createState() => _MaterialTextPageState();
 }
 
-class _MaterialTextPageState extends State<MaterialTextPage> {
+class _MaterialTextPageState extends State<MaterialTextPage>
+    with SecureScreenMixin {
   late final MaterialCompletionRepository _repository =
       widget.repository ?? MaterialCompletionRepository();
   // No offset restore: reloaded content must be scrolled again from the top.
