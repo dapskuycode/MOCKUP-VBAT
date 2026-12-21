@@ -49,7 +49,9 @@ void main() {
         .setMockMethodCallHandler(channel, null),
   );
 
-  testWidgets('every premium page holds the protection', (tester) async {
+  testWidgets('every premium page turns the protection on, a free one does not', (
+    tester,
+  ) async {
     final license = OfflinePdfLicense(
       licenseId: 'l',
       userId: 1,
@@ -64,21 +66,32 @@ void main() {
       downloadUrl: '',
       lastVerifiedServerTime: DateTime(2027),
     );
-    final pages = <StatefulWidget>[
-      const VideoPlayerPage(),
-      const EbookPage(),
-      OfflinePdfReader(license: license, bytes: Uint8List(0)),
-      const MaterialTextPage(courseId: 1, materialId: 1),
-      const QuizPage(),
-      const AssignmentPage(),
-      const HardwareSolutionPage(),
-    ];
-    for (final page in pages) {
-      // ignore: invalid_use_of_protected_member
-      expect(page.createState(), isA<SecureScreenMixin>(), reason: '$page');
+    final pages = <Widget, bool>{
+      const VideoPlayerPage(): true,
+      const VideoPlayerPage(isFreeClass: true): false,
+      const EbookPage(): true,
+      const EbookPage(isFreeClass: true): false,
+      OfflinePdfReader(license: license, bytes: Uint8List(0)): true,
+      const MaterialTextPage(courseId: 1, materialId: 1): true,
+      const QuizPage(): true,
+      const AssignmentPage(): true,
+      const HardwareSolutionPage(): true,
+    };
+    for (final MapEntry(key: page, value: secure) in pages.entries) {
+      calls.clear();
+      await tester.pumpWidget(MaterialApp(home: page));
+      await tester.pump();
+      expect(
+        calls,
+        secure ? ['enableSecureMode'] : isEmpty,
+        reason: '$page',
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(NativeSecurityService.isSecureActive, isFalse, reason: '$page');
     }
+    await tester.pump(const Duration(minutes: 2)); // timers the pages left
   });
-
   testWidgets('closing one protected page keeps the one below protected', (
     tester,
   ) async {
