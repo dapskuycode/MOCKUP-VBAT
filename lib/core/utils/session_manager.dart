@@ -848,7 +848,35 @@ class SessionManager {
     String? facebook,
     String? tiktok,
     String? youtube,
-  }) async {
+  }) {
+    final dateStr = birthDate != null
+        ? "${birthDate.year.toString().padLeft(4, '0')}-${birthDate.month.toString().padLeft(2, '0')}-${birthDate.day.toString().padLeft(2, '0')}"
+        : null;
+
+    return _postProfile({
+      'name': name ?? userName,
+      'birth_date': dateStr,
+      'gender': gender,
+      'phone': phone,
+      'whatsapp': whatsapp,
+      'address': address,
+      'province_name': province,
+      'city_name': city,
+      'district': district,
+      'village': village,
+      'instagram': instagram,
+      'facebook': facebook,
+      'tiktok': tiktok,
+      'youtube': youtube,
+    });
+  }
+
+  /// Changes the name only; [syncProfileToBackend] would erase every field it
+  /// is not given, because the server stores the nulls it receives.
+  static Future<bool> syncNameToBackend(String name) =>
+      _postProfile({'name': name});
+
+  static Future<bool> _postProfile(Map<String, dynamic> payload) async {
     try {
       final dio = _client(
         BaseOptions(
@@ -863,27 +891,6 @@ class SessionManager {
         ),
       );
 
-      final dateStr = birthDate != null
-          ? "${birthDate.year.toString().padLeft(4, '0')}-${birthDate.month.toString().padLeft(2, '0')}-${birthDate.day.toString().padLeft(2, '0')}"
-          : null;
-
-      final Map<String, dynamic> payload = {
-        'name': name ?? userName,
-        'birth_date': dateStr,
-        'gender': gender,
-        'phone': phone,
-        'whatsapp': whatsapp,
-        'address': address,
-        'province_name': province,
-        'city_name': city,
-        'district': district,
-        'village': village,
-        'instagram': instagram,
-        'facebook': facebook,
-        'tiktok': tiktok,
-        'youtube': youtube,
-      };
-
       final res = await dio.post('/user/demographics', data: payload);
       if (res.data is! Map || res.data['status'] != 'success') return false;
       return await fetchProfileFromBackend();
@@ -892,8 +899,4 @@ class SessionManager {
       return false;
     }
   }
-
-  // Checkout remains unavailable until the server verifies payment transactions.
-  static Future<bool> activateMembershipOnBackend(String package) async =>
-      false;
 }

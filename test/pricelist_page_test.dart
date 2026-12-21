@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
+import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repository.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/checkout_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/pricelist_page.dart';
@@ -83,6 +84,12 @@ void main() {
               ],
             }),
     );
+    SessionManager.isLoggedIn.value = true;
+    SessionManager.userName = 'Budi';
+    addTearDown(() {
+      SessionManager.isLoggedIn.value = false;
+      SessionManager.userNameNotifier.value = '';
+    });
     final repo = paymentRepository(adapter);
     final router = GoRouter(
       initialLocation: '/pricelist',
@@ -96,7 +103,7 @@ void main() {
           builder: (_, state) {
             final extra = state.extra as Map<String, dynamic>;
             return CheckoutPage(
-              packageId: extra['packageId'] as int?,
+              packageId: extra['packageId'] as int,
               packageTitle: extra['title'] as String,
               packagePrice: extra['price'] as String,
               packageSummary: extra['summary'] as String?,
@@ -124,8 +131,6 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.enterText(find.byType(TextField), 'Budi');
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Bayar sekarang'));
     await tester.pumpAndSettle();
 

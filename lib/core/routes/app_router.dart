@@ -148,33 +148,35 @@ class AppRouter {
       ),
       GoRoute(
         path: '/checkout',
+        // The package travels in `extra`; without it, choose one first.
+        redirect: (context, state) =>
+            _intExtra(state, 'packageId') == null ? '/pricelist' : null,
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = state.extra as Map<String, dynamic>;
           return CheckoutPage(
-            packageId: extra?['packageId'] as int?,
-            packageTitle: extra?['title'] as String? ?? 'Paket Bundling',
-            packagePrice: extra?['price'] as String? ?? 'Rp2.500.000',
-            packageSummary: extra?['summary'] as String?,
+            packageId: extra['packageId'] as int,
+            packageTitle: extra['title'] as String,
+            packagePrice: extra['price'] as String,
+            packageSummary: extra['summary'] as String?,
           );
         },
       ),
       GoRoute(
         path: '/payment-status',
+        redirect: (context, state) =>
+            _intExtra(state, 'transactionId') == null
+            ? '/transaction-history'
+            : null,
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = state.extra as Map<String, dynamic>;
           return PaymentStatusPage(
-            initialStatus:
-                extra?['status'] as PaymentResultStatus? ??
-                PaymentResultStatus.success,
-            transactionId: extra?['transactionId'] as int?,
-            redirectUrl: extra?['redirectUrl'] as String?,
-            packageTitle:
-                extra?['packageTitle'] as String? ?? 'Paket Bundling',
-            referenceNumber:
-                extra?['referenceNumber'] as String? ?? 'TRX-001234',
-            paymentMethod:
-                extra?['paymentMethod'] as String? ?? 'BCA Virtual Account',
-            totalPrice: extra?['totalPrice'] as String? ?? 'Rp2.500.000',
+            transactionId: extra['transactionId'] as int,
+            redirectUrl: extra['redirectUrl'] as String?,
+            packageTitle: extra['packageTitle'] as String?,
+            referenceNumber: extra['referenceNumber'] as String?,
+            paymentMethod: extra['paymentMethod'] as String?,
+            totalPrice: extra['totalPrice'] as String?,
+            fromCheckout: extra['fromCheckout'] == true,
           );
         },
       ),
@@ -462,6 +464,12 @@ class AppRouter {
       ),
     ],
   );
+
+  static int? _intExtra(GoRouterState state, String key) {
+    final extra = state.extra;
+    final value = extra is Map<String, dynamic> ? extra[key] : null;
+    return value is int ? value : null;
+  }
 
   static CertificateVerificationPage _buildVerifyPage(
     GoRouterState state, {

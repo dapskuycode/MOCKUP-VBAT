@@ -62,6 +62,7 @@ import 'package:vbat_ponsel/features/shop/presentation/pages/sponsor_detail_page
 import 'package:vbat_ponsel/features/shop/presentation/pages/wishlist_page.dart';
 
 import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
+import 'payment_flow_test.dart' show transactionJson;
 import 'pricelist_page_test.dart' show packageJson, paymentRepository;
 import 'quiz_test.dart' show attemptJson, overviewJson, quizResponse;
 import 'results_test.dart' show courseResult, credential;
@@ -122,6 +123,12 @@ Widget _wrapRouter({
     routerConfig: router,
   );
 }
+
+const _checkoutPage = CheckoutPage(
+  packageId: 3,
+  packageTitle: 'Android + iPhone Bundle',
+  packagePrice: 'Rp2.500.000',
+);
 
 PaymentRepository _packagesRepository() => paymentRepository(
   FixtureAdapter(
@@ -339,7 +346,7 @@ void main() {
     expect(find.text('Ringkasan paket'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.pumpWidget(_wrapRouter(home: const CheckoutPage()));
+    await tester.pumpWidget(_wrapRouter(home: _checkoutPage));
     await tester.pumpAndSettle();
     expect(find.byType(SirkuitSplitLayout), findsOneWidget);
     expect(find.text('Bayar sekarang'), findsOneWidget);
@@ -508,7 +515,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(
-      _wrapRouter(home: const CheckoutPage(), themeMode: ThemeMode.dark),
+      _wrapRouter(home: _checkoutPage, themeMode: ThemeMode.dark),
     );
     await tester.pumpAndSettle();
     expect(find.byType(SirkuitSplitLayout), findsOneWidget);
@@ -1854,9 +1861,23 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(
-      _wrapRouter(home: const PaymentStatusPage(), themeMode: ThemeMode.dark),
+      _wrapRouter(
+        home: PaymentStatusPage(
+          transactionId: 41,
+          repository: paymentRepository(
+            FixtureAdapter(
+              (_) => jsonBody({
+                'success': true,
+                'data': transactionJson('settlement'),
+              }),
+            ),
+          ),
+        ),
+        themeMode: ThemeMode.dark,
+      ),
     );
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     final Scaffold l3Scaffold =
         tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(l3Scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);

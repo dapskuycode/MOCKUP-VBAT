@@ -119,17 +119,6 @@ void main() {
     expect(SessionManager.canAccessCourse('android'), isFalse);
   });
 
-  test('purchase confirmation never creates local access or KTA', () async {
-    final membership = SessionManager.membershipNumber;
-    expect(
-      await SessionManager.activateMembershipOnBackend('bundling'),
-      isFalse,
-    );
-    expect(SessionManager.canAccessCourse('android'), isFalse);
-    expect(SessionManager.membershipNumber, membership);
-    expect(adapter.requests, isEmpty);
-  });
-
   test(
     'video grant sends bearer only to same-origin signed media endpoint',
     () async {

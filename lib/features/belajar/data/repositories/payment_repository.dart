@@ -102,6 +102,9 @@ class PaymentTransactionModel {
   final DateTime? createdAt;
   final DateTime? settledAt;
 
+  /// Halaman bayar Midtrans Snap milik transaksi ini.
+  final String? redirectUrl;
+
   const PaymentTransactionModel({
     required this.id,
     required this.externalReference,
@@ -111,12 +114,19 @@ class PaymentTransactionModel {
     required this.packageName,
     this.createdAt,
     this.settledAt,
+    this.redirectUrl,
   });
+
+  String get paymentMethodLabel => switch (paymentMethod) {
+    'qris' || 'gopay' || 'shopeepay' => 'QRIS / e-wallet',
+    _ => 'Virtual Account',
+  };
 
   factory PaymentTransactionModel.fromJson(Map<String, dynamic> json) {
     final pkg = json['package'] is Map
         ? Map<String, dynamic>.from(json['package'] as Map)
         : const <String, dynamic>{};
+    final snap = json['midtrans_response'];
     return PaymentTransactionModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
       externalReference: json['external_reference']?.toString() ?? '',
@@ -126,6 +136,7 @@ class PaymentTransactionModel {
       packageName: pkg['name']?.toString() ?? 'Paket Belajar VBAT',
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
       settledAt: DateTime.tryParse(json['settled_at']?.toString() ?? ''),
+      redirectUrl: snap is Map ? snap['redirect_url']?.toString() : null,
     );
   }
 }

@@ -2,16 +2,17 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
+import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repository.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/payment_status_page.dart';
 
 class CheckoutPage extends StatefulWidget {
-  final int? packageId;
+  final int packageId;
   final String packageTitle;
   final String packagePrice;
   final String? packageSummary;
@@ -19,9 +20,9 @@ class CheckoutPage extends StatefulWidget {
 
   const CheckoutPage({
     super.key,
-    this.packageId,
-    this.packageTitle = 'Paket Bundling',
-    this.packagePrice = 'Rp2.500.000',
+    required this.packageId,
+    required this.packageTitle,
+    required this.packagePrice,
     this.packageSummary,
     this.repository,
   });
@@ -34,21 +35,27 @@ class _CheckoutPageState extends State<CheckoutPage> {
   static const _paymentMethods = [
     'Virtual Account (BCA, BNI, BRI, Mandiri)',
     'QRIS / e-wallet',
-    'Kartu kredit/debit',
   ];
 
   late final TextEditingController _nameController;
   bool _confirmedPermanentName = true;
   int _selectedMethodIndex = 0;
+  bool _submitting = false;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: SessionManager.userName);
+    AppConfigStore.revision.addListener(_onConfigChanged);
+  }
+
+  void _onConfigChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    AppConfigStore.revision.removeListener(_onConfigChanged);
     _nameController.dispose();
     super.dispose();
   }
@@ -67,88 +74,68 @@ class _CheckoutPageState extends State<CheckoutPage> {
     return 'Akses penuh semua kelas & Hardware Solution. KTA aktif otomatis.';
   }
 
-  String get _selectedMethodLabel {
-    return switch (_selectedMethodIndex) {
-      0 => 'Virtual Account',
-      1 => 'QRIS / e-wallet',
-      _ => 'Kartu kredit/debit',
-    };
-  }
-
-  String get _selectedMethodCode {
-    return switch (_selectedMethodIndex) {
-      0 => 'va_bca',
-      1 => 'qris',
-      _ => 'all',
-    };
-  }
-
   Future<void> _submitPayment() async {
+    if (!SessionManager.isLoggedIn.value) {
+      context.push('/login');
+      return;
+    }
     final repo = widget.repository ?? PaymentRepository();
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
-
+    final name = _nameController.text.trim();
+    CreatedTransactionResult? created;
+    var error = 'Terjadi kesalahan jaringan saat memulai pembayaran.';
+    setState(() => _submitting = true);
     try {
-      final packageId = widget.packageId;
-      if (packageId == null) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Paket belajar belum tersedia di server.'),
-          ),
+      if (name != SessionManager.userName &&
+          !await SessionManager.syncNameToBackend(name)) {
+        error =
+            'Nama belum tersimpan, jadi transaksi belum dibuat. Periksa koneksi lalu coba lagi.';
+      } else if (mounted) {
+        created = await repo.createTransaction(
+          packageId: widget.packageId,
+          paymentMethod: _selectedMethodIndex == 0 ? 'all' : 'qris',
         );
-        return;
       }
-
-      final created = await repo.createTransaction(
-        packageId: packageId,
-        paymentMethod: _selectedMethodCode,
-      );
-
-      if (!mounted) return;
-      Navigator.pop(context);
-
-      final redirect = created.redirectUrl?.trim() ?? '';
-      if (redirect.isNotEmpty) {
-        final uri = Uri.tryParse(redirect);
-        if (uri != null && uri.scheme == 'https') {
-          await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
-        }
-      }
-
-      if (!mounted) return;
-      final paid = await context.push<bool>(
-        '/payment-status',
-        extra: {
-          'status': PaymentResultStatus.pending,
-          'transactionId': created.transactionId,
-          'redirectUrl': created.redirectUrl,
-          'packageTitle': widget.packageTitle,
-          'referenceNumber': created.orderId,
-          'paymentMethod': _selectedMethodLabel,
-          'totalPrice': PaymentRepository.formatRupiah(created.amount),
-        },
-      );
-
-      if (paid == true && mounted) context.pop(true);
     } on DioException catch (e) {
-      if (!mounted) return;
-      Navigator.pop(context);
       final raw = e.response?.data;
-      final msg = (raw is Map && raw['message'] is String)
+      error = (raw is Map && raw['message'] is String)
           ? raw['message'] as String
           : 'Gagal membuat transaksi pembayaran. Silakan coba lagi.';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     } catch (_) {
-      if (!mounted) return;
-      Navigator.pop(context);
+      // Keeps the general network message.
+    }
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (created == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Terjadi kesalahan jaringan saat memulai pembayaran.'),
-        ),
+        SnackBar(content: Text(error)),
+      );
+      return;
+    }
+
+    await PaymentStatusPage.openSnap(created.redirectUrl);
+    if (!mounted) return;
+    context.push(
+      '/payment-status',
+      extra: {
+        'transactionId': created.transactionId,
+        'redirectUrl': created.redirectUrl,
+        'packageTitle': widget.packageTitle,
+        'referenceNumber': created.orderId,
+        'paymentMethod': _selectedMethodIndex == 0
+            ? 'Virtual Account'
+            : 'QRIS / e-wallet',
+        'totalPrice': PaymentRepository.formatRupiah(created.amount),
+        'fromCheckout': true,
+      },
+    );
+  }
+
+  Future<void> _contactAdmin() async {
+    final number = AppConfigStore.supportWhatsapp.replaceAll(RegExp(r'\D'), '');
+    final opened = await SafeLink.open(null, 'https://wa.me/$number');
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal membuka WhatsApp')),
       );
     }
   }
@@ -158,7 +145,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final tokens = ThemeManager.tokens(context);
     final isDark = ThemeManager.isDark(context);
     final canSubmit =
-        _confirmedPermanentName && _nameController.text.trim().isNotEmpty;
+        !SessionManager.isLoggedIn.value ||
+        (_confirmedPermanentName && _nameController.text.trim().isNotEmpty);
+    final payButton = AppConfigStore.isEnabled('payments_enabled', fallback: true)
+        ? SirkuitButton(
+            label: 'Bayar sekarang',
+            isLoading: _submitting,
+            onPressed: canSubmit ? _submitPayment : null,
+          )
+        : SirkuitButton(label: 'Hubungi admin', onPressed: _contactAdmin);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -229,10 +224,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       ],
                     ),
                     const SizedBox(height: SirkuitSpacing.s12),
-                    SirkuitButton(
-                      label: 'Bayar sekarang',
-                      onPressed: canSubmit ? _submitPayment : null,
-                    ),
+                    payButton,
                   ],
                 ],
               ),
@@ -465,10 +457,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               ],
                             ),
                             const SizedBox(height: SirkuitSpacing.s8),
-                            SirkuitButton(
-                              label: 'Bayar sekarang',
-                              onPressed: canSubmit ? _submitPayment : null,
-                            ),
+                            payButton,
                           ],
                         ),
                       ),

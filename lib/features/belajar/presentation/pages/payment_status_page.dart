@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
@@ -10,109 +13,140 @@ import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repositor
 enum PaymentResultStatus { success, pending, failed }
 
 class PaymentStatusPage extends StatefulWidget {
-  final PaymentResultStatus initialStatus;
-  final int? transactionId;
+  final int transactionId;
   final String? redirectUrl;
-  final String packageTitle;
-  final String referenceNumber;
-  final String paymentMethod;
-  final String totalPrice;
+  final String? packageTitle;
+  final String? referenceNumber;
+  final String? paymentMethod;
+  final String? totalPrice;
+  final bool fromCheckout;
   final PaymentRepository? repository;
 
   const PaymentStatusPage({
     super.key,
-    this.initialStatus = PaymentResultStatus.success,
-    this.transactionId,
+    required this.transactionId,
     this.redirectUrl,
-    this.packageTitle = 'Paket Bundling',
-    this.referenceNumber = 'TRX-001234',
-    this.paymentMethod = 'BCA Virtual Account',
-    this.totalPrice = 'Rp2.500.000',
+    this.packageTitle,
+    this.referenceNumber,
+    this.paymentMethod,
+    this.totalPrice,
+    this.fromCheckout = false,
     this.repository,
   });
+
+  /// Membuka halaman bayar Midtrans Snap; `false` bila tidak dapat dibuka.
+  static Future<bool> openSnap(String? url) async {
+    final uri = Uri.tryParse(url?.trim() ?? '');
+    if (uri == null || uri.scheme != 'https') return false;
+    try {
+      return await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+    } catch (_) {
+      return false;
+    }
+  }
 
   @override
   State<PaymentStatusPage> createState() => _PaymentStatusPageState();
 }
 
-class _PaymentStatusPageState extends State<PaymentStatusPage> {
-  late PaymentResultStatus _status;
+class _PaymentStatusPageState extends State<PaymentStatusPage>
+    with WidgetsBindingObserver {
+  static const _pollEvery = Duration(seconds: 5);
+  static const _maxPolls = 36; // 3 minutes
+
+  PaymentResultStatus _status = PaymentResultStatus.pending;
+  PaymentTransactionModel? _detail;
+  late final Timer _poll;
+  Future<bool>? _inFlight;
   bool _checking = false;
 
   @override
   void initState() {
     super.initState();
-    _status = widget.initialStatus;
+    WidgetsBinding.instance.addObserver(this);
+    _poll = Timer.periodic(_pollEvery, (timer) {
+      if (timer.tick >= _maxPolls) timer.cancel();
+      _check();
+    });
+    _check();
   }
 
-  Future<void> _recheckStatus() async {
-    if (_checking) return;
-    setState(() => _checking = true);
-    final tokens = ThemeManager.tokens(context);
+  @override
+  void dispose() {
+    _poll.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
-    if (widget.transactionId != null) {
-      try {
-        final repo = widget.repository ?? PaymentRepository();
-        final detail = await repo.fetchTransactionDetail(widget.transactionId!);
-        final nextStatus = switch (detail.status) {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check();
+  }
+
+  /// `false` when the server gave no answer; the last known status then stays.
+  Future<bool> _check() {
+    if (_status != PaymentResultStatus.pending) return Future.value(true);
+    return _inFlight ??= _fetch().whenComplete(() => _inFlight = null);
+  }
+
+  Future<bool> _fetch() async {
+    try {
+      final repo = widget.repository ?? PaymentRepository();
+      final detail = await repo.fetchTransactionDetail(widget.transactionId);
+      if (!mounted) return true;
+      setState(() {
+        _detail = detail;
+        _status = switch (detail.status) {
           'settlement' => PaymentResultStatus.success,
           'failed' || 'cancelled' || 'expired' || 'refund' =>
             PaymentResultStatus.failed,
           _ => PaymentResultStatus.pending,
         };
-        if (nextStatus == PaymentResultStatus.success) {
-          await SessionManager.fetchProfileFromBackend();
-        }
-        if (!mounted) return;
-        setState(() {
-          _checking = false;
-          _status = nextStatus;
-        });
-        if (nextStatus == PaymentResultStatus.pending) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text(
-                'Pembayaran masih menunggu konfirmasi dari Midtrans.',
-              ),
-              backgroundColor: tokens.textBrand,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-        return;
-      } catch (_) {
-        if (!mounted) return;
-        setState(() => _checking = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Gagal memeriksa status transaksi di server.'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
+      });
+    } catch (_) {
+      return false;
     }
+    if (_status != PaymentResultStatus.pending) _poll.cancel();
+    if (_status == PaymentResultStatus.success) {
+      await SessionManager.fetchProfileFromBackend();
+    }
+    return true;
+  }
 
-    final activated = await SessionManager.activateMembershipOnBackend(
-      widget.packageTitle.toLowerCase(),
-    );
+  Future<void> _recheckStatus() async {
+    setState(() => _checking = true);
+    final answered = await _check();
     if (!mounted) return;
-    setState(() {
-      _checking = false;
-      if (activated) {
-        _status = PaymentResultStatus.success;
-      }
-    });
-    if (!activated) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            'Pembelian belum tersedia. Aktivasi menunggu verifikasi transaksi server.',
-          ),
-          backgroundColor: tokens.textBrand,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    setState(() => _checking = false);
+    if (answered && _status != PaymentResultStatus.pending) return;
+    _showMessage(
+      answered
+          ? 'Pembayaran masih menunggu konfirmasi dari Midtrans.'
+          : 'Gagal memeriksa status transaksi di server.',
+    );
+  }
+
+  Future<void> _continuePayment() async {
+    final opened = await PaymentStatusPage.openSnap(_redirectUrl);
+    if (!opened && mounted) _showMessage('Halaman pembayaran gagal dibuka.');
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  String? get _redirectUrl => _detail?.redirectUrl ?? widget.redirectUrl;
+
+  void _payAgain() {
+    if (widget.fromCheckout) {
+      context.pop(false);
+    } else {
+      context.pushReplacement('/pricelist');
     }
   }
 
@@ -134,6 +168,15 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
     final isDark = ThemeManager.isDark(context);
+    final packageTitle =
+        widget.packageTitle ?? _detail?.packageName ?? 'Paket belajar';
+    final paymentMethod =
+        widget.paymentMethod ?? _detail?.paymentMethodLabel ?? '-';
+    final totalPrice =
+        widget.totalPrice ??
+        (_detail == null
+            ? '-'
+            : PaymentRepository.formatRupiah(_detail!.amount));
 
     final (
       IconData icon,
@@ -151,7 +194,7 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
         tokens.textSuccess,
         tokens.bgBrandSubtle,
         'Pembayaran berhasil',
-        '${widget.packageTitle} sudah aktif. KTA digital kamu juga sudah aktif selamanya.',
+        '$packageTitle sudah aktif. KTA digital kamu juga sudah aktif selamanya.',
         'Mulai belajar',
         _goToLearningTab,
         'Lihat KTA saya',
@@ -162,22 +205,22 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
         tokens.textWarning,
         tokens.bgPromoSubtle,
         'Menunggu pembayaran',
-        'Transaksi ${widget.packageTitle} menunggu verifikasi server atau penyelesaian instruksi ${widget.paymentMethod}.',
-        'Periksa status pembayaran',
-        _checking ? null : _recheckStatus,
+        'Transaksi $packageTitle menunggu verifikasi server atau penyelesaian instruksi $paymentMethod.',
+        'Lanjutkan pembayaran',
+        _redirectUrl == null ? null : _continuePayment,
         'Ganti metode pembayaran',
-        () => context.pop(false),
+        _payAgain,
       ),
       PaymentResultStatus.failed => (
         Icons.cancel_rounded,
         tokens.textDanger,
         isDark ? const Color(0x2EF87171) : const Color(0xFFFEE2E2),
         'Pembayaran gagal',
-        'Transaksi ${widget.packageTitle} tidak dapat diselesaikan. Silakan coba lagi atau ganti metode pembayaran.',
+        'Transaksi $packageTitle tidak dapat diselesaikan. Silakan coba lagi atau ganti metode pembayaran.',
         'Coba lagi',
-        () => context.pop(false),
+        _payAgain,
         'Ganti metode pembayaran',
-        () => context.pop(false),
+        _payAgain,
       ),
     };
 
@@ -241,19 +284,22 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
                       children: [
                         _DetailRow(
                           label: 'No. referensi',
-                          value: widget.referenceNumber,
+                          value:
+                              widget.referenceNumber ??
+                              _detail?.externalReference ??
+                              '-',
                           tokens: tokens,
                         ),
                         const SizedBox(height: SirkuitSpacing.s8),
                         _DetailRow(
                           label: 'Metode',
-                          value: widget.paymentMethod,
+                          value: paymentMethod,
                           tokens: tokens,
                         ),
                         const SizedBox(height: SirkuitSpacing.s8),
                         _DetailRow(
                           label: 'Total',
-                          value: widget.totalPrice,
+                          value: totalPrice,
                           tokens: tokens,
                         ),
                       ],
@@ -262,10 +308,18 @@ class _PaymentStatusPageState extends State<PaymentStatusPage> {
                   const SizedBox(height: 14),
                   SirkuitButton(
                     label: primaryLabel,
-                    isLoading: _checking,
                     onPressed: onPrimary,
                   ),
                   const SizedBox(height: 14),
+                  if (_status == PaymentResultStatus.pending) ...[
+                    SirkuitButton(
+                      label: 'Periksa status pembayaran',
+                      variant: SirkuitButtonVariant.secondary,
+                      isLoading: _checking,
+                      onPressed: _recheckStatus,
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                   SirkuitButton(
                     label: secondaryLabel,
                     variant: SirkuitButtonVariant.tertiary,
