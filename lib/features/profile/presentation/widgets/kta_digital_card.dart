@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
@@ -28,9 +29,12 @@ class KtaDigitalCard extends StatelessWidget {
     return (parts.first[0] + parts[1][0]).toUpperCase();
   }
 
+  String _verificationUrl(String memberId) =>
+      '${AppConfigStore.publicWebUrl}/membership/verify/$memberId';
+
   void _showQrDialog(BuildContext context, String memberId, String memberName) {
     final tokens = ThemeManager.tokens(context);
-    final verificationUrl = 'https://vbat.id/membership/verify/$memberId';
+    final verificationUrl = _verificationUrl(memberId);
 
     showDialog(
       context: context,
@@ -147,9 +151,12 @@ class KtaDigitalCard extends StatelessWidget {
       builder: (context, currentThemeMode, _) {
         final bool effectiveDark = isDark ?? ThemeManager.isDark(context);
 
-        return ValueListenableBuilder<Set<String>>(
-          valueListenable: SessionManager.activeEntitlements,
-          builder: (context, entitlements, _) {
+        return ListenableBuilder(
+          listenable: Listenable.merge([
+            SessionManager.activeEntitlements,
+            AppConfigStore.revision,
+          ]),
+          builder: (context, _) {
             final bool isPermanent = SessionManager.hasPermanentMembership;
             final String memberId = SessionManager.membershipNumber;
             final String memberName = SessionManager.userName;
@@ -374,8 +381,8 @@ class KtaDigitalCard extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: QrImageView(
-                                    data:
-                                        'https://vbat.id/membership/verify/$memberId',
+                                    key: ValueKey(_verificationUrl(memberId)),
+                                    data: _verificationUrl(memberId),
                                     version: QrVersions.auto,
                                     backgroundColor: Colors.white,
                                     padding: EdgeInsets.zero,

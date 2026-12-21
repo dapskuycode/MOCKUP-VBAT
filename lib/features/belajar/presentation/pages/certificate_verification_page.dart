@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_completed_page.dart';
@@ -39,11 +40,10 @@ class CertificateVerificationPage extends StatelessWidget {
   });
 
   String get _addressBarLabel {
-    final trimmed = verificationUrl
-        .replaceFirst(RegExp(r'^https?://'), '')
-        .trim();
-    if (trimmed.isNotEmpty) return trimmed;
-    return 'vbat.id/verify/$code';
+    final url = verificationUrl.trim().isNotEmpty
+        ? verificationUrl.trim()
+        : '${AppConfigStore.publicWebUrl}/verify/$code';
+    return url.replaceFirst(RegExp(r'^https?://'), '');
   }
 
   @override

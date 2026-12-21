@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
+import '../../../../core/utils/app_config_store.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../domain/entities/course_entity.dart';
@@ -750,7 +751,7 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                       Clipboard.setData(
                         ClipboardData(
                           text:
-                              'https://vbatponsel.com/courses/${widget.courseId}',
+                              '${AppConfigStore.publicWebUrl}/courses/${widget.courseId}',
                         ),
                       );
                       ScaffoldMessenger.of(context).showSnackBar(

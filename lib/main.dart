@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:vbat_ponsel/core/config/app_config.dart';
 import 'package:vbat_ponsel/core/routes/app_router.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/bookmark_helper.dart';
 import 'package:vbat_ponsel/core/utils/firebase_push_bridge.dart';
 import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
@@ -22,6 +23,7 @@ void main() async {
   // Ambil data tier (nama, warna, ikon) dari server. Tidak menunggu hasilnya
   // supaya aplikasi tetap cepat terbuka saat server lambat atau tidak tersedia.
   SponsorTierStore.load();
+  AppConfigStore.ensureLoaded();
   runApp(const MyApp());
   FirebasePushBridge.inboxRequested.addListener(_openRequestedInbox);
   WidgetsBinding.instance.addPostFrameCallback((_) => _openRequestedInbox());

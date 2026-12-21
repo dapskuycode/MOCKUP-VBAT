@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/bookmark_helper.dart';
 import 'package:vbat_ponsel/core/utils/firebase_push_bridge.dart';
 import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
@@ -734,6 +735,7 @@ class SessionManager {
       isLoggedIn.value = true;
       checkAndNotifyProfileComplete();
       await refreshAccess();
+      AppConfigStore.ensureLoaded(force: true);
       syncGamificationFromBackend();
       return version == _sessionVersion && currentToken == token;
     } on DioException catch (e) {

@@ -17,7 +17,7 @@ class AppConfig {
   static const String _prefKeyApiBaseUrl = 'custom_api_base_url';
 
   // Base URL yang dapat di-override melalui compile-time flag:
-  // flutter build apk --dart-define=API_BASE_URL=https://api.vbat.id/api/v1
+  // flutter build apk --dart-define=API_BASE_URL=https://<domain>/api/v1
   static String _apiBaseUrl = const String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: _defaultApiUrl,
