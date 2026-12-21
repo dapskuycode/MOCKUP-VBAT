@@ -5,6 +5,7 @@ import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repository.dart';
 
 class TransactionHistoryPage extends StatefulWidget {
@@ -16,26 +17,6 @@ class TransactionHistoryPage extends StatefulWidget {
   State<TransactionHistoryPage> createState() => _TransactionHistoryPageState();
 }
 
-class _TransactionItem {
-  final String id;
-  final String title;
-  final String meta;
-  final String amount;
-  final SirkuitStatusKind status;
-  final String statusLabel;
-  final String filterCategory;
-
-  const _TransactionItem({
-    required this.id,
-    required this.title,
-    required this.meta,
-    required this.amount,
-    required this.status,
-    required this.statusLabel,
-    required this.filterCategory,
-  });
-}
-
 class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
   static const List<String> _filters = [
     'Semua',
@@ -44,87 +25,80 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
     'Gagal',
   ];
 
-  static const List<_TransactionItem> _transactions = [
-    _TransactionItem(
-      id: 'TRX-001234',
-      title: 'Kelas Android',
-      meta: '12 Des 2026 · Midtrans · BCA VA',
-      amount: 'Rp800.000',
-      status: SirkuitStatusKind.success,
-      statusLabel: 'Berhasil',
-      filterCategory: 'Berhasil',
-    ),
-    _TransactionItem(
-      id: 'TRX-001180',
-      title: 'Langganan materi 1 tahun',
-      meta: '02 Des 2026 · QRIS',
-      amount: 'Rp100.000',
-      status: SirkuitStatusKind.pending,
-      statusLabel: 'Menunggu pembayaran',
-      filterCategory: 'Menunggu',
-    ),
-    _TransactionItem(
-      id: 'TRX-001095',
-      title: 'Kelas iPhone',
-      meta: '20 Nov 2026 · GoPay',
-      amount: 'Rp2.000.000',
-      status: SirkuitStatusKind.failed,
-      statusLabel: 'Dibatalkan',
-      filterCategory: 'Gagal',
-    ),
-  ];
-
+  final ScrollController _scroll = ScrollController();
   String _selectedFilter = 'Semua';
-  List<_TransactionItem> _remoteTransactions = const [];
-  bool _hasRemoteData = false;
+  List<PaymentTransactionModel> _transactions = const [];
+  int _page = 0;
+  bool _hasMore = true;
+  bool _loading = false;
+  bool _failed = false;
 
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
-    _loadRemoteTransactions();
+    _scroll.addListener(_loadMoreIfNeeded);
+    _load();
   }
 
-  Future<void> _loadRemoteTransactions() async {
+  Future<void> _load() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    final page = _page + 1;
     try {
       final repo = widget.repository ?? PaymentRepository();
-      final list = await repo.fetchTransactions();
+      final result = await repo.fetchTransactions(page: page);
+      if (!mounted) return;
+      // New purchases shift rows between pages, so a row can arrive twice.
+      final known = page == 1 ? const <int>{} : {..._transactions.map((t) => t.id)};
+      setState(() {
+        _loading = false;
+        _page = page;
+        _hasMore = result.hasMore;
+        _transactions = [
+          if (page > 1) ..._transactions,
+          ...result.items.where((t) => !known.contains(t.id)),
+        ];
+      });
+      _loadMoreAfterLayout();
+    } catch (_) {
       if (!mounted) return;
       setState(() {
-        _hasRemoteData = true;
-        _remoteTransactions = list.map((tx) {
-          final (SirkuitStatusKind kind, String label, String cat) =
-              switch (tx.status) {
-                'settlement' => (
-                  SirkuitStatusKind.success,
-                  'Berhasil',
-                  'Berhasil',
-                ),
-                'pending' => (
-                  SirkuitStatusKind.pending,
-                  'Menunggu pembayaran',
-                  'Menunggu',
-                ),
-                _ => (SirkuitStatusKind.failed, 'Dibatalkan', 'Gagal'),
-              };
-          final dateStr = tx.createdAt != null
-              ? '${tx.createdAt!.day}/${tx.createdAt!.month}/${tx.createdAt!.year}'
-              : '-';
-          return _TransactionItem(
-            id: tx.externalReference,
-            title: tx.packageName,
-            meta: '$dateStr · Midtrans · ${tx.paymentMethod.toUpperCase()}',
-            amount: PaymentRepository.formatRupiah(tx.amount),
-            status: kind,
-            statusLabel: label,
-            filterCategory: cat,
-          );
-        }).toList(growable: false);
+        _loading = false;
+        _failed = true;
       });
-    } catch (_) {
-      // Keep fallback UI gracefully when offline / unauthenticated in tests.
     }
   }
+
+  void _loadMoreIfNeeded() {
+    if (!mounted || _loading || _failed || !_hasMore) return;
+    if (_scroll.hasClients && _scroll.position.extentAfter < 300) _load();
+  }
+
+  /// A short list never scrolls, so the next page has to be fetched for it.
+  void _loadMoreAfterLayout() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadMoreIfNeeded());
+
+  Future<void> _continuePayment(PaymentTransactionModel tx) async {
+    await context.push('/payment-status', extra: {'transactionId': tx.id});
+    if (!mounted) return;
+    _page = 0;
+    _load();
+  }
+
+  static (SirkuitStatusKind, String, String) _statusOf(String status) =>
+      switch (status) {
+        'settlement' => (SirkuitStatusKind.success, 'Berhasil', 'Berhasil'),
+        'pending' => (
+          SirkuitStatusKind.pending,
+          'Menunggu pembayaran',
+          'Menunggu',
+        ),
+        _ => (SirkuitStatusKind.failed, 'Dibatalkan', 'Gagal'),
+      };
 
   void _onThemeChanged() {
     if (mounted) setState(() {});
@@ -133,16 +107,16 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
   @override
   void dispose() {
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
+    _scroll.dispose();
     super.dispose();
   }
 
-  List<_TransactionItem> get _filteredTransactions {
-    final source = _hasRemoteData ? _remoteTransactions : _transactions;
-    if (_selectedFilter == 'Semua') return source;
-    return source
-        .where((item) => item.filterCategory == _selectedFilter)
-        .toList();
-  }
+  List<PaymentTransactionModel> get _filteredTransactions =>
+      _selectedFilter == 'Semua'
+      ? _transactions
+      : _transactions
+            .where((tx) => _statusOf(tx.status).$3 == _selectedFilter)
+            .toList();
 
   @override
   Widget build(BuildContext context) {
@@ -177,6 +151,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
           ),
         ),
         body: ListView(
+          controller: _scroll,
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.all(SirkuitSpacing.s16),
           children: [
@@ -197,8 +172,10 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                           SirkuitChip(
                             label: _filters[i],
                             selected: _selectedFilter == _filters[i],
-                            onTap: () =>
-                                setState(() => _selectedFilter = _filters[i]),
+                            onTap: () {
+                              setState(() => _selectedFilter = _filters[i]);
+                              _loadMoreAfterLayout();
+                            },
                           ),
                         ],
                       ],
@@ -207,7 +184,29 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                   const SizedBox(height: SirkuitSpacing.s12),
 
                   // --- 2. Daftar Transaksi (`13:1148`–`13:1182`) ---
-                  if (items.isEmpty)
+                  for (int i = 0; i < items.length; i++) ...[
+                    if (i > 0) const SizedBox(height: SirkuitSpacing.s12),
+                    _buildTransactionCard(context, tokens, isDark, items[i]),
+                  ],
+                  if (_failed)
+                    _transactions.isEmpty
+                        ? SirkuitStatePresets.serverError(onRetry: _load)
+                        : Padding(
+                            padding: const EdgeInsets.only(
+                              top: SirkuitSpacing.s12,
+                            ),
+                            child: SirkuitButton(
+                              label: 'Coba lagi',
+                              variant: SirkuitButtonVariant.tertiary,
+                              onPressed: _load,
+                            ),
+                          )
+                  else if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.all(SirkuitSpacing.s24),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (items.isEmpty && !_hasMore)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 48),
                       child: SirkuitStateView(
@@ -217,12 +216,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                         description:
                             'Tidak ada riwayat transaksi dengan status yang dipilih.',
                       ),
-                    )
-                  else
-                    for (int i = 0; i < items.length; i++) ...[
-                      if (i > 0) const SizedBox(height: SirkuitSpacing.s12),
-                      _buildTransactionCard(context, tokens, isDark, items[i]),
-                    ],
+                    ),
                 ],
               ),
             ),
@@ -236,8 +230,13 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
     BuildContext context,
     SirkuitColors tokens,
     bool isDark,
-    _TransactionItem item,
+    PaymentTransactionModel tx,
   ) {
+    final (kind, statusLabel, _) = _statusOf(tx.status);
+    final created = tx.createdAt?.toLocal();
+    final date = created == null
+        ? '-'
+        : '${created.day}/${created.month}/${created.year}';
     return Container(
       padding: const EdgeInsets.all(SirkuitSpacing.s16),
       decoration: BoxDecoration(
@@ -252,7 +251,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
             children: [
               Expanded(
                 child: Text(
-                  item.id,
+                  tx.externalReference,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: SirkuitTypography.labelMd(tokens.textTertiary),
@@ -260,19 +259,19 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
               ),
               const SizedBox(width: SirkuitSpacing.s8),
               SirkuitStatusPill(
-                status: item.status,
-                customLabel: item.statusLabel,
+                status: kind,
+                customLabel: statusLabel,
               ),
             ],
           ),
           const SizedBox(height: SirkuitSpacing.s8),
           Text(
-            item.title,
+            tx.packageName,
             style: SirkuitTypography.titleSm(tokens.textPrimary),
           ),
           const SizedBox(height: SirkuitSpacing.s8),
           Text(
-            item.meta,
+            '$date · Midtrans · ${tx.paymentMethodLabel}',
             style: SirkuitTypography.bodySm(tokens.textSecondary),
           ),
           const SizedBox(height: SirkuitSpacing.s8),
@@ -288,17 +287,17 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
               ),
               const SizedBox(width: SirkuitSpacing.s8),
               Text(
-                item.amount,
+                PaymentRepository.formatRupiah(tx.amount),
                 style: SirkuitTypography.priceMd(tokens.textPrimary),
               ),
             ],
           ),
-          if (item.status == SirkuitStatusKind.pending) ...[
+          if (kind == SirkuitStatusKind.pending) ...[
             const SizedBox(height: SirkuitSpacing.s8),
             SirkuitButton(
               label: 'Lanjutkan pembayaran',
               variant: SirkuitButtonVariant.secondary,
-              onPressed: () => context.push('/subscription'),
+              onPressed: () => _continuePayment(tx),
             ),
           ],
         ],

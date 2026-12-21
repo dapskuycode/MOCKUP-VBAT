@@ -11,15 +11,21 @@ import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repository.dart';
 
 class SubscriptionPage extends StatefulWidget {
-  const SubscriptionPage({super.key});
+  final ApiClient? apiClient;
+
+  const SubscriptionPage({super.key, this.apiClient});
 
   @override
   State<SubscriptionPage> createState() => _SubscriptionPageState();
 }
 
 class _SubscriptionPageState extends State<SubscriptionPage> {
-  String? _expirySummary;
-  String? _renewalPriceLabel;
+  static const _classLabels = {'android': 'Android', 'iphone': 'iPhone'};
+
+  /// Server access per class, only for classes the user has or had.
+  Map<String, Map> _access = const {};
+  PaymentPackageModel? _renewal;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -29,45 +35,87 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   }
 
   Future<void> _loadSubscriptionDetails() async {
+    if (_failed) setState(() => _failed = false);
     try {
-      final client = ApiClient(dio: Dio());
+      final client = widget.apiClient ?? ApiClient(dio: Dio());
       if (SessionManager.isLoggedIn.value) {
-        final accessRes = await client.get('/entitlements/access');
-        final access = accessRes.data is Map && accessRes.data['data'] is Map
-            ? accessRes.data['data']['access']
-            : null;
-        if (access is Map) {
-          DateTime? latestExpiry;
-          for (final entry in access.values) {
-            if (entry is Map && entry['has_access'] == true) {
-              final raw = entry['expires_at']?.toString();
-              final parsed = raw != null ? DateTime.tryParse(raw) : null;
-              if (parsed != null &&
-                  (latestExpiry == null || parsed.isAfter(latestExpiry))) {
-                latestExpiry = parsed;
-              }
-            }
-          }
-          if (latestExpiry != null && mounted) {
-            final d = latestExpiry.toLocal();
-            setState(() {
-              _expirySummary =
-                  'Aktif hingga ${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-            });
-          }
-        }
-      }
-      final packages = await PaymentRepository(api: client).fetchPackages();
-      if (packages.isNotEmpty && mounted) {
-        final lowest = packages
-            .map((p) => p.payablePrice)
-            .reduce((a, b) => a < b ? a : b);
+        final res = await client.get('/entitlements/access');
+        final access = res.data['data']['access'] as Map;
+        if (!mounted) return;
         setState(() {
-          _renewalPriceLabel =
-              'Mulai dari ${PaymentRepository.formatRupiah(lowest)}';
+          _access = {
+            for (final type in _classLabels.keys)
+              if (access[type] case final Map entry
+                  when entry['has_access'] == true ||
+                      entry['state'] == 'expired')
+                type: entry,
+          };
         });
       }
-    } catch (_) {}
+      final packages = await PaymentRepository(api: client).fetchPackages();
+      if (!mounted) return;
+      setState(() {
+        _renewal = packages.where((p) => p.renewalOnly).firstOrNull;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  static bool _isPermanent(Map entry) =>
+      entry['has_access'] == true && entry['expires_at'] == null;
+
+  /// Every class is owned for good, so there is nothing left to sell or renew.
+  bool get _ownsEverything =>
+      _access.length == _classLabels.length &&
+      _access.values.every(_isPermanent);
+
+  static String _describe(Map entry) {
+    if (_isPermanent(entry)) return 'Akses selamanya';
+    final active = entry['has_access'] == true;
+    final end = DateTime.tryParse(
+      entry['expires_at']?.toString() ?? '',
+    )?.toLocal();
+    if (end == null) return active ? 'Aktif' : 'Berakhir';
+    final date =
+        '${end.day.toString().padLeft(2, '0')}/${end.month.toString().padLeft(2, '0')}/${end.year}';
+    return active ? 'Aktif hingga $date' : 'Berakhir $date';
+  }
+
+  String? get _accessSummary {
+    if (_access.isEmpty) return null;
+    final lines = _access.map((type, entry) => MapEntry(type, _describe(entry)));
+    if (lines.length == _classLabels.length &&
+        lines.values.toSet().length == 1) {
+      return lines.values.first;
+    }
+    return lines.entries
+        .map((e) => '${_classLabels[e.key]}: ${e.value}')
+        .join('\n');
+  }
+
+  Widget? _buildAction() {
+    if (_failed) {
+      return SirkuitButton(
+        label: 'Coba lagi',
+        onPressed: _loadSubscriptionDetails,
+      );
+    }
+    if (_ownsEverything) return null;
+    final renewal = _renewal;
+    if (renewal != null && _access.values.any((e) => !_isPermanent(e))) {
+      final days = renewal.accessDays ?? 365;
+      return SirkuitButton(
+        label:
+            'Perpanjang ${PaymentRepository.formatRupiah(renewal.payablePrice)}/${days == 365 ? 'tahun' : '$days hari'}',
+        onPressed: () =>
+            context.push('/checkout', extra: renewal.checkoutExtra),
+      );
+    }
+    return SirkuitButton(
+      label: 'Lihat paket belajar',
+      onPressed: () => context.push('/pricelist'),
+    );
   }
 
   void _onThemeChanged() {
@@ -87,17 +135,36 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     final String name = SessionManager.userName.isNotEmpty
         ? SessionManager.userName
         : 'Teknisi VBAT';
-    final bool hasActivePremium = SessionManager.isPremium.value;
+    final bool hasActivePremium = _access.isEmpty
+        ? SessionManager.isPremium.value
+        : _access.values.any((e) => e['has_access'] == true);
     final String memberNo = SessionManager.membershipNumber.isNotEmpty
         ? SessionManager.membershipNumber
         : 'VBAT-XXXX-XXXX';
     final String memberStatusLine = SessionManager.hasPermanentMembership
-        ? '$memberNo · Aktif'
+        ? '$memberNo · Berlaku selamanya'
         : '$memberNo · KTA belum aktif';
+    final action = _buildAction();
+    final (String accessTitle, String accessText) = hasActivePremium
+        ? (
+            'Akses Premium Aktif',
+            'Kamu memiliki akses ke materi kelas dan fitur alumni sesuai paket aktifmu.',
+          )
+        : _access.isNotEmpty
+        ? ('Akses Berakhir', '')
+        : _failed
+        ? (
+            'Status akses belum dimuat',
+            'Periksa koneksi internetmu, lalu coba lagi.',
+          )
+        : (
+            'Belum Berlangganan',
+            'Pilih paket belajar untuk membuka akses penuh kelas, Hardware Solution, dan KTA resmi.',
+          );
     const benefits = [
       'Semua materi kelas yang kamu miliki',
       'Hardware Solution (setelah kelas 100%)',
-      'Unduh video offline terenkripsi',
+      'Simpan modul PDF untuk dibaca offline',
       'Konsultasi WhatsApp Pak Tomi',
     ];
 
@@ -198,9 +265,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                             const SizedBox(width: SirkuitSpacing.s8),
                             Expanded(
                               child: Text(
-                                hasActivePremium
-                                    ? 'Akses Premium Aktif'
-                                    : 'Belum Berlangganan',
+                                accessTitle,
                                 style: SirkuitTypography.titleSm(
                                   tokens.textPrimary,
                                 ),
@@ -210,19 +275,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          hasActivePremium
-                              ? (_expirySummary ??
-                                    'Kamu memiliki akses ke materi kelas dan fitur alumni sesuai paket aktifmu.')
-                              : 'Pilih paket belajar untuk membuka akses penuh kelas, Hardware Solution, dan KTA resmi.',
+                          _accessSummary ?? accessText,
                           style: SirkuitTypography.bodyMd(tokens.textSecondary),
                         ),
-                        if (_renewalPriceLabel != null) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            _renewalPriceLabel!,
-                            style: SirkuitTypography.labelMd(tokens.textBrand),
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -272,16 +327,15 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     ),
                   ),
                   const SizedBox(height: SirkuitSpacing.s16),
-                  SirkuitButton(
-                    label: 'Perpanjang sekarang',
-                    onPressed: () => context.push('/pricelist'),
-                  ),
-                  const SizedBox(height: SirkuitSpacing.s16),
-                  Text(
-                    'Kalau tidak diperpanjang, materi terkunci. KTA dan sertifikat tetap aktif.',
-                    textAlign: TextAlign.center,
-                    style: SirkuitTypography.bodySm(tokens.textSecondary),
-                  ),
+                  if (action != null) ...[
+                    action,
+                    const SizedBox(height: SirkuitSpacing.s16),
+                    Text(
+                      'Kalau tidak diperpanjang, materi terkunci. KTA dan sertifikat tetap aktif.',
+                      textAlign: TextAlign.center,
+                      style: SirkuitTypography.bodySm(tokens.textSecondary),
+                    ),
+                  ],
                 ],
               ),
             ),

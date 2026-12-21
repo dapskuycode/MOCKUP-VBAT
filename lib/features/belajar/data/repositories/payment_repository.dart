@@ -44,6 +44,14 @@ class PaymentPackageModel {
     if (renewalOnly) 'Khusus perpanjangan',
   ].join(' · ');
 
+  /// `extra` untuk rute `/checkout`.
+  Map<String, dynamic> get checkoutExtra => {
+    'packageId': id,
+    'title': name,
+    'price': PaymentRepository.formatRupiah(payablePrice),
+    'summary': summary,
+  };
+
   factory PaymentPackageModel.fromJson(Map<String, dynamic> json) {
     return PaymentPackageModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
@@ -171,16 +179,25 @@ class PaymentRepository {
     );
   }
 
-  Future<List<PaymentTransactionModel>> fetchTransactions() async {
-    final res = await api.get('/payment/transactions');
+  Future<({List<PaymentTransactionModel> items, bool hasMore})>
+  fetchTransactions({int page = 1}) async {
+    final res = await api.get(
+      '/payment/transactions',
+      queryParameters: {'page': page},
+    );
     final body = res.data is Map ? res.data as Map : const {};
     final list = body['data'] is List ? body['data'] as List : const [];
-    return list
-        .whereType<Map>()
-        .map(
-          (e) => PaymentTransactionModel.fromJson(Map<String, dynamic>.from(e)),
-        )
-        .toList(growable: false);
+    final lastPage = body['last_page'];
+    return (
+      items: list
+          .whereType<Map>()
+          .map(
+            (e) =>
+                PaymentTransactionModel.fromJson(Map<String, dynamic>.from(e)),
+          )
+          .toList(growable: false),
+      hasMore: lastPage is int && page < lastPage,
+    );
   }
 
   Future<PaymentTransactionModel> fetchTransactionDetail(int id) async {

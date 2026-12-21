@@ -83,12 +83,7 @@ class _PricelistPageState extends State<PricelistPage> {
   Future<void> _goToCheckout(PaymentPackageModel package) async {
     final paid = await context.push<bool>(
       '/checkout',
-      extra: {
-        'packageId': package.id,
-        'title': package.name,
-        'price': PaymentRepository.formatRupiah(package.payablePrice),
-        'summary': package.summary,
-      },
+      extra: package.checkoutExtra,
     );
     if (paid == true && mounted) {
       context.pop(true);

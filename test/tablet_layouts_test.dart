@@ -66,6 +66,8 @@ import 'payment_flow_test.dart' show transactionJson;
 import 'pricelist_page_test.dart' show packageJson, paymentRepository;
 import 'quiz_test.dart' show attemptJson, overviewJson, quizResponse;
 import 'results_test.dart' show courseResult, credential;
+import 'subscription_page_test.dart' show subscriptionApi;
+import 'transaction_history_page_test.dart' show historyJson;
 import 'student_courses_test.dart' show courseJson, pageJson, syllabusJson;
 
 void _setLogicalSize(WidgetTester tester, Size size) {
@@ -804,7 +806,7 @@ void main() {
     await tester.pumpWidget(
       _wrapRouter(
         themeMode: ThemeMode.dark,
-        home: const SubscriptionPage(),
+        home: SubscriptionPage(apiClient: subscriptionApi()),
       ),
     );
     await tester.pump();
@@ -816,7 +818,7 @@ void main() {
     expect(find.text('KTA VBAT'), findsOneWidget);
     expect(find.text('Belum Berlangganan'), findsOneWidget);
     expect(find.text('Manfaat keanggotaan'), findsOneWidget);
-    expect(find.text('Perpanjang sekarang'), findsOneWidget);
+    expect(find.text('Lihat paket belajar'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1642,7 +1644,19 @@ void main() {
 
     await tester.pumpWidget(
       _wrapRouter(
-        home: const TransactionHistoryPage(),
+        home: TransactionHistoryPage(
+          repository: paymentRepository(
+            FixtureAdapter(
+              (_) => jsonBody(
+                historyJson([
+                  transactionJson('settlement', id: 1234),
+                  transactionJson('pending', id: 1180),
+                  transactionJson('cancelled', id: 1095),
+                ]),
+              ),
+            ),
+          ),
+        ),
         themeMode: ThemeMode.dark,
       ),
     );
@@ -1652,16 +1666,16 @@ void main() {
     final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
     expect(find.text('Riwayat Transaksi'), findsOneWidget);
-    expect(find.text('TRX-001234'), findsOneWidget);
-    expect(find.text('TRX-001180'), findsOneWidget);
+    expect(find.text('VBAT-20261222-1234'), findsOneWidget);
+    expect(find.text('VBAT-20261222-1180'), findsOneWidget);
     expect(find.text('Menunggu pembayaran'), findsOneWidget);
     expect(find.text('Lanjutkan pembayaran'), findsOneWidget);
-    expect(find.text('TRX-001095'), findsOneWidget);
+    expect(find.text('VBAT-20261222-1095'), findsOneWidget);
 
     final Container trxCard = tester.widget<Container>(
       find
           .ancestor(
-            of: find.text('TRX-001234'),
+            of: find.text('VBAT-20261222-1234'),
             matching: find.byWidgetPredicate(
               (w) =>
                   w is Container &&
@@ -1678,8 +1692,8 @@ void main() {
 
     await tester.tap(find.text('Menunggu'));
     await tester.pump();
-    expect(find.text('TRX-001180'), findsOneWidget);
-    expect(find.text('TRX-001234'), findsNothing);
+    expect(find.text('VBAT-20261222-1180'), findsOneWidget);
+    expect(find.text('VBAT-20261222-1234'), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
