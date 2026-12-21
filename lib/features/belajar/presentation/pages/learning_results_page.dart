@@ -689,18 +689,10 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(10),
-                          child: Image.asset(
-                            i.isEven
-                                ? 'assets/images/course_1.png'
-                                : 'assets/images/course_soldering.png',
-                            width: 56,
-                            height: 56,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Container(
-                              width: 56,
-                              height: 56,
-                              color: tokens.bgMuted,
-                            ),
+                          // The server sends only the id and title here.
+                          child: const SizedBox.square(
+                            dimension: 56,
+                            child: CourseThumbnail(url: ''),
                           ),
                         ),
                         const SizedBox(width: 12),

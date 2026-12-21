@@ -879,20 +879,7 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (img.startsWith('http'))
-            Image.network(
-              img,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Image.asset(
-                'assets/images/course_soldering.png',
-                fit: BoxFit.cover,
-              ),
-            )
-          else
-            Image.asset(
-              'assets/images/course_soldering.png',
-              fit: BoxFit.cover,
-            ),
+          CourseThumbnail(url: img),
           Container(color: const Color(0x45000000)),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,

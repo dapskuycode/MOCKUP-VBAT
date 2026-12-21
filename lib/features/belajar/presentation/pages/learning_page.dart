@@ -1037,7 +1037,7 @@ class _LearningPageState extends State<LearningPage> {
     final double? pct = activeCourse.progressAvailable
         ? (activeCourse.progressPercent ?? 0).clamp(0, 100).toDouble()
         : null;
-    final double progressRatio = ((pct ?? (hasAccess ? 45 : 0)) / 100).clamp(
+    final double progressRatio = ((pct ?? 0) / 100).clamp(
       0.0,
       1.0,
     );
@@ -1069,19 +1069,7 @@ class _LearningPageState extends State<LearningPage> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            (activeCourse.imageUrl ?? '').startsWith('http')
-                ? Image.network(
-                    activeCourse.imageUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Image.asset(
-                      'assets/images/course_1.png',
-                      fit: BoxFit.cover,
-                    ),
-                  )
-                : Image.asset(
-                    'assets/images/course_1.png',
-                    fit: BoxFit.cover,
-                  ),
+            CourseThumbnail(url: activeCourse.imageUrl ?? ''),
             if (!hasAccess)
               Container(color: const Color(0x8C050812))
             else

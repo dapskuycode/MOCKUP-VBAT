@@ -44,17 +44,7 @@ class _WishlistPageState extends State<WishlistPage> {
   String _resolveStoreName(Map<String, String> item) {
     final explicit =
         (item['store'] ?? item['partner'] ?? item['store_name'] ?? '').trim();
-    if (explicit.isNotEmpty) return explicit;
-
-    final combined = '${item['link'] ?? ''} ${item['name'] ?? ''}'
-        .toLowerCase();
-    if (combined.contains('brader')) return 'BraderParts Indonesia';
-    if (combined.contains('titan')) return 'TITAN Tools Official';
-    if (combined.contains('pragmafix')) return 'Pragmafix Official';
-    if (combined.contains('borneo')) return 'Borneo Schematics';
-    if (combined.contains('sunshine')) return 'Sunshine Official';
-    if (combined.contains('btacc')) return 'BTACC Official';
-    return 'Mitra Sponsor VBAT';
+    return explicit.isEmpty ? 'Toko mitra' : explicit;
   }
 
   String _marketplaceLabel(String link) {

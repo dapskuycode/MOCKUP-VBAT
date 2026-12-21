@@ -10,7 +10,8 @@ import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class EditProfilePage extends StatefulWidget {
-  const EditProfilePage({super.key});
+  final ApiClient? apiClient;
+  const EditProfilePage({super.key, this.apiClient});
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
@@ -32,41 +33,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
     'Desember',
   ];
 
-  static const List<String> _provinsiList = [
-    'Jawa Tengah',
-    'Jawa Barat',
-    'DKI Jakarta',
-    'Jawa Timur',
-    'Banten',
-    'DI Yogyakarta',
-    'Sumatera Utara',
-    'Sumatera Barat',
-    'Sumatera Selatan',
-    'Riau',
-    'Lampung',
-    'Bali',
-    'Sulawesi Selatan',
-    'Kalimantan Timur',
-  ];
-
-  static const List<String> _kotaList = [
-    'Semarang',
-    'Kab. Semarang',
-    'Surakarta (Solo)',
-    'Bandung',
-    'Jakarta Pusat',
-    'Jakarta Selatan',
-    'Jakarta Barat',
-    'Jakarta Timur',
-    'Jakarta Utara',
-    'Surabaya',
-    'Yogyakarta',
-    'Malang',
-    'Medan',
-    'Makassar',
-    'Denpasar',
-  ];
-
   bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
 
@@ -85,9 +51,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   String? _selectedProvinsi;
   String? _selectedKota;
   bool _isSaving = false;
-  Map<String, int> _provinceIdByName = const {};
-  List<String> _remoteProvinces = const [];
-  List<String> _remoteCities = const [];
+
 
   @override
   void initState() {
@@ -111,47 +75,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _selectedGender = SessionManager.gender;
     _selectedProvinsi = SessionManager.province;
     _selectedKota = SessionManager.city;
-    _loadProvinces();
-  }
-
-  Future<void> _loadProvinces() async {
-    try {
-      final res = await ApiClient(dio: Dio()).get('/regions/provinces');
-      final body = res.data is Map ? res.data as Map : const {};
-      final raw = body['data'] is List ? body['data'] as List : const [];
-      final Map<String, int> idMap = {};
-      final List<String> names = [];
-      for (final item in raw.whereType<Map>()) {
-        final name = item['name']?.toString().trim() ?? '';
-        final id = (item['id'] as num?)?.toInt();
-        if (name.isNotEmpty && id != null) {
-          idMap[name] = id;
-          names.add(name);
-        }
-      }
-      if (!mounted || names.isEmpty) return;
-      setState(() {
-        _provinceIdByName = idMap;
-        _remoteProvinces = names;
-      });
-    } catch (_) {}
-  }
-
-  Future<List<String>> _loadCitiesForProvince(String provinceName) async {
-    final provinceId = _provinceIdByName[provinceName];
-    if (provinceId == null) return _kotaList;
-    try {
-      final res = await ApiClient(dio: Dio()).get('/regions/cities/$provinceId');
-      final body = res.data is Map ? res.data as Map : const {};
-      final raw = body['data'] is List ? body['data'] as List : const [];
-      final names = raw
-          .whereType<Map>()
-          .map((e) => e['name']?.toString().trim() ?? '')
-          .where((e) => e.isNotEmpty)
-          .toList(growable: false);
-      if (names.isNotEmpty) return names;
-    } catch (_) {}
-    return _kotaList;
   }
 
   @override
@@ -232,113 +155,23 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   }
 
-  void _showRegionPickerSheet() {
-    final tokens = _tokens;
-    String? tempProv = _selectedProvinsi;
-    String? tempKota = _selectedKota;
-
-    final provOptions = List<String>.from(
-      _remoteProvinces.isNotEmpty ? _remoteProvinces : _provinsiList,
-    );
-    if (tempProv != null && tempProv.isNotEmpty && !provOptions.contains(tempProv)) {
-      provOptions.insert(0, tempProv);
-    }
-    List<String> kotaOptions = List<String>.from(
-      _remoteCities.isNotEmpty ? _remoteCities : _kotaList,
-    );
-    if (tempKota != null && tempKota.isNotEmpty && !kotaOptions.contains(tempKota)) {
-      kotaOptions.insert(0, tempKota);
-    }
-
-    showModalBottomSheet<void>(
+  Future<void> _showRegionPickerSheet() async {
+    final picked = await showModalBottomSheet<({String? province, String? city})>(
       context: context,
       isScrollControlled: true,
       barrierColor: const Color(0x8C0F141C),
       backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final bool isDarkSheet = ThemeManager.isDark(ctx);
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            return Container(
-              decoration: BoxDecoration(
-                color: tokens.bgSurface,
-                border: isDarkSheet
-                    ? Border(top: BorderSide(color: tokens.borderDefault))
-                    : null,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(SirkuitSpacing.r24),
-                ),
-              ),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: tokens.borderDefault,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s16),
-                    Text(
-                      'Kota / kabupaten & provinsi',
-                      style: SirkuitTypography.titleMd(tokens.textPrimary),
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s16),
-                    _buildDropdownField(
-                      label: 'Provinsi',
-                      hint: 'Pilih provinsi',
-                      items: provOptions,
-                      selected: tempProv,
-                      onChanged: (val) async {
-                        setModalState(() {
-                          tempProv = val;
-                          tempKota = null;
-                        });
-                        if (val != null) {
-                          final cities = await _loadCitiesForProvince(val);
-                          if (!ctx.mounted) return;
-                          setModalState(() {
-                            _remoteCities = cities;
-                            kotaOptions = List<String>.from(cities);
-                          });
-                        }
-                      },
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s12),
-                    _buildDropdownField(
-                      label: 'Kota / kabupaten',
-                      hint: 'Pilih kota / kabupaten',
-                      items: kotaOptions,
-                      selected: tempKota,
-                      onChanged: (val) => setModalState(() => tempKota = val),
-                    ),
-                    const SizedBox(height: SirkuitSpacing.s20),
-                    SirkuitButton(
-                      label: 'Terapkan wilayah',
-                      onPressed: () {
-                        setState(() {
-                          _selectedProvinsi = tempProv;
-                          _selectedKota = tempKota;
-                        });
-                        Navigator.of(ctx).pop();
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+      builder: (_) => _RegionPickerSheet(
+        api: widget.apiClient ?? ApiClient(dio: Dio()),
+        province: _selectedProvinsi,
+        city: _selectedKota,
+      ),
     );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedProvinsi = picked.province;
+      _selectedKota = picked.city;
+    });
   }
 
   Future<void> _showDeleteAccountDialog() async {
@@ -827,7 +660,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   onTap: _pickBirthDate,
                 ),
                 const SizedBox(height: 14),
-                _buildDropdownField(
+                _DropdownField(
                   label: 'Jenis kelamin',
                   hint: 'Pilih jenis kelamin',
                   items: const ['Laki-laki', 'Perempuan'],
@@ -1062,15 +895,27 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ],
     );
   }
+}
 
-  Widget _buildDropdownField({
-    required String label,
-    required String hint,
-    required List<String> items,
-    required String? selected,
-    required ValueChanged<String?> onChanged,
-  }) {
-    final tokens = _tokens;
+class _DropdownField extends StatelessWidget {
+  final String label;
+  final String hint;
+  final List<String> items;
+  final String? selected;
+  final ValueChanged<String?> onChanged;
+
+  const _DropdownField({
+    required this.label,
+    required this.hint,
+    required this.items,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    final selected = this.selected;
     final effectiveItems = List<String>.from(items);
     if (selected != null &&
         selected.isNotEmpty &&
@@ -1123,6 +968,147 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Province and city from the server; it offers nothing the server did not send.
+class _RegionPickerSheet extends StatefulWidget {
+  final ApiClient api;
+  final String? province;
+  final String? city;
+
+  const _RegionPickerSheet({required this.api, this.province, this.city});
+
+  @override
+  State<_RegionPickerSheet> createState() => _RegionPickerSheetState();
+}
+
+class _RegionPickerSheetState extends State<_RegionPickerSheet> {
+  late String? _province = widget.province;
+  late String? _city = widget.city;
+  Map<String, int> _provinces = const {};
+  List<String> _cities = const [];
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<Map<String, int>> _fetch(String path) async {
+    final res = await widget.api.get(path);
+    return {
+      for (final row in (res.data['data'] as List).cast<Map>())
+        row['name'].toString().trim(): (row['id'] as num).toInt(),
+    };
+  }
+
+  /// Loads the provinces once and the cities of the chosen province.
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    final province = _province;
+    var cities = const <String>[];
+    var failed = false;
+    try {
+      if (_provinces.isEmpty) _provinces = await _fetch('/regions/provinces');
+      final id = _provinces[province];
+      if (id != null) {
+        cities = (await _fetch('/regions/cities/$id')).keys.toList();
+      }
+      failed = _provinces.isEmpty;
+    } catch (_) {
+      failed = true;
+    }
+    // Another province was chosen meanwhile.
+    if (!mounted || province != _province) return;
+    setState(() {
+      _cities = cities;
+      _failed = failed;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = ThemeManager.tokens(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        border: ThemeManager.isDark(context)
+            ? Border(top: BorderSide(color: tokens.borderDefault))
+            : null,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(SirkuitSpacing.r24),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: tokens.borderDefault,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: SirkuitSpacing.s16),
+            Text(
+              'Kota / kabupaten & provinsi',
+              style: SirkuitTypography.titleMd(tokens.textPrimary),
+            ),
+            const SizedBox(height: SirkuitSpacing.s16),
+            if (_failed) ...[
+              Text(
+                'Daftar wilayah belum dapat dimuat. Periksa koneksi lalu coba lagi.',
+                style: SirkuitTypography.bodyMd(tokens.textSecondary),
+              ),
+              const SizedBox(height: SirkuitSpacing.s20),
+              SirkuitButton(label: 'Coba lagi', onPressed: _load),
+            ] else ...[
+              _DropdownField(
+                label: 'Provinsi',
+                hint: _provinces.isEmpty ? 'Memuat…' : 'Pilih provinsi',
+                items: _provinces.keys.toList(),
+                selected: _province,
+                onChanged: (value) {
+                  _province = value;
+                  _city = null;
+                  _cities = const [];
+                  _load();
+                },
+              ),
+              const SizedBox(height: SirkuitSpacing.s12),
+              _DropdownField(
+                label: 'Kota / kabupaten',
+                hint: _loading ? 'Memuat…' : 'Pilih kota / kabupaten',
+                items: _cities,
+                selected: _city,
+                onChanged: (value) => setState(() => _city = value),
+              ),
+              const SizedBox(height: SirkuitSpacing.s20),
+              SirkuitButton(
+                label: 'Terapkan wilayah',
+                onPressed: () => Navigator.of(
+                  context,
+                ).pop((province: _province, city: _city)),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

@@ -27,11 +27,15 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
     for (final item in _items) '${item['category']}',
   }.toList();
 
+  static String _brandOf(Map<String, dynamic> item) =>
+      (item['brand'] ?? '').toString().trim();
+
   final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'Semua';
   String _sortBy = 'newest';
   int _minPrice = 0;
   int _maxPrice = 5000000;
+  Set<String> _brands = const {};
   bool _isLoading = true;
   bool _failed = false;
   List<Map<String, dynamic>> _items = const [];
@@ -86,15 +90,25 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
     return 'Rp${buf.toString()}';
   }
 
-  List<Map<String, dynamic>> get _filteredItems {
+  ProductFilterResult get _filter => ProductFilterResult(
+    category: _selectedCategory,
+    minPrice: _minPrice,
+    maxPrice: _maxPrice,
+    brands: _brands,
+  );
+
+  List<Map<String, dynamic>> _itemsMatching(ProductFilterResult filter) {
     final query = _searchController.text.trim().toLowerCase();
     final list = _items.where((item) {
       final category = (item['category'] ?? '').toString();
-      if (_selectedCategory != 'Semua' && category != _selectedCategory) {
+      if (filter.category != 'Semua' && category != filter.category) {
         return false;
       }
       final price = (item['price'] as num? ?? 0).toInt();
-      if (price < _minPrice || price > _maxPrice) return false;
+      if (price < filter.minPrice || price > filter.maxPrice) return false;
+      if (filter.brands.isNotEmpty && !filter.brands.contains(_brandOf(item))) {
+        return false;
+      }
       if (query.isNotEmpty) {
         final name = (item['name'] ?? '').toString().toLowerCase();
         if (!name.contains(query) && !category.toLowerCase().contains(query)) {
@@ -128,19 +142,18 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
   Future<void> _openFilterSheet() async {
     final result = await FilterBottomSheet.show(
       context,
-      initialFilter: ProductFilterResult(
-        category: _selectedCategory,
-        minPrice: _minPrice,
-        maxPrice: _maxPrice,
-      ),
+      initialFilter: _filter,
+      categories: _categories,
+      brands: {
+        for (final item in _items)
+          if (_brandOf(item).isNotEmpty) _brandOf(item),
+      }.toList(),
+      matchingCountBuilder: (filter) => _itemsMatching(filter).length,
     );
     if (result == null || !mounted) return;
     setState(() {
-      if (_categories.contains(result.category)) {
-        _selectedCategory = result.category;
-      } else {
-        _selectedCategory = 'Semua';
-      }
+      _selectedCategory = result.category;
+      _brands = result.brands;
       _minPrice = result.minPrice;
       _maxPrice = result.maxPrice;
     });
@@ -172,7 +185,7 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
       builder: (context, _, _) {
         final tokens = ThemeManager.tokens(context);
         final isDark = ThemeManager.isDark(context);
-        final items = _filteredItems;
+        final items = _itemsMatching(_filter);
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -281,6 +294,7 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
                                     _selectedCategory = 'Semua';
                                     _minPrice = 0;
                                     _maxPrice = 5000000;
+                                    _brands = const {};
                                   });
                                 },
                               ),

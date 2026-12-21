@@ -351,7 +351,7 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget>
                   ),
                 )
               : Image.asset(
-                  widget.fallbackImage.isNotEmpty ? widget.fallbackImage : 'assets/images/PHOTO-2026-07-22-20-21-55.jpg',
+                  widget.fallbackImage,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) => Container(
                     color: Colors.black87,

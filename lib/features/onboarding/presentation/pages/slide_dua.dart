@@ -12,7 +12,7 @@ class SlideDua extends StatelessWidget {
       fallbackIcon: SirkuitIconName.shop,
       title: 'Belanja alat & sparepart dari mitra resmi',
       subtitle:
-          'Cari komponen original dan tools teknisi berkualitas dengan garansi resmi BraderParts.',
+          'Cari komponen dan alat servis dari toko mitra VBAT.',
     );
   }
 }

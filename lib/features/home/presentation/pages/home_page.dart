@@ -2243,210 +2243,6 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-// --- Sliding Banner Card Widget (Auto Sliding Carousel) ---
-class SlidingBannerCardWidget extends StatefulWidget {
-  const SlidingBannerCardWidget({super.key});
-
-  @override
-  State<SlidingBannerCardWidget> createState() =>
-      _SlidingBannerCardWidgetState();
-}
-
-class _SlidingBannerCardWidgetState extends State<SlidingBannerCardWidget> {
-  late final PageController _pageController;
-  Timer? _sliderTimer;
-  int _currentPage = 0;
-
-  final List<Map<String, dynamic>> _promoBanners = [
-    {
-      "title": "Diskon Alat & Suku Cadang",
-      "desc": "Hemat s.d 30% khusus hari ini",
-      "color1": const Color(0xFFFD761A),
-      "color2": const Color(0xFFFF9800),
-      "image": "assets/images/banner_promo_diskon.png",
-      "badge": "PROMO KILAT",
-    },
-    {
-      "title": "Mitra Resmi BraderParts",
-      "desc": "Modul eksklusif & parts original",
-      "color1": const Color(0xFF1B4F9B),
-      "color2": const Color(0xFF3B7ED9),
-      "image": "assets/images/banner_braderparts.png",
-      "badge": "OFFICIAL PARTNER",
-    },
-    {
-      "title": "Gratis Ongkir Spesial",
-      "desc": "Min. belanja 50rb se-Indonesia",
-      "color1": const Color(0xFF03AC0E),
-      "color2": const Color(0xFF2ECC71),
-      "image": null,
-      "badge": "FREE SHIPPING",
-    },
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController = PageController(initialPage: 0);
-    _sliderTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
-      if (!mounted || !_pageController.hasClients) return;
-      final nextPage = (_currentPage + 1) % _promoBanners.length;
-      _pageController.animateToPage(
-        nextPage,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _sliderTimer?.cancel();
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = ThemeManager.tokens(context);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: tokens.borderDefault),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Stack(
-          children: [
-            PageView.builder(
-              controller: _pageController,
-              itemCount: _promoBanners.length,
-              onPageChanged: (index) {
-                setState(() {
-                  _currentPage = index;
-                });
-              },
-              itemBuilder: (context, index) {
-                final promo = _promoBanners[index];
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (promo["image"] != null)
-                      Image.asset(
-                        promo["image"]!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [promo["color1"]!, promo["color2"]!],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [promo["color1"]!, promo["color2"]!],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                        ),
-                      ),
-                    // Semi-transparent gradient overlay for better text readability
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.black.withValues(alpha: 0.15),
-                            Colors.black.withValues(alpha: 0.65),
-                          ],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              promo["badge"]!,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 8,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            promo["title"]!,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            promo["desc"]!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 10,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-            Positioned(
-              bottom: 8,
-              left: 0,
-              right: 0,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  _promoBanners.length,
-                  (index) => Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    width: _currentPage == index ? 12 : 5,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(
-                        alpha: _currentPage == index ? 0.9 : 0.4,
-                      ),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 Future<void> _showVbatOverlayDialog(
   BuildContext context,
   List<Widget> children,
@@ -2832,9 +2628,6 @@ class _SponsorSliderCardState extends State<SponsorSliderCard> {
               final String thumbUrl =
                   (banner['thumbnail_url'] ?? banner['thumbnail'] ?? '')
                       .toString();
-              final String fallback = thumbUrl.isNotEmpty
-                  ? thumbUrl
-                  : 'assets/images/banner_sponsor_1.jpg';
               final String sponsorName =
                   (banner['sponsor'] ?? 'Sponsor Vbat').toString();
               final String targetUrl =
@@ -2852,7 +2645,7 @@ class _SponsorSliderCardState extends State<SponsorSliderCard> {
               if (isVideo && imgPath.isNotEmpty) {
                 mediaWidget = VideoPreviewWidget(
                   videoUrl: imgPath,
-                  fallbackImage: fallback,
+                  fallbackImage: thumbUrl,
                 );
               } else if (imgPath.startsWith('http')) {
                 mediaWidget = Image.network(
@@ -2875,9 +2668,7 @@ class _SponsorSliderCardState extends State<SponsorSliderCard> {
                 );
               } else {
                 mediaWidget = Image.asset(
-                  imgPath.isNotEmpty
-                      ? imgPath
-                      : 'assets/images/banner_sponsor_1.jpg',
+                  imgPath,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(
                     color: const Color(0xFF0A1F40),

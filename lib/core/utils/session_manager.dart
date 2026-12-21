@@ -178,13 +178,9 @@ class SessionManager {
       isLoggedIn.value && isActiveMember.value && membershipNumber.isNotEmpty;
 
   // Gamification: Streak & Badges
-  static final ValueNotifier<int> streakDaysNotifier = ValueNotifier<int>(5);
+  static final ValueNotifier<int> streakDaysNotifier = ValueNotifier<int>(0);
   static final ValueNotifier<Set<String>> unlockedBadgeCodes =
-      ValueNotifier<Set<String>>({
-        'first_login',
-        'lesson_complete',
-        'streak_7',
-      });
+      ValueNotifier<Set<String>>({});
 
   /// Inisialisasi sesi saat aplikasi startup (dari SharedPreferences / localStorage di Chrome)
   static Future<void> initSession() async {

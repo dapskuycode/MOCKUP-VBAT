@@ -12,6 +12,7 @@ import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../../../core/widgets/sirkuit_state_view.dart';
 import '../../../../core/widgets/vbat_navigation.dart';
+import '../widgets/course_widgets.dart';
 
 /// Item antrean unduhan aktif yang dapat ditampilkan di seksi `Sedang diunduh` (Figma `114:6234`).
 class OfflineDownloadTask {
@@ -29,7 +30,7 @@ class OfflineDownloadTask {
     required this.progress,
     required this.downloadedMb,
     required this.totalMb,
-    this.thumbnail = 'assets/images/course_soldering.png',
+    this.thumbnail = '',
     this.paused = false,
   });
 
@@ -831,16 +832,10 @@ class _ActiveDownloadCard extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
-            child: Image.asset(
-              task.thumbnail,
+            child: SizedBox(
               width: 72,
               height: 40,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                width: 72,
-                height: 40,
-                color: tokens.bgMuted,
-              ),
+              child: CourseThumbnail(url: task.thumbnail),
             ),
           ),
           const SizedBox(width: 12),

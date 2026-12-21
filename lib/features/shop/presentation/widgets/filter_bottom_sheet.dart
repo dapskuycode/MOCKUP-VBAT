@@ -15,34 +15,33 @@ class ProductFilterResult {
   final Set<String> brands;
 
   const ProductFilterResult({
-    this.category = 'Baterai',
-    this.minPrice = 50000,
-    this.maxPrice = 500000,
+    this.category = 'Semua',
+    this.minPrice = 0,
+    this.maxPrice = 5000000,
     this.rating = 'Semua',
     this.tier = '',
-    this.brands = const {'Xiaomi'},
+    this.brands = const {},
   });
 
-  static const ProductFilterResult cleared = ProductFilterResult(
-    category: 'Semua',
-    minPrice: 0,
-    maxPrice: 5000000,
-    rating: 'Semua',
-    tier: '',
-    brands: {},
-  );
+  static const ProductFilterResult cleared = ProductFilterResult();
 }
 
 class FilterBottomSheet extends StatefulWidget {
   final bool isSideSheet;
-  final ProductFilterResult? initialFilter;
-  final int Function(ProductFilterResult filter)? matchingCountBuilder;
+  final ProductFilterResult initialFilter;
+
+  /// Categories and brands of the loaded products.
+  final List<String> categories;
+  final List<String> brands;
+  final int Function(ProductFilterResult filter) matchingCountBuilder;
 
   const FilterBottomSheet({
     super.key,
     this.isSideSheet = false,
-    this.initialFilter,
-    this.matchingCountBuilder,
+    required this.initialFilter,
+    required this.categories,
+    required this.brands,
+    required this.matchingCountBuilder,
   });
 
   /// Scrim resmi overlay P7 (`#0F141C` 55%, Figma `89:5462`).
@@ -52,8 +51,10 @@ class FilterBottomSheet extends StatefulWidget {
   /// dan sebagai side sheet pada Tablet (`TB10b`).
   static Future<ProductFilterResult?> show(
     BuildContext context, {
-    ProductFilterResult? initialFilter,
-    int Function(ProductFilterResult filter)? matchingCountBuilder,
+    required ProductFilterResult initialFilter,
+    required List<String> categories,
+    required List<String> brands,
+    required int Function(ProductFilterResult filter) matchingCountBuilder,
   }) {
     final bool isTablet =
         MediaQuery.sizeOf(context).width >= SirkuitBreakpoints.compactMax;
@@ -75,6 +76,8 @@ class FilterBottomSheet extends StatefulWidget {
                 child: FilterBottomSheet(
                   isSideSheet: true,
                   initialFilter: initialFilter,
+                  categories: categories,
+                  brands: brands,
                   matchingCountBuilder: matchingCountBuilder,
                 ),
               ),
@@ -100,6 +103,8 @@ class FilterBottomSheet extends StatefulWidget {
       backgroundColor: Colors.transparent,
       builder: (context) => FilterBottomSheet(
         initialFilter: initialFilter,
+        categories: categories,
+        brands: brands,
         matchingCountBuilder: matchingCountBuilder,
       ),
     );
@@ -110,13 +115,6 @@ class FilterBottomSheet extends StatefulWidget {
 }
 
 class _FilterBottomSheetState extends State<FilterBottomSheet> {
-  static const List<String> _categories = [
-    'Semua',
-    'LCD',
-    'Baterai',
-    'Alat Servis',
-    'Sparepart',
-  ];
 
   static const List<String> _ratings = [
     'Semua',
@@ -131,13 +129,6 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     'Silver',
   ];
 
-  static const List<String> _brandNames = [
-    'Samsung',
-    'Xiaomi',
-    'Oppo',
-    'Vivo',
-    'iPhone',
-  ];
 
   late String _selectedCategory;
   late String _selectedRating;
@@ -154,14 +145,14 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   @override
   void initState() {
     super.initState();
-    final initial = widget.initialFilter ?? const ProductFilterResult();
+    final initial = widget.initialFilter;
     _selectedCategory = initial.category;
     _selectedRating = initial.rating;
     _selectedTier = initial.tier;
     _minPrice = initial.minPrice;
     _maxPrice = initial.maxPrice;
     _brands = {
-      for (final brand in _brandNames) brand: initial.brands.contains(brand),
+      for (final brand in widget.brands) brand: initial.brands.contains(brand),
     };
 
     _minPriceController = TextEditingController(text: _formatRp(_minPrice));
@@ -230,8 +221,8 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
       _selectedCategory = ProductFilterResult.cleared.category;
       _selectedRating = ProductFilterResult.cleared.rating;
       _selectedTier = ProductFilterResult.cleared.tier;
-      _minPrice = 50000;
-      _maxPrice = 5000000;
+      _minPrice = ProductFilterResult.cleared.minPrice;
+      _maxPrice = ProductFilterResult.cleared.maxPrice;
       _minPriceController.text = _formatRp(_minPrice);
       _maxPriceController.text = _formatRp(_maxPrice);
       _brands.updateAll((_, _) => false);
@@ -251,26 +242,6 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
       tier: _selectedTier,
       brands: activeBrands,
     );
-  }
-
-  int _estimatedResultCount(ProductFilterResult current) {
-    if (widget.matchingCountBuilder != null) {
-      return widget.matchingCountBuilder!(current);
-    }
-    int count = 12;
-    if (current.category == 'Semua' &&
-        current.brands.isEmpty &&
-        current.tier.isEmpty &&
-        current.rating == 'Semua') {
-      return 48;
-    }
-    if (current.tier.isNotEmpty) count = (count - 3).clamp(3, 48);
-    if (current.rating == '★ 4 ke atas') count = (count - 2).clamp(2, 48);
-    if (current.rating == '★ 4,5 ke atas') count = (count - 4).clamp(2, 48);
-    if (current.brands.length > 1) {
-      count = (count + (current.brands.length - 1) * 4).clamp(2, 48);
-    }
-    return count;
   }
 
   String _formatRp(int val) {
@@ -299,7 +270,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
         ? media.size.height
         : media.size.height * 0.88;
     final currentFilter = _currentResult();
-    final int matchingCount = _estimatedResultCount(currentFilter);
+    final int matchingCount = widget.matchingCountBuilder(currentFilter);
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -391,7 +362,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                 spacing: SirkuitSpacing.s8,
                 runSpacing: SirkuitSpacing.s8,
                 children: [
-                  for (final cat in _categories)
+                  for (final cat in widget.categories)
                     SirkuitChip(
                       label: cat,
                       selected: _selectedCategory == cat,
@@ -455,23 +426,25 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                 ],
               ),
               const SizedBox(height: SirkuitSpacing.s16),
-              Text('Brand', style: _sectionTitleStyle(tokens)),
-              const SizedBox(height: SirkuitSpacing.s16),
-              Wrap(
-                spacing: SirkuitSpacing.s8,
-                runSpacing: SirkuitSpacing.s8,
-                children: [
-                  for (final entry in _brands.entries)
-                    SirkuitChip(
-                      label: entry.key,
-                      selected: entry.value,
-                      onTap: () => setState(
-                        () => _brands[entry.key] = !entry.value,
+              if (_brands.isNotEmpty) ...[
+                Text('Brand', style: _sectionTitleStyle(tokens)),
+                const SizedBox(height: SirkuitSpacing.s16),
+                Wrap(
+                  spacing: SirkuitSpacing.s8,
+                  runSpacing: SirkuitSpacing.s8,
+                  children: [
+                    for (final entry in _brands.entries)
+                      SirkuitChip(
+                        label: entry.key,
+                        selected: entry.value,
+                        onTap: () => setState(
+                          () => _brands[entry.key] = !entry.value,
+                        ),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: SirkuitSpacing.s16),
+                  ],
+                ),
+                const SizedBox(height: SirkuitSpacing.s16),
+              ],
               Row(
                 children: [
                   Expanded(
