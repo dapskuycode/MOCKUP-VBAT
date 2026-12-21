@@ -73,12 +73,14 @@ ApiClient subscriptionApi({
 void main() {
   setUp(() {
     SessionManager.isLoggedIn.value = true;
+    SessionManager.isActiveMember.value = true;
     SessionManager.membershipNumberNotifier.value = 'KTA-7';
   });
 
   tearDown(() {
     SessionManager.isLoggedIn.value = false;
     SessionManager.isPremium.value = false;
+    SessionManager.isActiveMember.value = false;
     SessionManager.membershipNumberNotifier.value = '';
   });
 

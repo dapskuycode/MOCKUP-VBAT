@@ -171,8 +171,11 @@ class SessionManager {
   static final ValueNotifier<String> membershipNumberNotifier =
       ValueNotifier<String>('');
   static String get membershipNumber => membershipNumberNotifier.value;
+
+  /// Whether the server says the card is valid now; the number alone does not.
+  static final ValueNotifier<bool> isActiveMember = ValueNotifier<bool>(false);
   static bool get hasPermanentMembership =>
-      isLoggedIn.value && membershipNumber.isNotEmpty;
+      isLoggedIn.value && isActiveMember.value && membershipNumber.isNotEmpty;
 
   // Gamification: Streak & Badges
   static final ValueNotifier<int> streakDaysNotifier = ValueNotifier<int>(5);
@@ -279,6 +282,7 @@ class SessionManager {
     userRoleNotifier.value = '';
     userNameNotifier.value = '';
     membershipNumberNotifier.value = '';
+    isActiveMember.value = false;
     learningProgress.value = 0;
     streakDaysNotifier.value = 0;
     unlockedBadgeCodes.value = {};
@@ -769,6 +773,7 @@ class SessionManager {
       tiktok = data['tiktok'] as String?;
       youtube = data['youtube'] as String?;
       membershipNumberNotifier.value = data['membership']?.toString() ?? '';
+      isActiveMember.value = data['is_active_member'] == true;
       if (!isLoggedIn.value) {
         await BookmarkHelper.resetForSession();
         if (version != _sessionVersion || currentToken != token) return false;

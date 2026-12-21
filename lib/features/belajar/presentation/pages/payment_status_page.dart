@@ -109,6 +109,7 @@ class _PaymentStatusPageState extends State<PaymentStatusPage>
     if (_status != PaymentResultStatus.pending) _poll.cancel();
     if (_status == PaymentResultStatus.success) {
       await SessionManager.fetchProfileFromBackend();
+      if (mounted) setState(() {});
     }
     return true;
   }
@@ -199,7 +200,7 @@ class _PaymentStatusPageState extends State<PaymentStatusPage>
         tokens.textSuccess,
         tokens.bgBrandSubtle,
         'Pembayaran berhasil',
-        '$packageTitle sudah aktif. KTA digital kamu juga sudah aktif selamanya.',
+        '$packageTitle sudah aktif.${SessionManager.hasPermanentMembership ? ' KTA digital kamu juga sudah aktif selamanya.' : ''}',
         'Mulai belajar',
         _goToLearningTab,
         'Lihat KTA saya',
