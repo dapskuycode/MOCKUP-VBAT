@@ -351,6 +351,8 @@ class PushNotificationService {
 
   static void _registerAfterLogin() {
     if (SessionManager.isLoggedIn.value) {
+      // The server moves them to the personal inbox; the next fetch brings back the rest.
+      _history.removeWhere((n) => n.id.startsWith('broadcast:'));
       unawaited(FirebasePushBridge.registerCurrentToken(registerPushToken));
     }
   }

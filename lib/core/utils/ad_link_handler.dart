@@ -98,6 +98,9 @@ class AdLinkHandler {
       case 'courses':
         if (int.tryParse(id) != null) context.push('/courses/$id');
         return;
+      case 'subscription':
+        context.push('/subscription');
+        return;
       case 'hardware-solution':
         context.push('/hardware-solution');
         return;

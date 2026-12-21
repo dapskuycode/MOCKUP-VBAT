@@ -21,8 +21,8 @@ Future<void> main() async {
   SessionManager.isLoggedIn.addListener(OfflineMediaManager.syncWhenOnline);
   AppLifecycleListener(onResume: OfflineMediaManager.syncWhenOnline);
   SessionManager.sessionExpired.addListener(_openLogin);
-  FirebasePushBridge.inboxRequested.addListener(_openRequestedInbox);
-  AppRouter.router.routerDelegate.addListener(_openRequestedInbox);
+  FirebasePushBridge.tapped.addListener(_openTappedPush);
+  AppRouter.router.routerDelegate.addListener(_openTappedPush);
   _startServices();
 }
 
@@ -42,14 +42,20 @@ Future<void> _startServices() async {
 
 void _openLogin() => AppRouter.router.go('/login?expired=1');
 
-void _openRequestedInbox() {
-  // The splash replaces every page when it is done, so the inbox waits for it.
-  final path = AppRouter.router.routerDelegate.currentConfiguration.uri.path;
-  if (!FirebasePushBridge.inboxRequested.value || path.isEmpty || path == '/') {
-    return;
+void _openTappedPush() {
+  // The splash replaces every page when it is done, so the target waits for it.
+  final data = FirebasePushBridge.tapped.value;
+  final delegate = AppRouter.router.routerDelegate;
+  final path = delegate.currentConfiguration.uri.path;
+  final context = delegate.navigatorKey.currentContext;
+  if (data == null || path.isEmpty || path == '/' || context == null) return;
+  FirebasePushBridge.tapped.value = null;
+  final item = PushNotificationItem.fromPayload(data);
+  if (item.target == null) {
+    AppRouter.router.push('/notification');
+  } else {
+    PushNotificationService.openNotificationTarget(item, context: context);
   }
-  FirebasePushBridge.inboxRequested.value = false;
-  AppRouter.router.push('/notification');
 }
 
 class MyApp extends StatelessWidget {

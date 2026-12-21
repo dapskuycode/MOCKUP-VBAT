@@ -13,8 +13,9 @@ class FirebasePushBridge {
   static const bool enabled = bool.fromEnvironment('FIREBASE_PUSH_ENABLED');
   static bool ready = false;
 
-  /// True when the user opened the app from a push and the inbox must be shown.
-  static final ValueNotifier<bool> inboxRequested = ValueNotifier<bool>(false);
+  /// The data of the push the user tapped to open the app, until main.dart opens it.
+  static final ValueNotifier<Map<String, dynamic>?> tapped =
+      ValueNotifier<Map<String, dynamic>?>(null);
 
   static Future<void> init(
     Future<bool> Function(String token) register,
@@ -48,14 +49,13 @@ class FirebasePushBridge {
       ready = true;
       messaging.onTokenRefresh.listen((token) => unawaited(register(token)));
       FirebaseMessaging.onMessage.listen((_) => unawaited(refreshInbox()));
-      // Open the inbox, not the link: its resolver checks access before navigating.
-      FirebaseMessaging.onMessageOpenedApp.listen((_) {
+      // Class links still pass the server check in openNotificationTarget.
+      FirebaseMessaging.onMessageOpenedApp.listen((message) {
         unawaited(refreshInbox());
-        inboxRequested.value = true;
+        tapped.value = message.data;
       });
-      if (await messaging.getInitialMessage() != null) {
-        inboxRequested.value = true;
-      }
+      final initial = await messaging.getInitialMessage();
+      if (initial != null) tapped.value = initial.data;
       await registerCurrentToken(register);
     } catch (e) {
       debugPrint('[FirebasePushBridge] init failed: $e');

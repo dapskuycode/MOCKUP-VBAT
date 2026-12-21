@@ -18,6 +18,7 @@ import 'package:vbat_ponsel/features/auth/presentation/pages/login_page.dart';
 import 'package:vbat_ponsel/features/auth/presentation/pages/register_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/checkout_page.dart';
 import 'package:vbat_ponsel/features/core/presentation/pages/update_required_page.dart';
+import 'package:vbat_ponsel/features/forum/presentation/pages/forum_detail_page.dart';
 import 'package:vbat_ponsel/features/main_navigation/presentation/pages/main_scaffold.dart';
 import 'package:vbat_ponsel/features/notifikasi/presentation/pages/notification_page.dart';
 import 'package:vbat_ponsel/features/onboarding/presentation/pages/onboarding_page.dart';
@@ -59,7 +60,7 @@ void main() {
   tearDown(() async {
     AppConfigStore.updateRequired.value = false;
     SessionManager.currentTabIndex.value = 0;
-    FirebasePushBridge.inboxRequested.value = false;
+    FirebasePushBridge.tapped.value = null;
     await SessionManager.logout(revoke: false);
     SessionManager.dioFactoryOverride = null;
     AppConfigStore.dioOverride = null;
@@ -260,15 +261,32 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('a tapped notification opens after the splash', (tester) async {
+    testWidgets('a tapped notification without a link opens the inbox after the splash', (
+      tester,
+    ) async {
       await start(tester);
-      FirebasePushBridge.inboxRequested.value = true;
+      FirebasePushBridge.tapped.value = {'deep_link': '', 'event_key': 'b:1'};
       await settle(tester);
       expect(find.byType(SplashPage), findsOneWidget);
       await realTime(tester, const Duration(seconds: 2));
       await settle(tester);
       expect(find.byType(NotificationPage), findsOneWidget);
-      expect(FirebasePushBridge.inboxRequested.value, isFalse);
+      expect(FirebasePushBridge.tapped.value, isNull);
+      await close(tester);
+    });
+
+    testWidgets('a tapped notification that started the app opens its link', (
+      tester,
+    ) async {
+      FirebasePushBridge.tapped.value = {'deep_link': '/info/magang-1'};
+      await start(tester);
+      await realTime(tester, const Duration(seconds: 2));
+      await settle(tester);
+      expect(find.byType(ForumDetailPage), findsOneWidget);
+      expect(
+        tester.widget<ForumDetailPage>(find.byType(ForumDetailPage)).slug,
+        'magang-1',
+      );
       await close(tester);
     });
 

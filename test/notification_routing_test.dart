@@ -203,6 +203,46 @@ void main() {
     );
   });
 
+  test('guest broadcasts go when a user signs in', () async {
+    SessionManager.isLoggedIn.value = false;
+    SessionManager.currentToken = null;
+    broadcastRows = [broadcastRow(5, null)];
+    await PushNotificationService.initialize();
+    expect(PushNotificationService.notifications.map((n) => n.id), [
+      'broadcast:5',
+    ]);
+    SessionManager.currentToken = 'token';
+    SessionManager.isLoggedIn.value = true;
+    expect(PushNotificationService.notifications, isEmpty);
+  });
+
+  testWidgets('each category lands under its own tab', (tester) async {
+    const categories = {
+      'transaksi': 'Transaksi',
+      'pengingat_belajar': 'Pengingat Belajar',
+      'forum': 'Informasi',
+      'promo': 'Promo',
+    };
+    var id = 0;
+    userRows = [
+      for (final category in [...categories.keys, 'sistem'])
+        userRow(++id, null)
+          ..['title'] = 'Item $category'
+          ..['category'] = category,
+    ];
+    await tester.pumpWidget(const MaterialApp(home: NotificationPage()));
+    await tester.pumpAndSettle();
+    for (final MapEntry(key: category, value: tab) in categories.entries) {
+      await tester.tap(find.text(tab).first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Item '), findsOneWidget, reason: tab);
+      expect(find.text('Item $category'), findsOneWidget, reason: tab);
+    }
+    await tester.tap(find.text('Semua').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Item sistem'), findsOneWidget);
+  });
+
   group('tapping', () {
     late GoRouter router;
     final launched = <String>[];
@@ -236,6 +276,7 @@ void main() {
             '/learning-results',
             '/info/:slug',
             '/main',
+            '/subscription',
           ])
             GoRoute(path: path, builder: (_, state) => page(state)),
         ],
@@ -253,6 +294,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('di /info/magang-1'), findsOneWidget);
       expect(posts(), ['/user/notifications/5/read']);
+    });
+
+    testWidgets('payment, streak and info messages open their pages', (
+      tester,
+    ) async {
+      final links = {
+        'payment_settled': '/subscription',
+        'access_expiring': '/subscription',
+        'streak_reminder': '/main',
+        'info_published': '/info/magang-1',
+      };
+      var id = 0;
+      for (final MapEntry(key: type, value: link) in links.entries) {
+        userRows = [userRow(++id, link, type: type)];
+        SessionManager.currentTabIndex.value = 3;
+        await openInbox(tester);
+        await tester.tap(find.text('Pribadi $id'));
+        await tester.pumpAndSettle();
+        expect(find.text('di $link'), findsOneWidget, reason: type);
+        if (link == '/main') {
+          expect(SessionManager.currentTabIndex.value, 0);
+        }
+        PushNotificationService.clearAllForTesting();
+      }
+      expect(posts(), isNot(contains('/lms/notifications/resolve-deep-link')));
     });
 
     testWidgets('a class link opens what the server confirms', (tester) async {
