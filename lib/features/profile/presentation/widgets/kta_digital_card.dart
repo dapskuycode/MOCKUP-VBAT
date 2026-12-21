@@ -7,6 +7,7 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/core/widgets/user_photo.dart';
 
 class KtaDigitalCard extends StatelessWidget {
   final VoidCallback? onUpgradePressed;
@@ -337,11 +338,14 @@ class KtaDigitalCard extends StatelessWidget {
                                 ),
                               ),
                               alignment: Alignment.center,
-                              child: Text(
-                                initials,
-                                style: SirkuitTypography.titleMd(
-                                  Colors.white,
-                                ).copyWith(fontSize: 19),
+                              clipBehavior: Clip.antiAlias,
+                              child: UserPhoto(
+                                initials: Text(
+                                  initials,
+                                  style: SirkuitTypography.titleMd(
+                                    Colors.white,
+                                  ).copyWith(fontSize: 19),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),

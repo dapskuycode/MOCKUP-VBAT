@@ -92,6 +92,11 @@ class SessionManager {
     }
   }
 
+  /// Address of the profile photo as the server sends it; empty without one.
+  static final ValueNotifier<String> avatarUrlNotifier = ValueNotifier<String>(
+    '',
+  );
+
   static DateTime? birthDate;
   static String? gender;
   static String? phone;
@@ -277,6 +282,7 @@ class SessionManager {
     userRole = null;
     userRoleNotifier.value = '';
     userNameNotifier.value = '';
+    avatarUrlNotifier.value = '';
     membershipNumberNotifier.value = '';
     isActiveMember.value = false;
     learningProgress.value = 0;
@@ -755,6 +761,7 @@ class SessionManager {
       userRoleNotifier.value = userRole ?? '';
       userName = data['name'] as String?;
       userEmail = data['email'] as String;
+      avatarUrlNotifier.value = data['avatar_url']?.toString() ?? '';
       birthDate = DateTime.tryParse(data['birth_date']?.toString() ?? '');
       gender = data['gender'] as String?;
       phone = data['phone'] as String?;

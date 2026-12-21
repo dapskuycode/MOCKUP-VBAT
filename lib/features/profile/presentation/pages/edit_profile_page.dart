@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -8,10 +9,12 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/user_photo.dart';
 
 class EditProfilePage extends StatefulWidget {
   final ApiClient? apiClient;
-  const EditProfilePage({super.key, this.apiClient});
+  final Future<({String name, Uint8List bytes})?> Function()? pickPhoto;
+  const EditProfilePage({super.key, this.apiClient, this.pickPhoto});
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
@@ -51,6 +54,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   String? _selectedProvinsi;
   String? _selectedKota;
   bool _isSaving = false;
+  bool _photoBusy = false;
 
 
   @override
@@ -265,28 +269,96 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   }
 
+  static Future<({String name, Uint8List bytes})?> _pickFromGallery() async {
+    final files = await FilePicker.pickFiles(type: FileType.image);
+    if (files.isEmpty) return null;
+    return (name: files.first.name, bytes: await files.first.readAsBytes());
+  }
+
+  void _showMessage(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _uploadPhoto() async {
+    final ({String name, Uint8List bytes})? photo;
+    try {
+      photo = await (widget.pickPhoto ?? _pickFromGallery)();
+    } catch (_) {
+      if (mounted) _showMessage('Foto tidak dapat dibaca. Pilih foto lain.');
+      return;
+    }
+    if (photo == null || !mounted) return;
+    final extension = photo.name.split('.').last.toLowerCase();
+    if (!const ['jpg', 'jpeg', 'png', 'webp'].contains(extension)) {
+      _showMessage('Gunakan foto JPG, PNG, atau WEBP.');
+      return;
+    }
+    if (photo.bytes.length > 2 * 1024 * 1024) {
+      _showMessage('Ukuran foto maksimal 2 MB.');
+      return;
+    }
+    final form = FormData.fromMap({
+      'avatar': MultipartFile.fromBytes(photo.bytes, filename: photo.name),
+    });
+    await _changePhoto('Foto profil diperbarui.', (dio) async {
+      final res = await dio.post<dynamic>(
+        '/user/avatar',
+        data: form,
+        // A photo takes longer than the usual request on a slow connection.
+        options: Options(receiveTimeout: const Duration(seconds: 60)),
+      );
+      return res.data['data']['avatar_url'] as String;
+    });
+  }
+
+  Future<void> _deletePhoto() =>
+      _changePhoto('Foto profil dihapus.', (dio) async {
+        await dio.delete<dynamic>('/user/avatar');
+        return '';
+      });
+
+  /// Keeps the old photo until the server has confirmed the new state.
+  Future<void> _changePhoto(
+    String success,
+    Future<String> Function(Dio dio) request,
+  ) async {
+    if (_photoBusy) return;
+    setState(() => _photoBusy = true);
+    final version = SessionManager.sessionVersion;
+    var message = success;
+    try {
+      final url = await request((widget.apiClient ?? ApiClient(dio: Dio())).dio);
+      if (version != SessionManager.sessionVersion) return;
+      SessionManager.avatarUrlNotifier.value = url;
+    } catch (e) {
+      final response = e is DioException ? e.response : null;
+      final body = response?.data;
+      final errors = body is Map ? body['errors'] : null;
+      message = switch (response?.statusCode) {
+        404 => 'Foto profil belum tersedia di server.',
+        413 => 'Ukuran foto maksimal 2 MB.',
+        422 when errors is Map && errors['avatar'] is List =>
+          '${(errors['avatar'] as List).firstOrNull}',
+        _ => 'Foto belum dapat disimpan. Periksa koneksi dan coba lagi.',
+      };
+    } finally {
+      if (mounted) setState(() => _photoBusy = false);
+    }
+    if (mounted) _showMessage(message);
+  }
+
   /// Sheet pilih foto profil (`P9` Figma `89:5607`).
   void _showPhotoPickerSheet() {
     final tokens = _tokens;
-    const options = [
-      (
-        SirkuitIconName.phone,
-        SirkuitIconHue.blue,
-        'Kamera',
-        'Unggah foto via kamera akan segera tersedia.',
-      ),
-      (
-        SirkuitIconName.box,
-        SirkuitIconHue.sky,
-        'Galeri',
-        'Unggah foto via galeri akan segera tersedia.',
-      ),
-      (
-        SirkuitIconName.logout,
-        SirkuitIconHue.orange,
-        'Hapus foto',
-        'Menggunakan avatar inisial nama.',
-      ),
+    final options = [
+      (SirkuitIconName.box, SirkuitIconHue.sky, 'Galeri', _uploadPhoto),
+      if (SessionManager.avatarUrlNotifier.value.isNotEmpty)
+        (
+          SirkuitIconName.logout,
+          SirkuitIconHue.orange,
+          'Hapus foto',
+          _deletePhoto,
+        ),
     ];
 
     showModalBottomSheet<void>(
@@ -348,9 +420,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                             label: options[i].$3,
                             onTap: () {
                               Navigator.of(ctx).pop();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(options[i].$4)),
-                              );
+                              options[i].$4();
                             },
                           ),
                         ),
@@ -360,7 +430,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 ),
                 const SizedBox(height: SirkuitSpacing.s16),
                 Text(
-                  'Foto dipakai di KTA & sertifikat. Gunakan wajah jelas, latar polos.',
+                  'Foto tampil di Akun dan KTA. Gunakan JPG, PNG, atau WEBP maksimal 2 MB.',
                   style: SirkuitTypography.bodySm(tokens.textSecondary),
                 ),
               ],
@@ -571,7 +641,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
               children: [
                 // --- 1. Foto Profil (`90:5435`) ---
                 InkWell(
-                  onTap: _showPhotoPickerSheet,
+                  onTap: _photoBusy ? null : _showPhotoPickerSheet,
                   borderRadius: BorderRadius.circular(SirkuitSpacing.r16),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
@@ -586,12 +656,17 @@ class _EditProfilePageState extends State<EditProfilePage> {
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
-                          child: Text(
-                            initials,
-                            style: SirkuitTypography.titleLg(
-                              tokens.bgSurface,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: _photoBusy
+                              ? CircularProgressIndicator(color: tokens.bgSurface)
+                              : UserPhoto(
+                                  initials: Text(
+                                    initials,
+                                    style: SirkuitTypography.titleLg(
+                                      tokens.bgSurface,
+                                    ).copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
                         ),
                         const SizedBox(width: 14),
                         Text(

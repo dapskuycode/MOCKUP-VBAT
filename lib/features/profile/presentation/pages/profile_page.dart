@@ -8,6 +8,7 @@ import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/widgets/user_photo.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/features/profile/presentation/widgets/gamification_badges_section.dart';
@@ -201,13 +202,16 @@ class _ProfilePageState extends State<ProfilePage> {
                               shape: BoxShape.circle,
                             ),
                             alignment: Alignment.center,
-                            child: Text(
-                              _initialsFrom(name),
-                              style: SirkuitTypography.titleMd(
-                                tokens.bgSurface,
-                              ).copyWith(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
+                            clipBehavior: Clip.antiAlias,
+                            child: UserPhoto(
+                              initials: Text(
+                                _initialsFrom(name),
+                                style: SirkuitTypography.titleMd(
+                                  tokens.bgSurface,
+                                ).copyWith(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           );
