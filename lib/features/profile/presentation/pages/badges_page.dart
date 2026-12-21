@@ -52,9 +52,13 @@ class BadgesPage extends StatelessWidget {
               child: SirkuitAdaptiveBody(
                 maxWidth: 720,
                 padding: EdgeInsets.zero,
-                child: ValueListenableBuilder<Set<String>>(
-                  valueListenable: SessionManager.unlockedBadgeCodes,
-                  builder: (context, unlocked, _) {
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([
+                    SessionManager.unlockedBadgeCodes,
+                    SessionManager.badgeCatalog,
+                  ]),
+                  builder: (context, _) {
+                    final unlocked = SessionManager.unlockedBadgeCodes.value;
                     final earned = VbatBadgeCatalog.all
                         .where((b) => unlocked.contains(b['code']))
                         .toList(growable: false);
@@ -171,7 +175,7 @@ class BadgesPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Tonton 1 materi hari ini agar streak tidak putus. Pengingat dikirim pukul 19.00.',
+                  'Selesaikan 1 materi, kuis, atau tugas hari ini agar streak tidak putus. Bila belum, pengingat dikirim pukul 19.00 WIB.',
                   style: SirkuitTypography.bodyMd(
                     tokens.textSecondary,
                   ).copyWith(fontSize: 13, height: 18 / 13),

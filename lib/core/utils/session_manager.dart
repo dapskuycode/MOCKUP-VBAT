@@ -187,6 +187,10 @@ class SessionManager {
   static final ValueNotifier<Set<String>> unlockedBadgeCodes =
       ValueNotifier<Set<String>>({});
 
+  /// Every badge as `/badges` names it; the same for every account.
+  static final ValueNotifier<List<Map<String, dynamic>>> badgeCatalog =
+      ValueNotifier<List<Map<String, dynamic>>>(const []);
+
   /// Counts the sessions the server ended; the app opens the login page for each.
   static final ValueNotifier<int> sessionExpired = ValueNotifier<int>(0);
 
@@ -900,10 +904,11 @@ class SessionManager {
       final repo = repository ?? GamificationRepository();
       final snap = await repo.fetchUserGamification();
       if (version != _sessionVersion || !isLoggedIn.value) return;
-      streakDaysNotifier.value = snap.streakDays;
-      if (snap.unlockedBadgeCodes.isNotEmpty) {
-        unlockedBadgeCodes.value = snap.unlockedBadgeCodes;
+      if (snap.streakDays != null) streakDaysNotifier.value = snap.streakDays!;
+      if (snap.unlockedBadgeCodes != null) {
+        unlockedBadgeCodes.value = snap.unlockedBadgeCodes!;
       }
+      if (snap.badges != null) badgeCatalog.value = snap.badges!;
     } catch (_) {}
   }
 

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:vbat_ponsel/core/config/app_config.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/features/profile/data/repositories/gamification_repository.dart';
 
 class ApiClient {
   final Dio dio;
@@ -42,6 +43,11 @@ class ApiClient {
           if (serverReqId != null && serverReqId.isNotEmpty) {
             lastRequestId = serverReqId;
           }
+          if (_earnsProgress(response)) {
+            SessionManager.syncGamificationFromBackend(
+              repository: GamificationRepository(api: this),
+            );
+          }
           return handler.next(response);
         },
         onError: (DioException e, handler) {
@@ -60,6 +66,29 @@ class ApiClient {
         },
       ),
     );
+  }
+
+  static final _submissions = RegExp(
+    r'^/lms/(attempts/\d+/submit|assignments/\d+/submit|courses/\d+/certificate)$',
+  );
+  static final _materialProgress = RegExp(
+    r'^/lms/(materials/\d+/complete|reading/[^/]+/events|playback/[^/]+/events)$',
+  );
+  static final _completedMaterials = <String>{};
+
+  /// The server records streaks and badges when learning is completed, so the
+  /// app asks for them again after each first completion it sees.
+  static bool _earnsProgress(Response response) {
+    final path = response.requestOptions.path;
+    if (response.requestOptions.method != 'POST') return false;
+    if (_submissions.hasMatch(path)) return true;
+    if (!_materialProgress.hasMatch(path)) return false;
+    final body = response.data;
+    final data = body is Map ? body['data'] : null;
+    final progress = data is Map ? data['progress'] : null;
+    return progress is Map &&
+        progress['completed'] == true &&
+        _completedMaterials.add(path);
   }
 
   Future<Response> get(

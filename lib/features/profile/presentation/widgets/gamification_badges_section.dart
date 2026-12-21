@@ -7,78 +7,32 @@ import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/badges_page.dart';
 
-/// Katalog resmi badge & pencapaian VBAT Ponsel sesuai Figma `94:5664` (`A9`).
+/// Badge & pencapaian (Figma `94:5664`, `A9`). Nama dan deskripsi dari `/badges`;
+/// aplikasi hanya memilih ikonnya.
 class VbatBadgeCatalog {
-  static const List<Map<String, dynamic>> featured = [
-    {
-      'code': 'first_login',
-      'name': 'Pemula',
-      'description': 'Mulai langkah awal perjalanan belajar teknisi',
-      'icon': SirkuitIconName.flame,
-      'hue': SirkuitIconHue.orange,
-      'xp': 50,
-    },
-    {
-      'code': 'streak_7',
-      'name': 'Streak 7',
-      'description': 'Belajar 7 hari berturut-turut',
-      'icon': SirkuitIconName.flame,
-      'hue': SirkuitIconHue.orange,
-      'xp': 200,
-    },
-    {
-      'code': 'certified',
-      'name': 'Lulus kelas',
-      'description': 'Mendapatkan sertifikat resmi VBAT',
-      'icon': SirkuitIconName.certificate,
-      'hue': SirkuitIconHue.green,
-      'xp': 300,
-    },
-    {
-      'code': 'hs_unlocked',
-      'name': 'HS terbuka',
-      'description': 'Membuka akses panduan Hardware Solution',
-      'icon': SirkuitIconName.tools,
-      'hue': SirkuitIconHue.orange,
-      'xp': 250,
-    },
+  static const Map<String, (SirkuitIconName, SirkuitIconHue)> _icons = {
+    'first_login': (SirkuitIconName.flame, SirkuitIconHue.orange),
+    'streak_7': (SirkuitIconName.flame, SirkuitIconHue.orange),
+    'streak_30': (SirkuitIconName.flame, SirkuitIconHue.orange),
+    'certified': (SirkuitIconName.certificate, SirkuitIconHue.green),
+    'quiz_master': (SirkuitIconName.quiz, SirkuitIconHue.blue),
+    'lesson_complete': (SirkuitIconName.ebook, SirkuitIconHue.blue),
+    'hs_unlocked': (SirkuitIconName.tools, SirkuitIconHue.orange),
+  };
+
+  static List<Map<String, dynamic>> get all => [
+    for (final b in SessionManager.badgeCatalog.value)
+      {
+        'code': b['code'],
+        'name': b['name'],
+        'description': b['description']?.toString() ?? '',
+        'xp': (b['xp_reward'] as num?)?.toInt() ?? 0,
+        'icon': _icons[b['code']]?.$1 ?? SirkuitIconName.star,
+        'hue': _icons[b['code']]?.$2 ?? SirkuitIconHue.amber,
+      },
   ];
 
-  static const List<Map<String, dynamic>> all = [
-    ...featured,
-    {
-      'code': 'streak_30',
-      'name': 'Streak 30',
-      'description': 'Belajar 30 hari berturut-turut',
-      'icon': SirkuitIconName.flame,
-      'hue': SirkuitIconHue.orange,
-      'xp': 500,
-    },
-    {
-      'code': 'iphone_grad',
-      'name': 'Lulus iPhone',
-      'description': 'Lulus 3 ujian Kelas iPhone',
-      'icon': SirkuitIconName.flame,
-      'hue': SirkuitIconHue.orange,
-      'xp': 350,
-    },
-    {
-      'code': 'bundling_complete',
-      'name': 'Bundling',
-      'description': 'Selesaikan semua kelas di paket Bundling',
-      'icon': SirkuitIconName.certificate,
-      'hue': SirkuitIconHue.green,
-      'xp': 600,
-    },
-    {
-      'code': 'mentor',
-      'name': 'Mentor',
-      'description': 'Aktif membantu sesama teknisi di forum VBAT',
-      'icon': SirkuitIconName.tools,
-      'hue': SirkuitIconHue.orange,
-      'xp': 400,
-    },
-  ];
+  static List<Map<String, dynamic>> get featured => all.take(4).toList();
 }
 
 void showVbatBadgeDialog(
@@ -213,9 +167,14 @@ class GamificationBadgesSection extends StatelessWidget {
         final bool effectiveDark = isDark ?? ThemeManager.isDark(context);
         final tokens = effectiveDark ? SirkuitColors.dark : SirkuitColors.light;
 
-        return ValueListenableBuilder<Set<String>>(
-          valueListenable: SessionManager.unlockedBadgeCodes,
-          builder: (context, unlocked, _) {
+        return ListenableBuilder(
+          listenable: Listenable.merge([
+            SessionManager.unlockedBadgeCodes,
+            SessionManager.badgeCatalog,
+          ]),
+          builder: (context, _) {
+            final unlocked = SessionManager.unlockedBadgeCodes.value;
+            final featured = VbatBadgeCatalog.featured;
             return Container(
               padding: const EdgeInsets.all(SirkuitSpacing.s16),
               decoration: BoxDecoration(
@@ -258,14 +217,14 @@ class GamificationBadgesSection extends StatelessWidget {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      for (int i = 0; i < VbatBadgeCatalog.featured.length; i++) ...[
+                      for (int i = 0; i < featured.length; i++) ...[
                         if (i > 0) const SizedBox(width: SirkuitSpacing.s12),
                         Expanded(
                           child: _buildFeaturedBadgeItem(
                             context,
                             tokens,
-                            VbatBadgeCatalog.featured[i],
-                            unlocked.contains(VbatBadgeCatalog.featured[i]['code']),
+                            featured[i],
+                            unlocked.contains(featured[i]['code']),
                           ),
                         ),
                       ],
