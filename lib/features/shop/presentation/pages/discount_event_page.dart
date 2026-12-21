@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
+import 'package:vbat_ponsel/core/utils/product_fields.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
@@ -43,11 +44,6 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
   final ScrollController _scrollController = ScrollController();
 
   Timer? _countdownTimer;
-  Duration _remainingTime = const Duration(
-    hours: 2,
-    minutes: 14,
-    seconds: 33,
-  );
 
   @override
   void initState() {
@@ -55,16 +51,11 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
     if (widget.initialEventData != null) {
       _event = Map<String, dynamic>.from(widget.initialEventData!);
-      _syncRemainingFromEvent(_event);
     }
     _fetchEventData();
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() {
-        if (_remainingTime.inSeconds > 0) {
-          _remainingTime = Duration(seconds: _remainingTime.inSeconds - 1);
-        }
-      });
+      final end = _event?['ends_at'] ?? _event?['end_at'];
+      if (mounted && end != null) setState(() {});
     });
   }
 
@@ -79,18 +70,6 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
 
   void _onThemeChanged() {
     if (mounted) setState(() {});
-  }
-
-  void _syncRemainingFromEvent(Map<String, dynamic>? event) {
-    if (event == null) return;
-    final rawEnd = (event['ends_at'] ?? event['end_at'])?.toString();
-    if (rawEnd == null || rawEnd.isEmpty) return;
-    final parsed = DateTime.tryParse(rawEnd);
-    if (parsed == null) return;
-    final diff = parsed.difference(DateTime.now());
-    if (diff.inSeconds > 0) {
-      _remainingTime = diff;
-    }
   }
 
   String _formatRupiah(num value) {
@@ -123,7 +102,6 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
         if (mounted) {
           setState(() {
             _event = data;
-            _syncRemainingFromEvent(data);
             _products = rawProds
                 .map((e) => Map<String, dynamic>.from(e as Map))
                 .toList();
@@ -196,16 +174,8 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final int cols = SirkuitBreakpoints.productColumns(screenWidth);
 
-    final String twoHours = _remainingTime.inHours
-        .clamp(0, 99)
-        .toString()
-        .padLeft(2, '0');
-    final String twoMinutes = (_remainingTime.inMinutes % 60)
-        .toString()
-        .padLeft(2, '0');
-    final String twoSeconds = (_remainingTime.inSeconds % 60)
-        .toString()
-        .padLeft(2, '0');
+    final Duration? left = eventTimeLeft(_event);
+    String two(int n) => n.toString().padLeft(2, '0');
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -304,7 +274,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            Wrap(
+                            if (left != null) Wrap(
                               crossAxisAlignment: WrapCrossAlignment.center,
                               spacing: 6,
                               runSpacing: 4,
@@ -315,9 +285,9 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
                                     tokens.textSecondary,
                                   ),
                                 ),
-                                _buildCountdownPill(tokens, isDark, twoHours),
-                                _buildCountdownPill(tokens, isDark, twoMinutes),
-                                _buildCountdownPill(tokens, isDark, twoSeconds),
+                                _buildCountdownPill(tokens, isDark, two(left.inHours)),
+                                _buildCountdownPill(tokens, isDark, two(left.inMinutes % 60)),
+                                _buildCountdownPill(tokens, isDark, two(left.inSeconds % 60)),
                               ],
                             ),
                           ],
@@ -628,10 +598,7 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
             'shopee_url': prod['shopee_url']?.toString(),
             'tokopedia_url': prod['tokopedia_url']?.toString(),
             'link':
-                (prod['shopee_url'] ??
-                        prod['tokopedia_url'] ??
-                        'https://shopee.co.id')
-                    .toString(),
+                productLink(prod),
           },
         );
       },

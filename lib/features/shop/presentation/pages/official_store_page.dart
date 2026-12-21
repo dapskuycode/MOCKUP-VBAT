@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
@@ -156,29 +155,20 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
   }
 
   void _handleProductTap(Map<String, dynamic> item) {
-    final bool isInApp = item['is_in_app'] == true;
-    if (isInApp) {
-      context.push('/product-detail', extra: {
-        ...item,
-        'price_formatted': _formatRupiah(item['price'] as num? ?? 0),
-      });
-      return;
-    }
-    WishlistHelper.openProductMarketplace(
+    // Official products have their own table: their id is not a product id.
+    final String link = (item['marketplace_url'] ?? '').toString();
+    WishlistHelper.showMarketplaceSheet(
       context,
-      productName: (item['name'] ?? '').toString(),
-      productId: item['id'] as int?,
+      (item['name'] ?? '').toString(),
+      link,
       storeName: (item['store'] ?? 'VBAT Official').toString(),
-      shopeeUrl: item['shopee_url']?.toString(),
-      tokopediaUrl: item['tokopedia_url']?.toString(),
       wishlistItem: {
-        'id': (item['id'] ?? 0).toString(),
         'name': (item['name'] ?? '').toString(),
         'price': _formatRupiah(item['price'] as num? ?? 0),
         'store': (item['store'] ?? 'VBAT Official').toString(),
         'tier': (item['tier'] ?? 'Diamond').toString(),
-        'shopee_url': (item['shopee_url'] ?? '').toString(),
-        'tokopedia_url': (item['tokopedia_url'] ?? '').toString(),
+        'image': (item['image_url'] ?? '').toString(),
+        'link': link,
       },
     );
   }

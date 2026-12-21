@@ -44,10 +44,14 @@ class WishlistHelper {
   }
 
   static Future<void> loadForCurrentUser() async {
+    // An answer for the previous account must not reach the next one.
+    final version = SessionManager.sessionVersion;
+    final storageKey = _storageKey;
     try {
       items.clear();
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_storageKey);
+      if (version != SessionManager.sessionVersion) return;
+      final raw = prefs.getString(storageKey);
       if (raw != null && raw.isNotEmpty) {
         final List decoded = jsonDecode(raw);
         for (final elem in decoded) {
@@ -71,6 +75,7 @@ class WishlistHelper {
 
         // Backend identifies the user from the Sanctum token; never put email in the URL (BUG-038).
         final res = await dio.get('/wishlist/user');
+        if (version != SessionManager.sessionVersion) return;
         if (res.statusCode == 200 && res.data['status'] == 'success') {
           final List backendData = res.data['data'] ?? [];
           items.clear();
@@ -86,11 +91,12 @@ class WishlistHelper {
               'link': item['link']?.toString() ?? '',
             });
           }
-          await prefs.setString(_storageKey, jsonEncode(items));
+          await prefs.setString(storageKey, jsonEncode(items));
         }
       }
       itemsCountNotifier.value = items.length;
     } catch (e) {
+      if (version != SessionManager.sessionVersion) return;
       debugPrint('[WishlistHelper] Error loadForCurrentUser: $e');
       itemsCountNotifier.value = items.length;
     }
@@ -163,6 +169,15 @@ class WishlistHelper {
     return items.any((element) => element["name"] == productName);
   }
 
+  static void _syncToServer(Map item, {required bool isAdded}) {
+    final id = int.tryParse(item['id']?.toString() ?? '') ?? 0;
+    AnalyticsTracker.trackWishlist(
+      productId: id > 0 ? id : null,
+      productName: item['name']?.toString() ?? '',
+      isAdded: isAdded,
+    );
+  }
+
   static bool toggleWishlist(BuildContext context, Map<String, dynamic> item) {
     if (!SessionManager.isLoggedIn.value) {
       context.push('/login');
@@ -176,7 +191,7 @@ class WishlistHelper {
       // Product ids arrive from the API as numbers.
       items.add(item.map((key, value) => MapEntry(key, value?.toString() ?? '')));
       _save();
-      AnalyticsTracker.trackWishlist(productName: name, isAdded: true);
+      _syncToServer(item, isAdded: true);
       SirkuitStatePresets.showSuccessSnackBar(
         context,
         'Disimpan ke wishlist',
@@ -184,9 +199,10 @@ class WishlistHelper {
         onAction: () => GoRouter.maybeOf(context)?.push('/wishlist'),
       );
     } else {
-      items.removeAt(index);
+      // The saved copy is the one with the id the server knows.
+      final saved = items.removeAt(index);
       _save();
-      AnalyticsTracker.trackWishlist(productName: name, isAdded: false);
+      _syncToServer({...item, ...saved}, isAdded: false);
       SirkuitStatePresets.showSnackBar(
         context,
         message: 'Dihapus dari wishlist',
@@ -201,7 +217,7 @@ class WishlistHelper {
       final item = items[index];
       items.removeAt(index);
       _save();
-      AnalyticsTracker.trackWishlist(productName: item["name"], isAdded: false);
+      _syncToServer(item, isAdded: false);
     }
   }
 
@@ -404,6 +420,13 @@ class WishlistHelper {
     Map<String, String>? wishlistItem,
     VoidCallback? onWishlistChanged,
   }) async {
+    if (SafeLink.classify(link) == SafeLinkKind.rejected) {
+      SirkuitStatePresets.showErrorSnackBar(
+        context,
+        'Tautan toko belum tersedia.',
+      );
+      return;
+    }
     final bool isTokopedia = link.toLowerCase().contains("tokopedia");
     final String platform = isTokopedia ? "Tokopedia" : "Shopee";
     final tokens = ThemeManager.tokens(context);
@@ -413,6 +436,7 @@ class WishlistHelper {
         : 'toko mitra di $platform';
     final Map<String, String> itemToSave = wishlistItem ??
         {
+          if (productId != null) 'id': '$productId',
           'name': productName,
           'price': '',
           'image': '',
@@ -517,230 +541,5 @@ class WishlistHelper {
     if (!shouldProceed || !context.mounted) return;
 
     await SafeLink.open(context, link);
-  }
-
-  static void openProductMarketplace(
-    BuildContext context, {
-    required String productName,
-    String? shopeeUrl,
-    String? tokopediaUrl,
-    int? productId,
-    String? storeName,
-    Map<String, String>? wishlistItem,
-    VoidCallback? onWishlistChanged,
-  }) {
-    AnalyticsTracker.trackProductClick(
-      productId: productId,
-      productName: productName,
-      platform: "marketplace_picker",
-    );
-    final hasShopee = shopeeUrl != null && shopeeUrl.trim().isNotEmpty;
-    final hasTokopedia = tokopediaUrl != null && tokopediaUrl.trim().isNotEmpty;
-
-    if (hasShopee && hasTokopedia) {
-      final tokens = ThemeManager.tokens(context);
-      final bool isDark = ThemeManager.isDark(context);
-      final Color tokpedColor = isDark
-          ? const Color(0xFF22C55E)
-          : const Color(0xFF03AC0E);
-      showModalBottomSheet(
-        context: context,
-        barrierColor: const Color(0x8C0F141C),
-        backgroundColor: Colors.transparent,
-        builder: (ctx) {
-          return Container(
-            padding: const EdgeInsets.fromLTRB(
-              SirkuitSpacing.s20,
-              SirkuitSpacing.s16,
-              SirkuitSpacing.s20,
-              SirkuitSpacing.s24,
-            ),
-            decoration: BoxDecoration(
-              color: tokens.bgSurface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(SirkuitSpacing.r24),
-              ),
-              border: isDark
-                  ? Border(top: BorderSide(color: tokens.borderDefault))
-                  : null,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: tokens.borderStrong,
-                    borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
-                  ),
-                ),
-                const SizedBox(height: SirkuitSpacing.s16),
-                Text(
-                  'Pilih Toko Pembelian',
-                  style: SirkuitTypography.titleMd(tokens.textPrimary),
-                ),
-                const SizedBox(height: SirkuitSpacing.s4),
-                Text(
-                  productName,
-                  style: SirkuitTypography.bodySm(tokens.textSecondary),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: SirkuitSpacing.s20),
-                // Tombol Shopee
-                InkWell(
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    showMarketplaceSheet(
-                      context,
-                      productName,
-                      shopeeUrl,
-                      productId: productId,
-                      storeName: storeName,
-                      wishlistItem: wishlistItem,
-                      onWishlistChanged: onWishlistChanged,
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEE4D2D).withValues(
-                        alpha: isDark ? 0.16 : 0.08,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: const Color(0xFFEE4D2D).withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFEE4D2D),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.shopping_bag_outlined, color: Colors.white, size: 18),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                "Beli di Shopee",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: Color(0xFFEE4D2D),
-                                ),
-                              ),
-                              Text(
-                                "Toko resmi mitra terverifikasi",
-                                style: SirkuitTypography.bodySm(
-                                  tokens.textSecondary,
-                                ).copyWith(fontSize: 11),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(Icons.chevron_right_rounded, color: Color(0xFFEE4D2D)),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // Tombol Tokopedia
-                InkWell(
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    showMarketplaceSheet(
-                      context,
-                      productName,
-                      tokopediaUrl,
-                      productId: productId,
-                      storeName: storeName,
-                      wishlistItem: wishlistItem,
-                      onWishlistChanged: onWishlistChanged,
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: tokpedColor.withValues(
-                        alpha: isDark ? 0.16 : 0.08,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: tokpedColor.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: tokpedColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.storefront_outlined, color: Colors.white, size: 18),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Beli di Tokopedia",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: tokpedColor,
-                                ),
-                              ),
-                              Text(
-                                "Toko resmi mitra terverifikasi",
-                                style: SirkuitTypography.bodySm(
-                                  tokens.textSecondary,
-                                ).copyWith(fontSize: 11),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, color: tokpedColor),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      );
-    } else if (hasTokopedia) {
-      showMarketplaceSheet(
-        context,
-        productName,
-        tokopediaUrl,
-        productId: productId,
-        storeName: storeName,
-        wishlistItem: wishlistItem,
-        onWishlistChanged: onWishlistChanged,
-      );
-    } else {
-      showMarketplaceSheet(
-        context,
-        productName,
-        shopeeUrl ?? 'https://shopee.co.id',
-        productId: productId,
-        storeName: storeName,
-        wishlistItem: wishlistItem,
-        onWishlistChanged: onWishlistChanged,
-      );
-    }
   }
 }

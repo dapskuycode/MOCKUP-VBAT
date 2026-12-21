@@ -2837,7 +2837,7 @@ class _SponsorSliderCardState extends State<SponsorSliderCard> {
               final String targetUrl =
                   (banner['target_url'] ??
                           banner['link'] ??
-                          'https://shopee.co.id')
+                          '')
                       .toString();
               final bool isVideo =
                   mediaType == 'video' ||

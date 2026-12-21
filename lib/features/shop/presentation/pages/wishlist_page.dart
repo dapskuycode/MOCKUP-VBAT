@@ -58,6 +58,7 @@ class _WishlistPageState extends State<WishlistPage> {
   }
 
   String _marketplaceLabel(String link) {
+    if (link.isEmpty) return 'Tautan belum tersedia';
     if (link.toLowerCase().contains('tokopedia')) {
       return 'Beli di Tokopedia';
     }
@@ -82,10 +83,11 @@ class _WishlistPageState extends State<WishlistPage> {
       '/sponsor-detail',
       extra: {
         'name': storeName,
-        'tier': 'GOLD',
+        'tier': entries.first.item['tier'] ?? '',
         'products': entries
             .map(
               (entry) => {
+                'id': entry.item['id'],
                 'name': entry.item['name'] ?? 'Produk',
                 'price': entry.item['price'] ?? 'Rp0',
                 'image': entry.item['image'] ?? '',
@@ -406,8 +408,13 @@ class _WishlistPageState extends State<WishlistPage> {
                 ),
                 const SizedBox(height: SirkuitSpacing.s8),
                 InkWell(
-                  onTap: () =>
-                      WishlistHelper.showMarketplaceSheet(context, name, link),
+                  onTap: link.isEmpty
+                      ? null
+                      : () => WishlistHelper.showMarketplaceSheet(
+                          context,
+                          name,
+                          link,
+                        ),
                   borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
@@ -500,11 +507,13 @@ class _WishlistPageState extends State<WishlistPage> {
                       ),
                       const SizedBox(height: SirkuitSpacing.s4),
                       InkWell(
-                        onTap: () => WishlistHelper.showMarketplaceSheet(
-                          context,
-                          name,
-                          link,
-                        ),
+                        onTap: link.isEmpty
+                            ? null
+                            : () => WishlistHelper.showMarketplaceSheet(
+                                context,
+                                name,
+                                link,
+                              ),
                         borderRadius: BorderRadius.circular(SirkuitSpacing.r4),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 2),

@@ -98,7 +98,12 @@ class _SponsorAdPopupDialogState extends State<SponsorAdPopupDialog> {
     final String itemTarget = (item['target_url'] ?? '').toString().trim();
     if (itemTarget.isEmpty) {
       Navigator.of(ctx).pop();
-      GoRouter.maybeOf(ctx)?.push('/sponsor-detail', extra: item);
+      // The id of the ad itself is not a sponsor id.
+      final sponsor = item['sponsor'];
+      final sponsorId = sponsor is Map ? sponsor['id'] : null;
+      if (sponsorId != null) {
+        GoRouter.maybeOf(ctx)?.push('/sponsor-detail?id=$sponsorId');
+      }
       return;
     }
     try {

@@ -412,15 +412,21 @@ class AppRouter {
       GoRoute(
         path: '/product-detail',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          return ProductDetailPage(productData: extra);
+          return ProductDetailPage(
+            key: ValueKey(state.uri),
+            productId: _intQuery(state, 'id'),
+            productData: _mapExtra(state),
+          );
         },
       ),
       GoRoute(
         path: '/sponsor-detail',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          return SponsorDetailPage(sponsorData: extra);
+          return SponsorDetailPage(
+            key: ValueKey(state.uri),
+            sponsorId: _intQuery(state, 'id'),
+            sponsorData: _mapExtra(state),
+          );
         },
       ),
       GoRoute(
@@ -489,6 +495,11 @@ class AppRouter {
       ),
     ],
   );
+
+  static Map<String, dynamic>? _mapExtra(GoRouterState state) {
+    final extra = state.extra;
+    return extra is Map<String, dynamic> ? extra : null;
+  }
 
   static int? _intQuery(GoRouterState state, String key) =>
       int.tryParse(state.uri.queryParameters[key] ?? '');

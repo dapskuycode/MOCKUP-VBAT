@@ -1,8 +1,6 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 
@@ -126,12 +124,12 @@ class AdLinkHandler {
       case 'product':
       case 'produk':
       case 'product-detail':
-        await _openProduct(context, id);
+        if (int.tryParse(id) != null) context.push('/product-detail?id=$id');
         return;
       case 'sponsor':
       case 'mitra':
       case 'sponsor-detail':
-        await _openSponsor(context, id);
+        if (int.tryParse(id) != null) context.push('/sponsor-detail?id=$id');
         return;
     }
 
@@ -152,93 +150,6 @@ class AdLinkHandler {
     }
   }
 
-  /// Buka halaman produk tertentu dengan mengambil datanya dari server.
-  static Future<void> _openProduct(BuildContext context, String id) async {
-    if (id.isEmpty) return;
-    final Map<String, dynamic>? data = await _fetchData('/products/$id');
-    if (data == null || !context.mounted) return;
-
-    final Map<String, dynamic>? image = _asMap(data['image']);
-    final String sponsorName =
-        (_asMap(data['sponsor'])?['name'] ?? '').toString();
-    final String partnerLogo = extractSponsorLogo(data);
-
-    context.push('/product-detail', extra: <String, dynamic>{
-      ...data,
-      'name': data['name'],
-      'price': _rupiah(data['price']),
-      'image': _firstNonEmpty([
-        data['image'],
-        data['image_path'],
-        image?['url'],
-      ]),
-      'link': _firstNonEmpty([
-        data['shopee_url'],
-        data['tokopedia_url'],
-        data['link'],
-      ]),
-      'sponsor_name': sponsorName,
-      'partner': sponsorName,
-      'partner_logo': partnerLogo,
-      'sponsor_logo': partnerLogo,
-      'isFromAd': true,
-    });
-  }
-
-  /// Buka halaman mitra tertentu dengan mengambil datanya dari server.
-  static Future<void> _openSponsor(BuildContext context, String id) async {
-    if (id.isEmpty) return;
-    final Map<String, dynamic>? data = await _fetchData('/sponsors/$id');
-    if (data == null || !context.mounted) return;
-
-    final Map<String, dynamic> tierBadge = _asMap(data['tier_badge']) ?? {};
-    final Map<String, dynamic> tierInfo =
-        _asMap(data['sponsor_tier']) ?? _asMap(data['tier_info']) ?? {};
-
-    context.push('/sponsor-detail', extra: <String, dynamic>{
-      ...data,
-      'tier_label': tierBadge['label'],
-      'tier_color': tierBadge['color'],
-      if (tierInfo.isNotEmpty) 'tier_info': tierInfo,
-      'isFromAd': true,
-    });
-  }
-
-  static Future<Map<String, dynamic>?> _fetchData(String path) async {
-    try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: SessionManager.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 6),
-          receiveTimeout: const Duration(seconds: 6),
-          headers: {'Accept': 'application/json'},
-        ),
-      );
-      final res = await dio.get(path);
-      final dynamic body = res.data;
-      if (body is Map && body['data'] is Map) {
-        return Map<String, dynamic>.from(body['data']);
-      }
-      if (body is Map) return Map<String, dynamic>.from(body);
-    } catch (_) {
-      // Gagal mengambil data. Iklan tetap dapat ditutup.
-    }
-    return null;
-  }
-
-  static Map<String, dynamic>? _asMap(dynamic value) {
-    if (value is Map) return Map<String, dynamic>.from(value);
-    return null;
-  }
-
-  static String _firstNonEmpty(List<dynamic> values) {
-    for (final value in values) {
-      final text = (value ?? '').toString();
-      if (text.isNotEmpty) return text;
-    }
-    return '';
-  }
-
   static String? _queryValue(String url, String key) {
     try {
       final uri = Uri.parse(url.replaceFirst('vbat://', 'https://x/'));
@@ -246,27 +157,5 @@ class AdLinkHandler {
     } catch (_) {
       return null;
     }
-  }
-
-  /// Ubah angka menjadi teks rupiah, misalnya 1250000 menjadi `Rp1.250.000`.
-  static String _rupiah(dynamic value) {
-    if (value == null) return '';
-    if (value is String && value.trim().isNotEmpty) {
-      final parsed = num.tryParse(
-        value.replaceAll(RegExp(r'[^0-9.]'), ''),
-      );
-      if (parsed == null) return value;
-      return _rupiah(parsed);
-    }
-    final num? number = value is num ? value : num.tryParse(value.toString());
-    if (number == null) return value.toString();
-
-    final String digits = number.toInt().toString();
-    final StringBuffer buffer = StringBuffer();
-    for (int i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
-      buffer.write(digits[i]);
-    }
-    return 'Rp$buffer';
   }
 }

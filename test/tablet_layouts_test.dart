@@ -252,7 +252,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Partner resmi sparepart Samsung'), findsOneWidget);
+    expect(find.text('Model HP Samsung'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // TB13 WishlistPage in 834x1194 portrait dark mode
@@ -970,7 +970,7 @@ void main() {
     expect(find.text('Rp145.000'), findsWidgets);
     expect(find.text('Deskripsi produk'), findsOneWidget);
     expect(find.text('Beli di Shopee'), findsOneWidget);
-    expect(find.text('Ikuti'), findsOneWidget);
+    expect(find.text('Ikuti'), findsNothing);
 
     await tester.scrollUntilVisible(
       find.text('Produk lain'),
@@ -1177,7 +1177,26 @@ void main() {
 
     await tester.pumpWidget(
       _wrapRouter(
-        home: const BrandDetailPage(brandName: 'Oppo'),
+        home: BrandDetailPage(
+          brandName: 'Oppo',
+          apiClient: ApiClient(
+            dio: Dio()
+              ..httpClientAdapter = FixtureAdapter(
+                (_) => jsonBody({
+                  'data': {
+                    'models': [
+                      {
+                        'series': 'SERI RENO',
+                        'name': 'Oppo Reno 12 Pro',
+                        'has_course': true,
+                      },
+                      {'series': 'SERI RENO', 'name': 'Oppo Reno 12'},
+                    ],
+                  },
+                }),
+              ),
+          ),
+        ),
         themeMode: ThemeMode.dark,
       ),
     );
@@ -1187,8 +1206,8 @@ void main() {
     final Scaffold scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(scaffold.backgroundColor, SirkuitColors.dark.bgCanvas);
     expect(find.text('Oppo'), findsOneWidget);
-    expect(find.text('Partner resmi sparepart Oppo'), findsOneWidget);
-    expect(find.text('BraderParts · 46 model tersedia'), findsOneWidget);
+    expect(find.text('Model HP Oppo'), findsOneWidget);
+    expect(find.text('2 model tersedia'), findsOneWidget);
     expect(find.text('SERI RENO'), findsOneWidget);
     expect(find.text('Oppo Reno 12 Pro'), findsOneWidget);
     expect(find.text('Oppo Reno 12'), findsOneWidget);
@@ -1293,7 +1312,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   });
 
-  testWidgets('B8 Event Diskon Compact Dark (153:16264) renders dark header, countdown pills, and grid', (
+  testWidgets('B8 Event Diskon Compact Dark (153:16264) renders dark header and grid, without a countdown when no event runs', (
     tester,
   ) async {
     _setLogicalSize(tester, const Size(393, 852));
@@ -1310,7 +1329,7 @@ void main() {
     expect(find.text('Event Diskon'), findsOneWidget);
     expect(find.text('EVENT'), findsOneWidget);
     expect(find.text('Belum ada event diskon aktif saat ini'), findsOneWidget);
-    expect(find.text('Berakhir dalam'), findsOneWidget);
+    expect(find.text('Berakhir dalam'), findsNothing);
     expect(find.text('Cari produk diskon…'), findsOneWidget);
 
     final Container searchBox = tester.widget<Container>(

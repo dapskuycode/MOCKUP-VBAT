@@ -1,16 +1,18 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
-import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
-import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 
 class BrandDetailPage extends StatefulWidget {
   final String brandName;
-  const BrandDetailPage({super.key, required this.brandName});
+  final ApiClient? apiClient;
+  const BrandDetailPage({super.key, required this.brandName, this.apiClient});
 
   @override
   State<BrandDetailPage> createState() => _BrandDetailPageState();
@@ -30,6 +32,14 @@ class _BrandModelEntry {
     required this.hasSparepart,
     required this.isLatest,
   });
+
+  factory _BrandModelEntry.fromJson(Map row) => _BrandModelEntry(
+    series: (row['series'] ?? '').toString(),
+    name: (row['name'] ?? '').toString(),
+    hasCourse: row['has_course'] == true,
+    hasSparepart: row['has_sparepart'] == true,
+    isLatest: row['is_latest'] == true,
+  );
 }
 
 class _BrandDetailPageState extends State<BrandDetailPage> {
@@ -52,6 +62,10 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
   bool get _isDark => ThemeManager.isDark(context);
   SirkuitColors get _tokens => ThemeManager.tokens(context);
 
+  List<_BrandModelEntry> _models = const [];
+  bool _loading = true;
+  bool _failed = false;
+  bool _notFound = false;
   String _selectedFilter = 'Semua';
   bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
@@ -60,6 +74,7 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    _load();
   }
 
   @override
@@ -79,189 +94,62 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
 
   bool get _hasBrandLogo => _brandsWithLogo.contains(_brandKey);
 
-  List<_BrandModelEntry> get _catalogModels {
-    switch (_brandKey) {
-      case 'oppo':
-        return const [
-          _BrandModelEntry(
-            series: 'SERI RENO',
-            name: 'Oppo Reno 12 Pro',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-          _BrandModelEntry(
-            series: 'SERI RENO',
-            name: 'Oppo Reno 12',
-            hasCourse: false,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-          _BrandModelEntry(
-            series: 'SERI RENO',
-            name: 'Oppo Reno 11 Pro',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: false,
-          ),
-          _BrandModelEntry(
-            series: 'SERI A',
-            name: 'Oppo A98',
-            hasCourse: false,
-            hasSparepart: true,
-            isLatest: false,
-          ),
-          _BrandModelEntry(
-            series: 'SERI A',
-            name: 'Oppo A78',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: false,
-          ),
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = _notFound = false;
+    });
+    try {
+      final slug = Uri.encodeComponent(_brandKey);
+      final res = await (widget.apiClient ?? ApiClient(dio: Dio())).get(
+        '/device-brands/$slug/models',
+      );
+      final rows = ((res.data as Map)['data'] as Map)['models'] as List;
+      if (!mounted) return;
+      setState(() {
+        _models = [
+          for (final row in rows.whereType<Map>())
+            _BrandModelEntry.fromJson(row),
         ];
-      case 'apple':
-        return const [
-          _BrandModelEntry(
-            series: 'SERI IPHONE 15',
-            name: 'iPhone 15 Pro Max',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-          _BrandModelEntry(
-            series: 'SERI IPHONE 15',
-            name: 'iPhone 15',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-          _BrandModelEntry(
-            series: 'SERI IPHONE 14',
-            name: 'iPhone 14 Pro Max',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: false,
-          ),
-          _BrandModelEntry(
-            series: 'SERI IPHONE 13',
-            name: 'iPhone 13 Pro',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: false,
-          ),
-        ];
-      case 'samsung':
-        return const [
-          _BrandModelEntry(
-            series: 'SERI GALAXY S',
-            name: 'Samsung Galaxy S24 Ultra',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-          _BrandModelEntry(
-            series: 'SERI GALAXY S',
-            name: 'Samsung Galaxy S23 Ultra',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: false,
-          ),
-          _BrandModelEntry(
-            series: 'SERI GALAXY A',
-            name: 'Samsung Galaxy A55',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-          _BrandModelEntry(
-            series: 'SERI GALAXY A',
-            name: 'Samsung Galaxy A54',
-            hasCourse: false,
-            hasSparepart: true,
-            isLatest: false,
-          ),
-        ];
-      case 'xiaomi':
-        return const [
-          _BrandModelEntry(
-            series: 'SERI XIAOMI',
-            name: 'Xiaomi 14',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-          _BrandModelEntry(
-            series: 'SERI REDMI NOTE',
-            name: 'Redmi Note 13 Pro',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-          _BrandModelEntry(
-            series: 'SERI REDMI NOTE',
-            name: 'Redmi Note 12',
-            hasCourse: false,
-            hasSparepart: true,
-            isLatest: false,
-          ),
-          _BrandModelEntry(
-            series: 'SERI POCO',
-            name: 'Poco X6 Pro',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-        ];
-      case 'vivo':
-        return const [
-          _BrandModelEntry(
-            series: 'SERI V',
-            name: 'Vivo V30 Pro',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-          _BrandModelEntry(
-            series: 'SERI V',
-            name: 'Vivo V29',
-            hasCourse: false,
-            hasSparepart: true,
-            isLatest: false,
-          ),
-          _BrandModelEntry(
-            series: 'SERI Y',
-            name: 'Vivo Y100',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-        ];
-      default:
-        final display = _normalizedBrand.isEmpty ? 'Brand' : _normalizedBrand;
-        return [
-          _BrandModelEntry(
-            series: 'SERI UNGGULAN',
-            name: '$display Pro Series',
-            hasCourse: true,
-            hasSparepart: true,
-            isLatest: true,
-          ),
-          _BrandModelEntry(
-            series: 'SERI UNGGULAN',
-            name: '$display Reguler Series',
-            hasCourse: false,
-            hasSparepart: true,
-            isLatest: false,
-          ),
-        ];
+      });
+    } catch (e) {
+      if (!mounted) return;
+      final missing = e is DioException && e.response?.statusCode == 404;
+      setState(() {
+        _notFound = missing;
+        _failed = !missing;
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  int get _heroModelCount => _brandKey == 'oppo' ? 46 : _catalogModels.length;
+  Widget _buildNoModels(SirkuitColors tokens) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_failed) return SirkuitStatePresets.serverError(onRetry: _load);
+    if (_notFound || _models.isEmpty) {
+      return SirkuitStateView(
+        icon: SirkuitIconName.phone,
+        title: _notFound ? 'Brand tidak ditemukan' : 'Belum ada model',
+        description: _notFound
+            ? 'Brand ini tidak ada di katalog VBAT.'
+            : 'Model untuk brand ini belum ditambahkan.',
+      );
+    }
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(SirkuitSpacing.s24),
+        child: Text(
+          'Tidak ada model yang sesuai filter.',
+          style: SirkuitTypography.bodyMd(tokens.textSecondary),
+        ),
+      ),
+    );
+  }
 
   Map<String, List<_BrandModelEntry>> get _filteredGroupedModels {
     final query = _searchController.text.trim().toLowerCase();
-    final filtered = _catalogModels.where((item) {
+    final filtered = _models.where((item) {
       final matchesFilter = switch (_selectedFilter) {
         'Terbaru' => item.isLatest,
         'Ada kursus' => item.hasCourse,
@@ -362,23 +250,17 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SponsorTierBadge(
-                          rawTier: 'GOLD',
-                          fontSize: 11,
-                          iconSize: 14,
-                          padding: const EdgeInsets.fromLTRB(10, 4, 8, 4),
-                          iconSource: SponsorTierStore.iconFor('GOLD'),
-                        ),
-                        const SizedBox(height: 6),
                         Text(
-                          'Partner resmi sparepart $displayBrand',
+                          'Model HP $displayBrand',
                           style: SirkuitTypography.titleMd(tokens.textOnBrand),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'BraderParts · $_heroModelCount model tersedia',
-                          style: SirkuitTypography.bodySm(tokens.textOnBrand),
-                        ),
+                        if (_models.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            '${_models.length} model tersedia',
+                            style: SirkuitTypography.bodySm(tokens.textOnBrand),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -423,15 +305,7 @@ class _BrandDetailPageState extends State<BrandDetailPage> {
             if (grouped.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(SirkuitSpacing.s24),
-                    child: Text(
-                      'Tidak ada model yang sesuai filter.',
-                      style: SirkuitTypography.bodyMd(tokens.textSecondary),
-                    ),
-                  ),
-                ),
+                child: _buildNoModels(tokens),
               )
             else
               SliverPadding(

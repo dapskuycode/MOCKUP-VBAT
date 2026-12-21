@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -69,6 +71,70 @@ void main() {
     expect(toggle(), isTrue);
     expect(WishlistHelper.items.single['id'], '');
     await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('saving and removing name the product by its id', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+    Iterable<Object?> sent() => server.requests
+        .where((r) => r.path == '/wishlist/toggle')
+        .map((r) => r.data);
+
+    WishlistHelper.toggleWishlist(context, {'id': 14, 'name': 'LCD'});
+    // The heart on another page may not know the id; the saved copy does.
+    WishlistHelper.toggleWishlist(context, {'name': 'LCD'});
+    WishlistHelper.toggleWishlist(context, {'id': '0', 'name': 'Tanpa id'});
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    expect(sent(), [
+      {'product_id': 14, 'product_name': 'LCD'},
+      {'product_id': 14, 'product_name': 'LCD'},
+      {'product_name': 'Tanpa id'},
+    ]);
+
+    server.requests.clear();
+    WishlistHelper.items
+      ..clear()
+      ..add({'id': '15', 'name': 'Baterai'});
+    WishlistHelper.removeItem(0);
+    await tester.pumpAndSettle();
+    expect(sent(), [
+      {'product_id': 15, 'product_name': 'Baterai'},
+    ]);
+  });
+
+  test('an answer for the previous account is dropped', () async {
+    final reply = Completer<ResponseBody>();
+    server.respond = (_) => reply.future;
+    final loading = WishlistHelper.loadForCurrentUser();
+    await pumpEventQueue();
+    await SessionManager.logout(revoke: false);
+    reply.complete(
+      jsonBody({
+        'status': 'success',
+        'data': [
+          {'id': 14, 'name': 'LCD'},
+        ],
+      }),
+    );
+    await loading;
+    expect(WishlistHelper.items, isEmpty);
+    expect(WishlistHelper.itemsCountNotifier.value, 0);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getKeys().where((k) => k.startsWith('user_wishlist_')),
+      isEmpty,
+    );
   });
 
   test('loads products whose id is a number or a text', () async {

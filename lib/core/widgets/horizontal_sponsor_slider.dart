@@ -172,7 +172,7 @@ class _HorizontalSponsorSliderState extends State<HorizontalSponsorSlider> {
                       mediaWidget = fallbackBanner;
                     }
 
-                    final String targetUrl = (banner['link'] ?? banner['target_url'] ?? 'https://shopee.co.id').toString();
+                    final String targetUrl = (banner['link'] ?? banner['target_url'] ?? '').toString();
                     final String sponsorName = (banner['sponsor'] ?? banner['sponsor_name'] ?? 'Sponsor Vbat').toString();
                     final String title = (banner['title'] ?? '').toString();
 

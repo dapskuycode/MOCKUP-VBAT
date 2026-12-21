@@ -2,13 +2,15 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
-import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/core/utils/product_fields.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/horizontal_sponsor_slider.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
@@ -17,7 +19,8 @@ import 'package:vbat_ponsel/features/shop/data/repositories/feed_repository.dart
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 
 class ShopPage extends StatefulWidget {
-  const ShopPage({super.key});
+  final ApiClient? apiClient;
+  const ShopPage({super.key, this.apiClient});
 
   @override
   State<ShopPage> createState() => _ShopPageState();
@@ -33,10 +36,12 @@ class _ShopPageState extends State<ShopPage> {
   Color get _textGray => _tokens.textSecondary;
 
   // Active Discount Event from Web Database (Synced dynamically with Laravel Web)
-  Map<String, dynamic>? _activeEvent = {
-    "has_active": false,
-  };
   List<Map<String, dynamic>> _activeEvents = [];
+
+  Map<String, dynamic>? get _event =>
+      _activeEvents.where((e) => !eventHasEnded(e)).firstOrNull;
+
+  bool _catalogFailed = false;
 
   final ScrollController _scrollController = ScrollController();
   bool _isLoadingMore = false;
@@ -75,7 +80,6 @@ class _ShopPageState extends State<ShopPage> {
 
   // Flash sale timer
   late Timer _flashSaleTimer;
-  Duration _flashSaleTime = const Duration(hours: 2, minutes: 48, seconds: 15);
 
 
   // Mapping kategori
@@ -91,8 +95,10 @@ class _ShopPageState extends State<ShopPage> {
   List<Map<String, String>> get _availableFilteredProducts {
     final sourceList = _catalogProducts.isNotEmpty ? _catalogProducts : _bestDeals;
     final list = sourceList.map((p) {
-      final origPrice = _formatRupiah(p['price'] ?? 0);
-      final discPrice = _formatRupiah(p['discount_price'] ?? p['price'] ?? 0);
+      final origPrice = _formatRupiah(parsePrice(p['price']));
+      final discPrice = _formatRupiah(
+        parsePrice(p['discount_price'] ?? p['price']),
+      );
       final rawTier = p['sponsor'] != null && p['sponsor']['tier'] != null
           ? p['sponsor']['tier']
           : (p['tier'] ?? 'PARTNER');
@@ -102,11 +108,13 @@ class _ShopPageState extends State<ShopPage> {
         "price": discPrice,
         "original_price": origPrice,
         "discount": "${p['discount_percentage'] ?? 0}%",
-        "rating": (p['rating'] ?? '').toString(),
-        "sold": (p['sold'] ?? '').toString(),
+        "rating": productRating(p) ?? '',
+        "sold": productSold(p) ?? '',
         "category": (p['category'] ?? 'Tools').toString(),
         "image": resolveMediaUrl(p['image']),
-        "link": (p['shopee_url'] ?? p['link'] ?? 'https://shopee.co.id').toString(),
+        "shopee_url": (p['shopee_url'] ?? '').toString(),
+        "tokopedia_url": (p['tokopedia_url'] ?? '').toString(),
+        "link": productLink(p),
         "partner": (p['sponsor'] != null && p['sponsor']['name'] != null ? p['sponsor']['name'] : (p['partner'] ?? 'Mitra VBAT')).toString(),
         "partner_logo": extractSponsorLogo(p),
         "tier": rawTier.toString().toUpperCase(),
@@ -142,7 +150,7 @@ class _ShopPageState extends State<ShopPage> {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
     _syncDisplayedProducts();
-    _fetchActiveEvent();
+    _loadShop();
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >=
           _scrollController.position.maxScrollExtent - 400) {
@@ -151,12 +159,7 @@ class _ShopPageState extends State<ShopPage> {
     });
 
     _flashSaleTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      setState(() {
-        if (_flashSaleTime.inSeconds > 0) {
-          _flashSaleTime = Duration(seconds: _flashSaleTime.inSeconds - 1);
-        }
-      });
+      if (mounted && _activeEvents.isNotEmpty) setState(() {});
     });
   }
 
@@ -164,136 +167,102 @@ class _ShopPageState extends State<ShopPage> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _fetchActiveEvent() async {
+  Future<void> _loadShop() async {
+    final api = widget.apiClient ?? ApiClient(dio: Dio());
+    await Future.wait([
+      _fetchActiveEvents(api),
+      _fetchBestDeals(api),
+      _fetchBanners(api),
+      _fetchCatalog(api),
+    ]);
+  }
+
+  static List<Map<String, dynamic>> _rows(dynamic raw) => [
+    for (final row in (raw as List).whereType<Map>())
+      Map<String, dynamic>.from(row),
+  ];
+
+  Future<void> _fetchActiveEvents(ApiClient api) async {
     try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: SessionManager.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
-      );
-      final res = await dio.get('/shop/events/active');
-      if (res.data != null && res.data['has_active_event'] == true) {
-        final List rawEvents = res.data['events'] ?? (res.data['data'] != null ? [res.data['data']] : []);
-        final parsedEvents = rawEvents.map((e) => Map<String, dynamic>.from(e)).toList();
-        if (mounted) {
-          setState(() {
-            _activeEvents = parsedEvents;
-            if (parsedEvents.isNotEmpty) {
-              _activeEvent = {
-                "id": parsedEvents.first['id'],
-                "name": parsedEvents.first['name'],
-                "value": parsedEvents.first['value'],
-                "banner_text": parsedEvents.first['banner_text'],
-                "has_active": true,
-              };
-            }
-          });
-        }
-      } else if (res.data != null && res.data['has_active_event'] == false) {
-        if (mounted) {
-          setState(() {
-            _activeEvents = [];
-            _activeEvent = {"has_active": false};
-          });
-        }
-      }
+      final res = await api.get('/shop/events/active');
+      final events = _rows(res.data['events'] ?? const []);
+      if (mounted) setState(() => _activeEvents = events);
+    } catch (_) {}
+  }
 
-      // Fetch dynamic products with calculated event discount (Best Deals)
-      final dealsRes = await dio.get('/shop/best-deals');
-      if (dealsRes.data != null && dealsRes.data['data'] != null) {
-        final List list = dealsRes.data['data'];
-        if (list.isNotEmpty && mounted) {
-          setState(() {
-            _bestDeals = list.map((item) => Map<String, dynamic>.from(item)).toList();
-          });
-        }
-      }
+  Future<void> _fetchBestDeals(ApiClient api) async {
+    try {
+      final res = await api.get('/shop/best-deals');
+      final deals = _rows(res.data['data']);
+      if (mounted) setState(() => _bestDeals = deals);
+    } catch (_) {}
+  }
 
-      // Fetch all store products for main catalog
-      try {
-        final prodsRes = await dio.get('/shop/products');
-        if (prodsRes.data != null && prodsRes.data['data'] != null) {
-          final List list = prodsRes.data['data'];
-          if (list.isNotEmpty && mounted) {
-            setState(() {
-              _catalogProducts = list.map((item) => Map<String, dynamic>.from(item)).toList();
-              _syncDisplayedProducts();
-            });
-          }
+  // Banner horizontal beserta konfigurasi frekuensinya dari API
+  Future<void> _fetchBanners(ApiClient api) async {
+    try {
+      final res = await api.get('/banners/shop-horizontal');
+      final list = _rows(res.data['data']);
+      final placement = res.data['placement'];
+      if (!mounted) return;
+      setState(() {
+        if (placement is Map) {
+          final int? interval = (placement['insertion_interval'] as num?)
+              ?.toInt();
+          final int? slots = (placement['max_slots'] as num?)?.toInt();
+          if (interval != null && interval > 0) _shopBannerInterval = interval;
+          if (slots != null && slots >= 0) _shopMaxBanners = slots;
         }
-      } catch (_) {}
+        _horizontalSponsorBanners = [
+          for (final map in list)
+            {
+              "id": map['id'],
+              "title": map['title'] ?? '',
+              "sponsor": map['sponsor_name'] ?? map['sponsor']?['name'] ?? 'Sponsor',
+              "tier": (map['tier'] ?? map['sponsor']?['tier'] ?? 'PARTNER').toString().toUpperCase(),
+              "image": resolveMediaUrl(map['media_path']),
+              "logo": extractSponsorLogo(map),
+              "media_type": map['media_type'] ?? 'image',
+              "link": map['target_url'] ?? '',
+            },
+        ];
+      });
+    } catch (_) {}
+  }
 
-      // Fetch dynamic horizontal sponsor banners beserta konfigurasi frekuensi dari API
-      final bannerRes = await dio.get('/banners/shop-horizontal');
-      if (bannerRes.data != null && bannerRes.data['data'] != null) {
-        final List list = bannerRes.data['data'];
-        final placement = bannerRes.data['placement'];
-        if (mounted) {
-          setState(() {
-            if (placement is Map) {
-              final int? interval =
-                  (placement['insertion_interval'] as num?)?.toInt();
-              final int? slots = (placement['max_slots'] as num?)?.toInt();
-              if (interval != null && interval > 0) {
-                _shopBannerInterval = interval;
-              }
-              if (slots != null && slots >= 0) {
-                _shopMaxBanners = slots;
-              }
-            }
-            if (list.isEmpty) {
-              _horizontalSponsorBanners = [];
-            } else {
-              _horizontalSponsorBanners = list.map((item) {
-                final map = Map<String, dynamic>.from(item);
-                return {
-                  "id": map['id'],
-                  "title": map['title'] ?? '',
-                  "sponsor": map['sponsor_name'] ?? map['sponsor']?['name'] ?? 'Sponsor',
-                  "tier": (map['tier'] ?? map['sponsor']?['tier'] ?? 'PARTNER').toString().toUpperCase(),
-                  "image": resolveMediaUrl(map['media_path']),
-                  "logo": extractSponsorLogo(map),
-                  "media_type": map['media_type'] ?? 'image',
-                  "link": map['target_url'] ?? 'https://shopee.co.id',
-                };
-              }).toList();
-            }
-          });
-        }
-      }
+  Future<void> _fetchCatalog(ApiClient api) async {
+    var failed = false;
+    try {
+      final res = await api.get('/shop/products');
+      final products = _rows(res.data['data']);
+      if (mounted) setState(() => _catalogProducts = products);
     } catch (_) {
-      // Offline fallback
+      failed = true;
     }
 
-    // Initial Shop Feed from FeedRepository (mengambil cursor pagination & banner_interval resmi)
-    try {
-      final initialFeed = await FeedRepository.getShopFeed(perPage: 12);
-      if (mounted) {
-        setState(() {
-          _nextShopCursor = initialFeed.nextCursor;
-          _hasMoreShopItems = initialFeed.hasMore;
-          if (initialFeed.bannerInterval > 0) {
-            _shopBannerInterval = initialFeed.bannerInterval;
-          }
-          if (initialFeed.maxBanners >= 0) {
-            _shopMaxBanners = initialFeed.maxBanners;
-          }
-          if (initialFeed.items.isNotEmpty) {
-            final existingNames = _catalogProducts.map((p) => p['name']).toSet();
-            for (final item in initialFeed.items) {
-              if (item['content_type'] == 'product' &&
-                  !existingNames.contains(item['name'])) {
-                _catalogProducts.add(item);
-                existingNames.add(item['name']);
-              }
-            }
-          }
-          _syncDisplayedProducts();
-        });
+    // Shop Feed: cursor pagination & banner_interval resmi
+    final initialFeed = await FeedRepository.getShopFeed(perPage: 12);
+    if (!mounted) return;
+    setState(() {
+      _nextShopCursor = initialFeed.nextCursor;
+      _hasMoreShopItems = initialFeed.hasMore;
+      if (initialFeed.bannerInterval > 0) {
+        _shopBannerInterval = initialFeed.bannerInterval;
       }
-    } catch (_) {}
+      if (initialFeed.maxBanners >= 0) {
+        _shopMaxBanners = initialFeed.maxBanners;
+      }
+      final existingNames = _catalogProducts.map((p) => p['name']).toSet();
+      for (final item in initialFeed.items) {
+        if (item['content_type'] == 'product' &&
+            !existingNames.contains(item['name'])) {
+          _catalogProducts.add(item);
+          existingNames.add(item['name']);
+        }
+      }
+      _catalogFailed = failed && _catalogProducts.isEmpty;
+      _syncDisplayedProducts();
+    });
   }
 
   void _loadMore() async {
@@ -375,12 +344,14 @@ class _ShopPageState extends State<ShopPage> {
     if (_displayedProducts.isEmpty && _availableFilteredProducts.isNotEmpty) {
       _syncDisplayedProducts();
     }
+    final event = _event;
+    final Duration? timeLeft = eventTimeLeft(event);
     final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
     return Scaffold(
       backgroundColor: _bgLight,
       body: RefreshIndicator(
-        onRefresh: _fetchActiveEvent,
+        onRefresh: _loadShop,
         color: _primaryBlue,
         child: CustomScrollView(
           controller: _scrollController,
@@ -394,9 +365,9 @@ class _ShopPageState extends State<ShopPage> {
             ),
 
             // --- 1.1 Event Diskon Banner (`10:468` Event diskon dari web admin) ---
-            if (_activeEvents.isNotEmpty || (_activeEvent?['has_active'] == true))
+            if (event != null)
               SliverToBoxAdapter(
-                child: _buildShopDiscountEventBanner(context),
+                child: _buildShopDiscountEventBanner(context, event, timeLeft),
               ),
 
             const SliverToBoxAdapter(child: SizedBox(height: SirkuitSpacing.s16)),
@@ -513,7 +484,9 @@ class _ShopPageState extends State<ShopPage> {
             ),
 
             // --- 4. Brand & Mitra Resmi (`StoreRow` `10:510` · `CW-09`) ---
-            const SliverToBoxAdapter(child: _BrandPartnerShowcase()),
+            SliverToBoxAdapter(
+              child: _BrandPartnerShowcase(apiClient: widget.apiClient),
+            ),
 
             const SliverToBoxAdapter(child: SizedBox(height: SirkuitSpacing.s20)),
 
@@ -538,8 +511,7 @@ class _ShopPageState extends State<ShopPage> {
                                 'Best Deal',
                                 style: SirkuitTypography.titleMd(_textDark),
                               ),
-                              if (_activeEvent != null &&
-                                  _activeEvent!['has_active'] == true)
+                              if (timeLeft != null)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -556,7 +528,7 @@ class _ShopPageState extends State<ShopPage> {
                                         : null,
                                   ),
                                   child: Text(
-                                    _formatDuration(_flashSaleTime),
+                                    _formatDuration(timeLeft),
                                     style: SirkuitTypography.labelSm(
                                       _tokens.textPrice,
                                     ).copyWith(fontFamily: 'monospace'),
@@ -596,9 +568,9 @@ class _ShopPageState extends State<ShopPage> {
                           const SizedBox(width: SirkuitSpacing.s12),
                       itemBuilder: (context, idx) {
                         final item = _bestDeals[idx];
-                        final origPrice = _formatRupiah(item['price'] ?? 0);
+                        final origPrice = _formatRupiah(parsePrice(item['price']));
                         final discPrice = _formatRupiah(
-                          item['discount_price'] ?? item['price'] ?? 0,
+                          parsePrice(item['discount_price'] ?? item['price']),
                         );
                         final int discNum =
                             (item['discount_percentage'] as num?)?.toInt() ?? 0;
@@ -616,6 +588,7 @@ class _ShopPageState extends State<ShopPage> {
                             .toString()
                             .toUpperCase();
                         return _buildFlashSaleCard(
+                          item,
                           item['name'] ?? '',
                           discPrice,
                           origPrice,
@@ -624,10 +597,6 @@ class _ShopPageState extends State<ShopPage> {
                           partnerName: partnerName,
                           partnerTier: partnerTier,
                           partnerLogo: extractSponsorLogo(item),
-                          link: (item['shopee_url'] ??
-                                  item['link'] ??
-                                  'https://shopee.co.id/brader_parts')
-                              .toString(),
                         );
                       },
                     ),
@@ -696,7 +665,11 @@ class _ShopPageState extends State<ShopPage> {
             ..._buildRecommendationSlivers(_displayedProducts),
 
             // Empty state jika kategori terpilih belum memiliki produk
-            if (_displayedProducts.isEmpty && !_isLoadingMore)
+            if (_displayedProducts.isEmpty && _catalogFailed)
+              SliverToBoxAdapter(
+                child: SirkuitStatePresets.serverError(onRetry: _loadShop),
+              )
+            else if (_displayedProducts.isEmpty && !_isLoadingMore)
               const SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.all(SirkuitSpacing.s24),
@@ -773,15 +746,7 @@ class _ShopPageState extends State<ShopPage> {
                 return _buildSeeMoreProductsCard(context);
               }
               final product = products[startIndex + index];
-              final int? promoDiscount =
-                  (_activeEvent != null && _activeEvent!['has_active'] == true)
-                      ? (_activeEvent!['value'] as num?)?.toInt()
-                      : null;
-              return _buildProductCard(
-                context,
-                product,
-                promoDiscount: promoDiscount,
-              );
+              return _buildProductCard(context, product);
             }, childCount: count + (appendTailCard ? 1 : 0)),
           ),
         ),
@@ -875,6 +840,7 @@ class _ShopPageState extends State<ShopPage> {
 
   // --- Best Deal Card (`SirkuitProductCard(compact: true)`) ---
   Widget _buildFlashSaleCard(
+    Map<String, dynamic> item,
     String name,
     String price,
     String originalPrice,
@@ -883,7 +849,6 @@ class _ShopPageState extends State<ShopPage> {
     required String partnerName,
     required String partnerTier,
     String partnerLogo = '',
-    required String link,
   }) {
     final Widget imageWidget = Container(
       color: _tokens.bgMuted,
@@ -920,18 +885,17 @@ class _ShopPageState extends State<ShopPage> {
           context.push(
             '/product-detail',
             extra: {
+              ...item,
               'name': name,
               'price': price,
               'original_price': discount != null ? originalPrice : null,
               'discount_label': discount,
               'image': assetImage,
-              'rating': '4.9',
-              'sold': '250+',
               'partner': partnerName,
               'tier': partnerTier,
               'partner_logo': partnerLogo,
               'sponsor_logo': partnerLogo,
-              'link': link,
+              'link': productLink(item),
             },
           );
         },
@@ -940,10 +904,11 @@ class _ShopPageState extends State<ShopPage> {
   }
 
   // --- Event Diskon Card (`10:468` Event diskon dari web admin) ---
-  Widget _buildShopDiscountEventBanner(BuildContext context) {
-    final Map<String, dynamic> event = _activeEvents.isNotEmpty
-        ? _activeEvents.first
-        : (_activeEvent ?? const <String, dynamic>{});
+  Widget _buildShopDiscountEventBanner(
+    BuildContext context,
+    Map<String, dynamic> event,
+    Duration? timeLeft,
+  ) {
     final String name =
         (event['name'] ?? 'Flash Event Diskon').toString().trim();
     final String subtitle =
@@ -987,7 +952,11 @@ class _ShopPageState extends State<ShopPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${name.isNotEmpty ? name : 'Flash Event Diskon'} · berakhir ${_formatDuration(_flashSaleTime)}',
+                  [
+                    name.isNotEmpty ? name : 'Flash Event Diskon',
+                    if (timeLeft != null)
+                      'berakhir ${_formatDuration(timeLeft)}',
+                  ].join(' · '),
                   style: SirkuitTypography.titleSm(_tokens.textPrimary),
                 ),
                 const SizedBox(height: 4),
@@ -1109,14 +1078,10 @@ class _ShopPageState extends State<ShopPage> {
 
   Widget _buildProductCard(
     BuildContext context,
-    Map<String, dynamic> product, {
-    int? promoDiscount,
-  }) {
-    final bool isPromoXtra = promoDiscount != null && promoDiscount > 0;
+    Map<String, dynamic> product,
+  ) {
     final String title = product['name'] ?? '';
     final String price = product['price'] ?? '';
-    final String rating = product['rating'] ?? '';
-    final String sold = product['sold'] ?? '';
     final String image = resolveMediaUrl(product['image']);
     final String storeName = (product['partner'] ?? 'Mitra VBAT').toString();
     final String storeTier = (product['tier'] ?? 'PARTNER').toString();
@@ -1128,26 +1093,10 @@ class _ShopPageState extends State<ShopPage> {
         .replaceAll('%', '')
         .trim();
     final int itemDiscountPct = int.tryParse(rawDiscount) ?? 0;
-    final int effectiveDiscount =
-        isPromoXtra ? promoDiscount : itemDiscountPct;
 
     final String? originalPrice =
         rawOriginalPrice.isNotEmpty && rawOriginalPrice != price
         ? rawOriginalPrice
-        : (isPromoXtra
-            ? 'Rp${((int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 100000) / (1.0 - (promoDiscount / 100.0))).round()}'
-                .replaceAllMapped(
-                  RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-                  (m) => '${m[1]}.',
-                )
-            : null);
-
-    final String? ratingInfo = rating.isNotEmpty && sold.isNotEmpty
-        ? '$rating · $sold terjual'
-        : rating.isNotEmpty
-        ? rating
-        : sold.isNotEmpty
-        ? '$sold terjual'
         : null;
 
     final Widget imageWidget = Container(
@@ -1173,8 +1122,8 @@ class _ShopPageState extends State<ShopPage> {
       title: title,
       price: price,
       originalPrice: originalPrice,
-      discountLabel: effectiveDiscount > 0 ? '-$effectiveDiscount%' : null,
-      ratingInfo: ratingInfo,
+      discountLabel: itemDiscountPct > 0 ? '-$itemDiscountPct%' : null,
+      ratingInfo: productRatingInfo(product),
       storeName: storeName,
       storeTier: storeTier,
       storeTierIcon: SponsorTierStore.iconFor(storeTier),
@@ -1182,10 +1131,14 @@ class _ShopPageState extends State<ShopPage> {
       topRightOverlay: GestureDetector(
         onTap: () {
           WishlistHelper.toggleWishlist(context, {
+            'id': product['id'],
             'name': title,
             'price': price,
             'image': image,
-            'link': product['link'] ?? 'https://shopee.co.id/brader_parts',
+            'partner': storeName,
+            'partner_logo': product['partner_logo'],
+            'tier': storeTier,
+            'link': productLink(product),
           });
           setState(() {});
         },
@@ -1213,7 +1166,8 @@ class _ShopPageState extends State<ShopPage> {
 
 // --- Brand & Mitra Resmi (`10:507` + `10:510` `SponsorStoreCard`) ---
 class _BrandPartnerShowcase extends StatefulWidget {
-  const _BrandPartnerShowcase();
+  final ApiClient? apiClient;
+  const _BrandPartnerShowcase({this.apiClient});
 
   @override
   State<_BrandPartnerShowcase> createState() => _BrandPartnerShowcaseState();
@@ -1247,14 +1201,8 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
 
   Future<void> _fetchPartnersFromApi() async {
     try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: SessionManager.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
-      );
-      final res = await dio.get('/sponsors/partners');
+      final api = widget.apiClient ?? ApiClient(dio: Dio());
+      final res = await api.get('/sponsors/partners');
       if (res.data != null && res.data['data'] != null) {
         final List list = res.data['data'];
         if (list.isNotEmpty && mounted) {
@@ -1293,11 +1241,13 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                     "id": p['id'],
                     "name": p['name'] ?? '',
                     "price": p['price'] ?? 0,
+                    "discount_price": p['discount_price'],
                     "category": p['category'] ?? 'Sparepart',
                     "image": p['image'] ?? '',
                     "rating": (p['rating'] ?? '').toString(),
                     "sold": (p['sold'] ?? '').toString(),
-                    "link": p['link'] ?? '',
+                    "shopee_url": p['shopee_url'],
+                    "tokopedia_url": p['tokopedia_url'],
                   };
                 }).toList(),
               };
@@ -1333,7 +1283,7 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
               ),
               InkWell(
                 onTap: () =>
-                    context.push('/sponsor-detail', extra: _partners.first),
+                    _openStore(_partners.first),
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -1519,7 +1469,7 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
                       label: 'Kunjungi Toko',
                       variant: SirkuitButtonVariant.secondary,
                       onPressed: () =>
-                          context.push('/sponsor-detail', extra: p),
+                          _openStore(p),
                     ),
                   ],
                 ),
@@ -1531,6 +1481,9 @@ class _BrandPartnerShowcaseState extends State<_BrandPartnerShowcase> {
       ],
     );
   }
+
+  void _openStore(Map<String, dynamic> partner) =>
+      context.push('/sponsor-detail?id=${partner['id']}', extra: partner);
 
   Widget _buildStoreThumb(String img, SirkuitColors tokens) {
     if (img.startsWith('http')) {

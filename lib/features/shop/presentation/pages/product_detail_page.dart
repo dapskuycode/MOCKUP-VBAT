@@ -4,12 +4,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/analytics_tracker.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
+import 'package:vbat_ponsel/core/utils/product_fields.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
-import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
@@ -20,8 +22,16 @@ import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 import 'package:vbat_ponsel/core/widgets/video_preview_widget.dart';
 
 class ProductDetailPage extends StatefulWidget {
+  /// Enough on its own; [productData] only fills the wait.
+  final int? productId;
   final Map<String, dynamic>? productData;
-  const ProductDetailPage({super.key, this.productData});
+  final ApiClient? apiClient;
+  const ProductDetailPage({
+    super.key,
+    this.productId,
+    this.productData,
+    this.apiClient,
+  });
 
   @override
   State<ProductDetailPage> createState() => _ProductDetailPageState();
@@ -32,11 +42,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   SirkuitColors get _tokens => ThemeManager.tokens(context);
 
   int _currentImageIndex = 0;
-  bool _isWishlisted = false;
+  bool get _isWishlisted => WishlistHelper.isWishlisted(_productName);
   bool _isFollowingStore = false;
 
   final ScrollController _scrollController = ScrollController();
+  bool _loading = false;
+  bool _failed = false;
+  bool _notFound = false;
   late Map<String, dynamic> _product;
+  late final int? _productId;
+  late final ApiClient _api = widget.apiClient ?? ApiClient(dio: Dio());
   final List<Map<String, dynamic>> _recommendations = [];
   final bool _isLoadingMore = false;
 
@@ -154,9 +169,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   String get _partnerLogo => extractSponsorLogo(_product);
 
-  String get _productRating => (_product["rating"] ?? '').toString().trim();
+  String get _productRating => productRating(_product) ?? '';
 
-  String get _productSold => (_product["sold"] ?? '').toString().trim();
+  String get _productSold => productSold(_product) ?? '';
 
   String? get _partnerProductCount {
     final raw = _product["partner_product_count"]?.toString().trim();
@@ -177,37 +192,32 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     super.initState();
     _product = Map<String, dynamic>.from(widget.productData ?? const {});
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
-    _isWishlisted = WishlistHelper.items.any((x) => x["name"] == _productName);
-
-    final productId = _product['id'] is int
-        ? _product['id'] as int
-        : int.tryParse((_product['id'] ?? '').toString());
+    AppConfigStore.revision.addListener(_onThemeChanged);
+    final id =
+        widget.productId ?? int.tryParse((_product['id'] ?? '').toString());
+    _productId = id != null && id > 0 ? id : null;
     AnalyticsTracker.trackProductClick(
-      productId: productId,
+      productId: _productId,
       productName: _productName,
     );
-
-    _fetchLiveProductAndRecommendations(productId);
+    _load();
   }
 
-  Future<void> _fetchLiveProductAndRecommendations(int? productId) async {
-    final dio = Dio(
-      BaseOptions(
-        baseUrl: SessionManager.apiBaseUrl,
-        connectTimeout: const Duration(seconds: 5),
-        receiveTimeout: const Duration(seconds: 5),
-        headers: {'Accept': 'application/json'},
-      ),
-    );
+  Future<void> _load() async {
+    final productId = _productId;
+    final dio = _api;
+    setState(() {
+      _loading = productId != null;
+      _failed = _notFound = false;
+    });
 
     // 1. Hydrate detail produk & logo sponsor asli dari server jika punya ID
-    if (productId != null && productId > 0) {
+    if (productId != null) {
       try {
         final res = await dio.get('/products/$productId');
         final data = res.data is Map ? res.data['data'] : null;
         if (data is Map && mounted) {
           final map = Map<String, dynamic>.from(data);
-          final String logo = extractSponsorLogo(map);
           final List<Map<String, dynamic>> related = [];
           if (map['related_products'] is List) {
             for (final r in (map['related_products'] as List).whereType<Map>()) {
@@ -215,19 +225,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             }
           }
           setState(() {
-            _product = {
-              ..._product,
-              ...map,
-              'price': _formatRupiah(
-                map['event_price'] ?? map['discount_price'] ?? map['price'],
-              ),
-              if (map['discount_price'] != null || map['event_price'] != null)
-                'original_price': _formatRupiah(map['price']),
-              if (resolveMediaUrl(map['image_path'] ?? map['image']).isNotEmpty)
-                'image': resolveMediaUrl(map['image_path'] ?? map['image']),
-              if (logo.isNotEmpty) 'partner_logo': logo,
-              if (logo.isNotEmpty) 'sponsor_logo': logo,
-            };
+            // The server's price replaces the one the list was opened with.
+            for (final key in ['original_price', 'discount_label', 'discount']) {
+              _product.remove(key);
+            }
+            _product = {..._product, ..._normalizeApiProduct(map)};
             if (related.isNotEmpty) {
               _recommendations
                 ..clear()
@@ -235,8 +237,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             }
           });
         }
-      } catch (_) {}
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _notFound = e is DioException && e.response?.statusCode == 404;
+          _failed = !_notFound;
+        });
+      }
+      if (mounted) setState(() => _loading = false);
     }
+    if (_productName.isEmpty || _notFound) return;
 
     // 2. Muat rekomendasi produk asli dari API `/shop/products` bila belum terisi
     if (_recommendations.isEmpty) {
@@ -301,17 +311,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         ? Map<String, dynamic>.from(raw['sponsor'] as Map)
         : null;
     final logo = extractSponsorLogo(raw);
-    final basePrice = raw['price'];
-    final discPrice = raw['event_price'] ?? raw['discount_price'] ?? basePrice;
-    final discPct = raw['discount_percentage'];
+    final basePrice = parsePrice(raw['price']);
+    final discPrice = parsePrice(
+      raw['event_price'] ?? raw['discount_price'] ?? raw['price'],
+    );
+    final discounted = discPrice < basePrice;
+    final discPct = discounted
+        ? ((basePrice - discPrice) / basePrice * 100).round()
+        : 0;
     return {
       ...raw,
       'type': 'product',
       'name': (raw['name'] ?? '').toString(),
       'price': _formatRupiah(discPrice),
-      if (discPrice != basePrice && basePrice != null)
-        'original_price': _formatRupiah(basePrice),
-      if (discPct is num && discPct > 0) 'discount_label': '-${discPct.toInt()}%',
+      if (discounted) 'original_price': _formatRupiah(basePrice),
+      if (discPct > 0) 'discount_label': '-$discPct%',
       'image': resolveMediaUrl(raw['image'] ?? raw['image_path']),
       'partner': (sponsor?['name'] ?? raw['partner'] ?? raw['sponsor_name'] ?? 'Mitra VBAT').toString(),
       'tier': (sponsor?['tier'] ?? raw['tier'] ?? 'PARTNER').toString().toUpperCase(),
@@ -319,7 +333,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       'sponsor_logo': logo,
       'rating': (raw['rating'] ?? '').toString(),
       'sold': (raw['sold'] ?? '').toString(),
-      'link': (raw['shopee_url'] ?? raw['tokopedia_url'] ?? raw['link'] ?? 'https://shopee.co.id').toString(),
+      'link': productLink(raw),
     };
   }
 
@@ -330,18 +344,23 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   @override
   void dispose() {
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
+    AppConfigStore.revision.removeListener(_onThemeChanged);
     _scrollController.dispose();
     super.dispose();
   }
 
   void _toggleWishlist() {
-    final isAdded = WishlistHelper.toggleWishlist(context, {
+    WishlistHelper.toggleWishlist(context, {
+      "id": _productId,
+      "partner": _partnerName,
+      "tier": _partnerTier,
+      "partner_logo": _partnerLogo,
       "name": _productName,
       "price": _productPrice,
       "image": _productImage,
       "link": _productLink,
     });
-    setState(() => _isWishlisted = isAdded);
+    setState(() {});
   }
 
   Future<void> _handleDirectMarketplacePurchase(BuildContext context) async {
@@ -355,11 +374,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   ) async {
     if (url.trim().isEmpty) return;
 
-    final productId = _product['id'] is int
-        ? _product['id'] as int
-        : (int.tryParse((_product['id'] ?? '').toString()) ?? 1);
-    AnalyticsTracker.trackMarketplaceOutbound(
-      productId: productId,
+    AnalyticsTracker.trackProductClick(
+      productId: _productId,
       productName: _productName,
       url: url,
       platform: platform,
@@ -416,9 +432,35 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return fallback;
   }
 
+  Widget _buildWithoutProduct(SirkuitColors tokens) => Scaffold(
+    backgroundColor: tokens.bgCanvas,
+    appBar: AppBar(
+      backgroundColor: tokens.bgSurface,
+      foregroundColor: tokens.textPrimary,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      toolbarHeight: 56,
+      title: Text(
+        'Detail Produk',
+        style: SirkuitTypography.titleSm(tokens.textPrimary),
+      ),
+    ),
+    body: _loading
+        ? const Center(child: CircularProgressIndicator())
+        : _failed
+        ? SirkuitStatePresets.serverError(onRetry: _load)
+        : const SirkuitStateView(
+            icon: SirkuitIconName.box,
+            title: 'Produk tidak ditemukan',
+            description: 'Produk ini sudah tidak dijual atau tautannya keliru.',
+          ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final tokens = _tokens;
+    if (_productName.isEmpty || _notFound) return _buildWithoutProduct(tokens);
     final bool isDark = _isDark;
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final bool isSplit = screenWidth >= SirkuitBreakpoints.mediumMax;
@@ -630,7 +672,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               actions: [
                 IconButton(
                   icon: Icon(Icons.share_rounded, color: tokens.textPrimary),
-                  onPressed: () {
+                  onPressed: _productLink.isEmpty ? null : () {
                     Clipboard.setData(ClipboardData(text: _productLink));
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
@@ -940,6 +982,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 ],
               ),
             ),
+            if (AppConfigStore.isEnabled('follow_enabled')) ...[
             const SizedBox(width: SirkuitSpacing.s12),
             OutlinedButton(
               onPressed: () {
@@ -968,6 +1011,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 style: SirkuitTypography.labelLg(tokens.textBrand),
               ),
             ),
+            ],
           ],
         ),
       ),
@@ -1056,11 +1100,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     Map<String, dynamic> item,
   ) {
     final String img = resolveMediaUrl(item['image']);
-    final String rating = (item['rating'] ?? '').toString().trim();
-    final String sold = (item['sold'] ?? '').toString().trim();
-    final String? ratingInfo = rating.isNotEmpty
-        ? (sold.isNotEmpty ? '$rating · $sold terjual' : rating)
-        : null;
+    final String? ratingInfo = productRatingInfo(item);
     final String partner = (item['partner'] ?? 'Mitra VBAT').toString();
     final String tier = (item['tier'] ?? 'PARTNER').toString().toUpperCase();
     final String itemName = (item['name'] ?? '').toString();

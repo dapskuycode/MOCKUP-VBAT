@@ -1,20 +1,33 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
+import 'package:vbat_ponsel/core/utils/product_fields.dart';
 import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/sponsor_tier_store.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 import 'package:vbat_ponsel/core/widgets/sponsor_tier_badge.dart';
 
 class SponsorDetailPage extends StatefulWidget {
+  /// Loads the store from the server. [sponsorData] only fills the wait.
+  final int? sponsorId;
   final Map<String, dynamic>? sponsorData;
+  final ApiClient? apiClient;
 
-  const SponsorDetailPage({super.key, this.sponsorData});
+  const SponsorDetailPage({
+    super.key,
+    this.sponsorId,
+    this.sponsorData,
+    this.apiClient,
+  });
 
   @override
   State<SponsorDetailPage> createState() => _SponsorDetailPageState();
@@ -24,6 +37,10 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
   late Map<String, dynamic> _sponsor;
   late List<Map<String, dynamic>> _allProducts;
   List<Map<String, dynamic>> _filteredProducts = [];
+  int? _productTotal;
+  bool _loading = false;
+  bool _failed = false;
+  bool _notFound = false;
   String _selectedCategory = "Semua";
   bool _isFollowing = false;
   final TextEditingController _searchController = TextEditingController();
@@ -36,13 +53,74 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    AppConfigStore.revision.addListener(_onThemeChanged);
     _sponsor = widget.sponsorData ?? _getEmptySponsor();
     _initProducts();
+    if (widget.sponsorId != null) _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = _notFound = false;
+    });
+    try {
+      // shortcut: the server sends 100 products at most, page through them once a store has more.
+      final res = await (widget.apiClient ?? ApiClient(dio: Dio())).get(
+        '/sponsors/${widget.sponsorId}/storefront',
+        queryParameters: {'per_page': 100},
+      );
+      final body = res.data as Map;
+      final sponsor = _fromStorefront(body['data'] as Map);
+      if (!mounted) return;
+      setState(() {
+        _sponsor = sponsor;
+        _productTotal = int.tryParse('${(body['meta'] as Map?)?['total_products']}');
+        _initProducts();
+      });
+      _applyFilter(_searchController.text, _selectedCategory);
+    } catch (e) {
+      if (!mounted) return;
+      final missing = e is DioException && e.response?.statusCode == 404;
+      setState(() {
+        _notFound = missing;
+        _failed = !missing;
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  static Map<String, dynamic> _fromStorefront(Map data) {
+    final sponsor = Map<String, dynamic>.from(data['sponsor'] as Map);
+    String nameOf(String key) =>
+        ((sponsor[key] is Map ? sponsor[key]['name'] : null) ?? '').toString();
+    final header = resolveMediaUrl(sponsor['header_image_url']);
+    return {
+      ...sponsor,
+      'tier_label': (data['badge'] as Map?)?['label'] ?? sponsor['tier'],
+      'logo': resolveMediaUrl(sponsor['logo_url']),
+      'header_image_url': header.isNotEmpty
+          ? header
+          : resolveMediaUrl(sponsor['co_branding_header_url']),
+      'location': nameOf('city').isNotEmpty
+          ? nameOf('city')
+          : nameOf('province'),
+      'products': [
+        for (final row in (data['products'] as List).whereType<Map>())
+          {
+            ...Map<String, dynamic>.from(row),
+            'image': resolveMediaUrl(row['image_path']),
+            'link': productLink(row),
+          },
+      ],
+    };
   }
 
   @override
   void dispose() {
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
+    AppConfigStore.revision.removeListener(_onThemeChanged);
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -188,7 +266,7 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
 
     // CW-09: bila data sponsor tidak tersedia, tampilkan keadaan kosong yang
     // jujur. Tidak ada mitra atau produk contoh yang ditampilkan.
-    if (!_hasSponsorData) {
+    if (!_hasSponsorData || _notFound) {
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         child: Scaffold(
@@ -203,12 +281,16 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
               style: SirkuitTypography.titleSm(tokens.textOnBrand),
             ),
           ),
-          body: const SirkuitStateView(
-            icon: SirkuitIconName.shop,
-            hue: SirkuitIconHue.blue,
-            title: 'Data mitra tidak tersedia',
-            description: 'Silakan buka kembali dari daftar mitra.',
-          ),
+          body: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _failed
+              ? SirkuitStatePresets.serverError(onRetry: _load)
+              : const SirkuitStateView(
+                  icon: SirkuitIconName.shop,
+                  hue: SirkuitIconHue.blue,
+                  title: 'Toko tidak ditemukan',
+                  description: 'Silakan buka kembali dari daftar mitra.',
+                ),
         ),
       );
     }
@@ -488,7 +570,6 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                       _filteredProducts[index],
                       sponsorName: sponsorName,
                       rawTier: rawTier,
-                      fallbackUrl: hasMarketplace ? marketplaceUrl : websiteUrl,
                       tokens: tokens,
                     ),
                     childCount: _filteredProducts.length,
@@ -682,7 +763,7 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                         ),
                       ),
                     ),
-                    Padding(
+                    if (AppConfigStore.isEnabled('follow_enabled')) Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: OutlinedButton(
                         onPressed: () {
@@ -800,7 +881,7 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
                         const SirkuitIcon(SirkuitIconName.box, size: 18),
                         const SizedBox(width: 4),
                         Text(
-                          '${_allProducts.length}',
+                          '${_productTotal ?? _allProducts.length}',
                           style: SirkuitTypography.labelLg(tokens.textPrimary),
                         ),
                         const SizedBox(width: 4),
@@ -875,16 +956,13 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
     Map<String, dynamic> product, {
     required String sponsorName,
     required String rawTier,
-    required String fallbackUrl,
     required SirkuitColors tokens,
   }) {
     final String pTitle = (product["name"] ?? "Produk").toString();
-    final num priceNum = product["price"] is num
-        ? product["price"] as num
-        : (num.tryParse((product["price"] ?? "0").toString()) ?? 0);
-    final num discNum = product["discount_price"] is num
-        ? product["discount_price"] as num
-        : (num.tryParse((product["discount_price"] ?? "").toString()) ?? priceNum);
+    final num priceNum = parsePrice(product["price"]);
+    final num discNum = product["discount_price"] == null
+        ? priceNum
+        : parsePrice(product["discount_price"]);
     final int discPct = (product["discount_percentage"] as num?)?.toInt() ??
         (priceNum > 0 && discNum < priceNum
             ? (((priceNum - discNum) / priceNum) * 100).round()
@@ -897,12 +975,8 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
     final String? pDiscountLabel = hasDiscount
         ? '-$discPct%'
         : product["discount_label"]?.toString();
-    final String pRating = (product["rating"] ?? "").toString().trim();
-    final String pSold = (product["sold"] ?? "").toString().trim();
-    final String? ratingInfo = pRating.isNotEmpty
-        ? (pSold.isNotEmpty ? '$pRating · $pSold terjual' : pRating)
-        : (pSold.isNotEmpty ? '$pSold terjual' : null);
-    final String pLink = (product["link"] ?? fallbackUrl).toString();
+    final String? ratingInfo = productRatingInfo(product);
+    final String pLink = productLink(product);
     final String? pImage = product["image"]?.toString();
     final bool isFav = WishlistHelper.isWishlisted(pTitle);
 
@@ -958,8 +1032,8 @@ class _SponsorDetailPageState extends State<SponsorDetailPage> {
           "price_raw": hasDiscount ? discNum : priceNum,
           "image": pImage,
           "category": (product["category"] ?? "Sparepart").toString(),
-          "rating": pRating,
-          "sold": pSold,
+          "rating": productRating(product),
+          "sold": productSold(product),
           "partner": sponsorName,
           "partner_logo": sponsorLogo,
           "sponsor_logo": sponsorLogo,
