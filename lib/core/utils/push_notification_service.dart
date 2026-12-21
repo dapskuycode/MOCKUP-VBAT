@@ -466,18 +466,29 @@ class PushNotificationService {
     if (SessionManager.isLoggedIn.value &&
         SessionManager.currentToken != null &&
         SessionManager.currentToken!.isNotEmpty) {
+      // The server sends 20 per page; older pages follow, up to 10 pages.
+      // Pages that arrived are kept when a later one fails.
+      final all = [];
       try {
-        final userRes = await dio.get('/user/notifications');
-        // A reply for the previous account must not reach the next one.
-        if (version == SessionManager.sessionVersion &&
-            userRes.data != null &&
-            userRes.data['data'] is List) {
-          _mergeNotifications(userRes.data['data'] as List, 'user');
+        for (var page = 1, last = 1; page <= last && page <= 10; page++) {
+          final userRes = await dio.get(
+            '/user/notifications',
+            queryParameters: {'page': page},
+          );
+          final body = userRes.data;
+          if (body is! Map || body['data'] is! List) break;
+          all.addAll(body['data'] as List);
+          final meta = body['meta'];
+          last = meta is Map ? (meta['last_page'] as num?)?.toInt() ?? 1 : 1;
         }
       } catch (e) {
         debugPrint(
           '[PushNotificationService] Notice: fetching user notifications: $e',
         );
+      }
+      // A reply for the previous account must not reach the next one.
+      if (version == SessionManager.sessionVersion && all.isNotEmpty) {
+        _mergeNotifications(all, 'user');
       }
     }
 
