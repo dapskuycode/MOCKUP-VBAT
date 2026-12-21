@@ -91,7 +91,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     final String memberNo = SessionManager.membershipNumber.isNotEmpty
         ? SessionManager.membershipNumber
         : 'VBAT-XXXX-XXXX';
-    final String memberStatusLine = hasActivePremium
+    final String memberStatusLine = SessionManager.hasPermanentMembership
         ? '$memberNo · Aktif'
         : '$memberNo · KTA belum aktif';
     const benefits = [
