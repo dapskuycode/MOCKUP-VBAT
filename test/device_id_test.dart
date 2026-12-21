@@ -65,7 +65,16 @@ void main() {
       for (final rules in [legacy, modern]) {
         expect(rules, contains('<exclude domain="file" path="vbat_device_id"'));
         expect(rules, contains('<exclude domain="file" path="lms-offline-v3/"'));
-        expect(rules, contains('<exclude domain="sharedpref" path="FlutterSecureStorage.xml"'));
+        // Every file flutter_secure_storage 11.2.0 writes with the default
+        // options: data, wrapped key, and both configuration files.
+        for (final name in [
+          'FlutterSecureStorage.xml',
+          'FlutterSecureKeyStorage.xml',
+          'FlutterSecureStorageConfiguration.xml',
+          'FlutterSecureStorageConfiguration:FlutterSecureStorage.xml',
+        ]) {
+          expect(rules, contains('<exclude domain="sharedpref" path="$name"'));
+        }
         // Theme, onboarding and other preferences are still backed up.
         expect(rules, isNot(contains('FlutterSharedPreferences')));
       }
