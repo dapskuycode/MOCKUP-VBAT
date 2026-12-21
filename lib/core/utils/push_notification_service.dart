@@ -380,20 +380,6 @@ class PushNotificationService {
     }
   }
 
-  /// Cabut token push perangkat saat logout atau dinonaktifkan (LMS-28)
-  static Future<bool> revokePushToken() async {
-    if (SessionManager.currentToken == null) return false;
-    try {
-      final res = await _client().post(
-        '/lms/notifications/push-token/revoke',
-        data: {'device_id': OfflineMediaManager.currentDeviceId},
-      );
-      return res.statusCode == 200;
-    } catch (_) {
-      return false;
-    }
-  }
-
   /// Verifikasi deep-link LMS ke server sebelum membuka layar tujuan (LMS-28 / D14)
   static Future<LmsDeepLinkResolution> resolveLmsDeepLink(
     PushNotificationItem item,

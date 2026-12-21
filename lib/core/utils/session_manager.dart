@@ -223,6 +223,7 @@ class SessionManager {
   static Future<void> initSession() => started = _initSession();
 
   static Future<void> _initSession() async {
+    unawaited(retryPendingRevoke());
     _sessionVersion++;
     final version = _sessionVersion;
     _clearMemory();
@@ -253,6 +254,7 @@ class SessionManager {
       AppLifecycleListener(onResume: _refreshAfterResume);
 
   static Future<void> _refreshAfterResume() async {
+    unawaited(retryPendingRevoke());
     final restoring = !isLoggedIn.value;
     final token = restoring ? _storedToken : currentToken;
     final now = DateTime.now();
@@ -757,8 +759,6 @@ class SessionManager {
       // The next person on this phone must be able to pick another account.
       GoogleAuth.signOut(),
       FirebasePushBridge.deleteToken(),
-      if (PushNotificationService.pushRegistered)
-        PushNotificationService.revokePushToken(),
     ]);
     OfflineMediaManager.revokeOnLogout(token);
     _sessionVersion++;
@@ -782,23 +782,55 @@ class SessionManager {
       const Duration(seconds: 4),
       onTimeout: () => const [],
     );
-    if (revoke && token != null) {
+    // Local logout holds without a signal; the server is told later.
+    if (revoke && token != null && !await _revokeOnServer(token)) {
       try {
-        await _client(
-          BaseOptions(
-            baseUrl: apiBaseUrl,
-            connectTimeout: const Duration(seconds: 3),
-            receiveTimeout: const Duration(seconds: 3),
-            headers: {
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          ),
-        ).post('/auth/logout');
-      } catch (_) {
-        // Local logout remains effective when server revocation is unreachable.
+        await _secureStorage.write(key: _pendingRevokeKey, value: token);
+      } catch (_) {}
+    }
+  }
+
+  static const _pendingRevokeKey = 'vbat_pending_revoke';
+
+  /// Until the server hears of a logout, it keeps sending the old account's
+  /// pushes to this phone. Called at startup and on resume.
+  static Future<void> retryPendingRevoke() async {
+    try {
+      final token = await _secureStorage.read(key: _pendingRevokeKey);
+      if (token != null && await _revokeOnServer(token)) {
+        await _secureStorage.delete(key: _pendingRevokeKey);
+      }
+    } catch (_) {}
+  }
+
+  /// Push token first, while the session token still works. False when the
+  /// server could not be reached; any answer from it ends the attempt.
+  static Future<bool> _revokeOnServer(String token) async {
+    final dio = _client(
+      BaseOptions(
+        baseUrl: apiBaseUrl,
+        connectTimeout: const Duration(seconds: 3),
+        receiveTimeout: const Duration(seconds: 3),
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ),
+    );
+    for (final (path, data) in [
+      (
+        '/lms/notifications/push-token/revoke',
+        {'device_id': OfflineMediaManager.currentDeviceId},
+      ),
+      ('/auth/logout', null),
+    ]) {
+      try {
+        await dio.post(path, data: data);
+      } on DioException catch (e) {
+        if (e.response == null) return false;
       }
     }
+    return true;
   }
 
   static int _profileRequest = 0;
