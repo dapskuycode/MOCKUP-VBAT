@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
+import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_or_divider.dart';
 import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_tablet_hero.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -214,76 +216,28 @@ class _RegisterPageState extends State<RegisterPage> {
                             ? _handleRegister
                             : null,
                       ),
-                      const SizedBox(height: SirkuitSpacing.s12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Divider(
-                              color: tokens.borderDefault,
-                              height: 1,
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: SirkuitSpacing.s12,
-                            ),
-                            child: Text(
-                              'atau',
-                              style: SirkuitTypography.bodySm(
-                                tokens.textTertiary,
+                      // Only the methods the server accepts (T39).
+                      ValueListenableBuilder<int>(
+                        valueListenable: AppConfigStore.revision,
+                        builder: (context, _, _) {
+                          if (!AppConfigStore.googleSignInEnabled) {
+                            return const SizedBox.shrink();
+                          }
+                          return Column(
+                            children: [
+                              const SizedBox(height: SirkuitSpacing.s12),
+                              AuthOrDivider(tokens: tokens),
+                              const SizedBox(height: SirkuitSpacing.s12),
+                              _buildCompactSSOBox(
+                                tokens,
+                                tooltip: 'Google',
+                                imagePath: 'assets/images/google_logo.png',
+                                fallbackIcon: Icons.g_mobiledata_rounded,
+                                fallbackColor: const Color(0xFFEA4335),
                               ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Divider(
-                              color: tokens.borderDefault,
-                              height: 1,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: SirkuitSpacing.s12),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: SirkuitSpacing.s12,
-                        runSpacing: SirkuitSpacing.s8,
-                        children: [
-                          _buildCompactSSOBox(
-                            tokens,
-                            tooltip: 'Google',
-                            imagePath: 'assets/images/google_logo.png',
-                            fallbackIcon: Icons.g_mobiledata_rounded,
-                            fallbackColor: const Color(0xFFEA4335),
-                          ),
-                          _buildCompactSSOBox(
-                            tokens,
-                            tooltip: 'Apple',
-                            imagePath: 'assets/images/apple_logo.png',
-                            fallbackIcon: Icons.apple_rounded,
-                            fallbackColor: tokens.textPrimary,
-                            tintColor: isDark ? tokens.textPrimary : null,
-                          ),
-                          _buildCompactSSOBox(
-                            tokens,
-                            tooltip: 'Facebook',
-                            imagePath: 'assets/images/facebook_logo.png',
-                            fallbackIcon: Icons.facebook_rounded,
-                            fallbackColor: const Color(0xFF1877F2),
-                          ),
-                          _buildCompactSSOBox(
-                            tokens,
-                            tooltip: 'WhatsApp',
-                            imagePath: 'assets/images/whatsapp_logo.png',
-                            fallbackIcon: Icons.chat_rounded,
-                            fallbackColor: const Color(0xFF25D366),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: SirkuitSpacing.s12),
-                      Text(
-                        'Google · Apple · Facebook · WhatsApp',
-                        textAlign: TextAlign.center,
-                        style: SirkuitTypography.bodySm(tokens.textTertiary),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -326,7 +280,6 @@ class _RegisterPageState extends State<RegisterPage> {
     required String imagePath,
     required IconData fallbackIcon,
     required Color fallbackColor,
-    Color? tintColor,
   }) {
     return Tooltip(
       message: 'Lanjutkan dengan $tooltip',
@@ -347,7 +300,6 @@ class _RegisterPageState extends State<RegisterPage> {
             width: 22,
             height: 22,
             fit: BoxFit.contain,
-            color: tintColor,
             errorBuilder: (context, error, stackTrace) =>
                 Icon(fallbackIcon, color: fallbackColor, size: 22),
           ),

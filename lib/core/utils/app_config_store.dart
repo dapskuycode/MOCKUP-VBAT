@@ -69,6 +69,14 @@ class AppConfigStore {
   static bool isEnabled(String key, {bool fallback = false}) =>
       features[key] ?? fallback;
 
+  /// Sign-in methods the server accepts besides e-mail and password.
+  static List<String> authProviders = const [];
+
+  /// The server accepts Google and this build knows its client id.
+  static bool get googleSignInEnabled =>
+      authProviders.contains('google') &&
+      AppConfig.googleServerClientId.isNotEmpty;
+
   /// Forgets what belongs to the signed-in user, including replies still on
   /// their way.
   static void clearMemory() {
@@ -96,6 +104,10 @@ class AppConfigStore {
         vipWhatsapp = vWa.isEmpty ? null : vWa;
         if (cWa.isNotEmpty) communityWhatsapp = cWa;
         _publicWebUrl = _webUrl(data['public_web_url']);
+        final providers = data['auth_providers'];
+        authProviders = providers is List
+            ? [for (final p in providers) '$p']
+            : const [];
         updateRequired.value = isOlder(
           AppConfig.appVersion,
           '${data['min_app_version'] ?? ''}',

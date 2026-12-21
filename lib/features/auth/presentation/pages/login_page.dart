@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_or_divider.dart';
 import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_tablet_hero.dart';
 
 class LoginPage extends StatefulWidget {
@@ -283,86 +285,32 @@ class _LoginPageState extends State<LoginPage> {
                             ? _handleLogin
                             : null,
                       ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Divider(
-                              color: tokens.borderDefault,
-                              height: 1,
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: SirkuitSpacing.s12,
-                            ),
-                            child: Text(
-                              'atau',
-                              style: SirkuitTypography.bodySm(
-                                tokens.textTertiary,
+                      // Only the methods the server accepts (T39).
+                      ValueListenableBuilder<int>(
+                        valueListenable: AppConfigStore.revision,
+                        builder: (context, _, _) {
+                          if (!AppConfigStore.googleSignInEnabled) {
+                            return const SizedBox.shrink();
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: 14),
+                              AuthOrDivider(tokens: tokens),
+                              const SizedBox(height: 14),
+                              _buildSSOButton(
+                                tokens,
+                                label: 'Lanjutkan dengan Google',
+                                leading: _buildSSOAssetIcon(
+                                  'assets/images/google_logo.png',
+                                  fallbackIcon: Icons.g_mobiledata_rounded,
+                                  fallbackColor: const Color(0xFFEA4335),
+                                ),
+                                onPressed: () => _handleSSOLogin('Google'),
                               ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Divider(
-                              color: tokens.borderDefault,
-                              height: 1,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      _buildSSOButton(
-                        tokens,
-                        label: 'Lanjutkan dengan Google',
-                        leading: _buildSSOAssetIcon(
-                          'assets/images/google_logo.png',
-                          fallbackIcon: Icons.g_mobiledata_rounded,
-                          fallbackColor: const Color(0xFFEA4335),
-                        ),
-                        onPressed: () => _handleSSOLogin('Google'),
-                      ),
-                      const SizedBox(height: 14),
-                      _buildSSOButton(
-                        tokens,
-                        label: 'Lanjutkan dengan Apple',
-                        leading: _buildSSOAssetIcon(
-                          'assets/images/apple_logo.png',
-                          fallbackIcon: Icons.apple_rounded,
-                          fallbackColor: tokens.textPrimary,
-                          tintColor: isDark ? tokens.textPrimary : null,
-                        ),
-                        onPressed: () => _handleSSOLogin('Apple'),
-                      ),
-                      const SizedBox(height: 14),
-                      _buildSSOButton(
-                        tokens,
-                        label: 'Lanjutkan dengan Facebook',
-                        leading: _buildSSOAssetIcon(
-                          'assets/images/facebook_logo.png',
-                          fallbackIcon: Icons.facebook_rounded,
-                          fallbackColor: const Color(0xFF1877F2),
-                        ),
-                        onPressed: () => _handleSSOLogin('Facebook'),
-                      ),
-                      const SizedBox(height: 14),
-                      _buildSSOButton(
-                        tokens,
-                        label: 'Lanjutkan dengan WhatsApp',
-                        leading: Container(
-                          width: 20,
-                          height: 20,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF25D366),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.call_rounded,
-                            size: 12,
-                            color: Colors.white,
-                          ),
-                        ),
-                        onPressed: () => _handleSSOLogin('WhatsApp'),
+                            ],
+                          );
+                        },
                       ),
                       const SizedBox(height: 14),
                       Row(
@@ -458,14 +406,12 @@ class _LoginPageState extends State<LoginPage> {
     String imagePath, {
     required IconData fallbackIcon,
     required Color fallbackColor,
-    Color? tintColor,
   }) {
     return Image.asset(
       imagePath,
       width: 20,
       height: 20,
       fit: BoxFit.contain,
-      color: tintColor,
       errorBuilder: (context, error, stackTrace) => Icon(
         fallbackIcon,
         color: fallbackColor,

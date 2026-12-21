@@ -27,6 +27,12 @@ class AppConfig {
 
   static String get apiBaseUrl => _apiBaseUrl;
 
+  /// Web OAuth client id; Google puts it in the ID token's `aud`. Empty means
+  /// this build cannot sign in with Google. Tests may replace it.
+  static String googleServerClientId = const String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+  );
+
   /// Inisialisasi konfigurasi saat startup
   static Future<void> init() async {
     try {

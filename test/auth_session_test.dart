@@ -330,11 +330,10 @@ void main() {
   testWidgets('SSO cannot open fabricated account picker or create a session', (
     tester,
   ) async {
+    // Without auth_providers from the server there is no social button at all.
     await tester.pumpWidget(const MaterialApp(home: LoginPage()));
-    await tester.ensureVisible(find.text('Lanjutkan dengan Google'));
-    await tester.tap(find.text('Lanjutkan dengan Google'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('belum tersedia'), findsOneWidget);
+    expect(find.text('Lanjutkan dengan Google'), findsNothing);
     expect(SessionManager.isLoggedIn.value, isFalse);
     expect(adapter.requests, isEmpty);
     expect(find.textContaining('1-Tap Akun Demo'), findsNothing);
