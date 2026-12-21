@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +14,8 @@ import 'package:vbat_ponsel/features/profile/data/repositories/gamification_repo
 
 class SessionManager {
   static final ValueNotifier<bool> isLoggedIn = ValueNotifier<bool>(false);
+
+  /// True while the server grants active access to at least one paid class.
   static final ValueNotifier<bool> isPremium = ValueNotifier<bool>(false);
   static const _secureStorage = FlutterSecureStorage();
   static int _sessionVersion = 0;
@@ -238,17 +242,15 @@ class SessionManager {
 
   static void _clearMemory() {
     currentToken = null;
-    _verifiedAccess.clear();
     _accessRequest++;
     isLoggedIn.value = false;
-    isPremium.value = false;
+    _applyAccess(const {});
     showAppTour.value = false;
     userEmail = null;
     userId = null;
     userRole = null;
     userRoleNotifier.value = '';
     userNameNotifier.value = '';
-    activeEntitlements.value = {'free_class'};
     membershipNumberNotifier.value = '';
     learningProgress.value = 0;
     streakDaysNotifier.value = 0;
@@ -507,6 +509,29 @@ class SessionManager {
 
   static final Map<String, DateTime> _verifiedAccess = {};
   static int _accessRequest = 0;
+  static Timer? _expiryTimer;
+
+  static void _applyAccess(Map<String, DateTime> grants, {DateTime? endsAt}) {
+    _verifiedAccess
+      ..clear()
+      ..addAll(grants);
+    activeEntitlements.value = {'free_class', ...grants.keys};
+    isPremium.value = grants.isNotEmpty;
+    _expiryTimer?.cancel();
+    if (endsAt != null) _recheckAt(endsAt);
+  }
+
+  /// Asks the server again once access should have ended. Waits one minute at
+  /// most per step because timers stand still while the phone sleeps.
+  static void _recheckAt(DateTime endsAt) {
+    final left = endsAt.difference(DateTime.now());
+    if (left <= Duration.zero) {
+      refreshAccess();
+      return;
+    }
+    const step = Duration(minutes: 1);
+    _expiryTimer = Timer(left < step ? left : step, () => _recheckAt(endsAt));
+  }
 
   static bool canAccessCourse(String courseType) {
     if (courseType == 'free_class') return true;
@@ -546,6 +571,7 @@ class SessionManager {
       final access = data['access'] as Map;
       final grants = <String, DateTime>{};
       final localNow = DateTime.now();
+      DateTime? endsAt;
       for (final type in ['android', 'iphone', 'hardware_solution']) {
         final value = access[type];
         if (value is! Map || value['has_access'] != true) continue;
@@ -554,21 +580,20 @@ class SessionManager {
           final remaining = DateTime.parse(
             value['expires_at'] as String,
           ).difference(serverTime);
+          if (remaining <= Duration.zero) continue;
           if (remaining < ttl) ttl = remaining;
+          final end = localNow.add(remaining);
+          if (endsAt == null || end.isBefore(endsAt)) endsAt = end;
         }
-        if (ttl > Duration.zero) grants[type] = localNow.add(ttl);
+        grants[type] = localNow.add(ttl);
       }
-      _verifiedAccess
-        ..clear()
-        ..addAll(grants);
-      activeEntitlements.value = {'free_class', ...grants.keys};
+      _applyAccess(grants, endsAt: endsAt);
       return true;
     } catch (_) {
       if (version == _sessionVersion &&
           token == currentToken &&
           request == _accessRequest) {
-        _verifiedAccess.clear();
-        activeEntitlements.value = {'free_class'};
+        _applyAccess(const {});
       }
       return false;
     }

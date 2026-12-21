@@ -470,5 +470,48 @@ void main() {
         expect(await storedToken(), isNull);
       });
     }
+
+    test('active android access marks the user as premium', () async {
+      await signIn(android: true);
+      expect(SessionManager.isPremium.value, isTrue);
+    });
+
+    test('no active access is not premium but keeps the KTA', () async {
+      await signIn();
+      expect(SessionManager.isPremium.value, isFalse);
+      expect(SessionManager.hasPermanentMembership, isTrue);
+    });
+
+    test('premium ends by itself when the access period runs out', () async {
+      await signIn(
+        android: true,
+        expires: DateTime.now()
+            .add(const Duration(milliseconds: 400))
+            .toUtc()
+            .toIso8601String(),
+      );
+      expect(SessionManager.isPremium.value, isTrue);
+      adapter.respond = (_) => jsonBody(snapshot());
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      expect(SessionManager.isPremium.value, isFalse);
+      expect(SessionManager.isLoggedIn.value, isTrue);
+    });
+
+    test('premium is cleared when access cannot be confirmed', () async {
+      await signIn(android: true);
+      adapter.respond = (_) => jsonBody({'message': 'Unavailable'}, 503);
+      expect(await SessionManager.refreshAccess(), isFalse);
+      expect(SessionManager.isPremium.value, isFalse);
+    });
+
+    test('premium does not survive logout or an account switch', () async {
+      await signIn(android: true);
+      await SessionManager.logout();
+      expect(SessionManager.isPremium.value, isFalse);
+
+      await signIn(android: true);
+      await signIn();
+      expect(SessionManager.isPremium.value, isFalse);
+    });
   });
 }
