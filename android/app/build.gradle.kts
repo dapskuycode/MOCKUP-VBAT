@@ -89,6 +89,11 @@ flutter {
     source = "../.."
 }
 
+val requiredReleaseDefines = listOf(
+    "GOOGLE_SERVER_CLIENT_ID", "APP_LINK_HOST", "FIREBASE_PUSH_ENABLED",
+    "FIREBASE_PROJECT_ID", "FIREBASE_API_KEY", "FIREBASE_APP_ID", "FIREBASE_MESSAGING_SENDER_ID",
+)
+
 // A release must fail to build, not ship an app that cannot reach its server
 // (Android blocks cleartext in release) or that Play cannot update (T41).
 gradle.taskGraph.whenReady {
@@ -100,6 +105,20 @@ gradle.taskGraph.whenReady {
         throw GradleException(
             "Release build refused: API_BASE_URL must be an https:// address " +
                 "(got ${if (api.isEmpty()) "none" else "\"$api\""}). Build with tool/build_release.ps1.",
+        )
+    }
+    // Same list as tool/build_release.ps1: without them Google sign-in is
+    // hidden, push is off and app links claim no real domain.
+    val missing = requiredReleaseDefines.filter { dartDefines[it].isNullOrBlank() }
+    if (missing.isNotEmpty()) {
+        throw GradleException(
+            "Release build refused: missing --dart-define ${missing.joinToString()}. " +
+                "Build with tool/build_release.ps1 and release.env.json.",
+        )
+    }
+    if (!Regex("^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$").matches(dartDefines["APP_LINK_HOST"].orEmpty())) {
+        throw GradleException(
+            "Release build refused: APP_LINK_HOST must be a domain name only, without https:// or a slash.",
         )
     }
     if (!hasReleaseKey) {
