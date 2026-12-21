@@ -12,10 +12,11 @@ import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/checkout_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/payment_status_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/pricelist_page.dart';
 import 'package:vbat_ponsel/features/profile/presentation/pages/transaction_history_page.dart';
 
 import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
-import 'pricelist_page_test.dart' show paymentRepository;
+import 'pricelist_page_test.dart' show packageJson, paymentRepository;
 
 const snapUrl = 'https://app.sandbox.midtrans.com/snap/v4/redirection/abc';
 
@@ -214,6 +215,177 @@ void main() {
       expect(api.requests, isEmpty);
       expect(find.textContaining('Nama belum tersimpan'), findsOneWidget);
       expect(find.text('Bayar sekarang'), findsOneWidget);
+      await close(tester);
+    });
+  });
+
+  group('one open order per package', () {
+    List<Map> orders() => [
+      for (final r in api.requests)
+        if (r.method == 'POST') r.data as Map,
+    ];
+
+    Future<void> open(WidgetTester tester, String location) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(420, 1600);
+      addTearDown(tester.view.reset);
+      final repo = paymentRepository(api);
+      Map<String, dynamic> extraOf(GoRouterState s) =>
+          s.extra as Map<String, dynamic>? ?? const {};
+      final router = GoRouter(
+        initialLocation: location,
+        routes: [
+          GoRoute(
+            path: '/pricelist',
+            builder: (_, s) => PricelistPage(
+              replacePending: extraOf(s)['replacePending'] == true,
+              repository: repo,
+            ),
+          ),
+          GoRoute(
+            path: '/checkout',
+            builder: (_, s) => CheckoutPage(
+              packageId: 1,
+              packageTitle: 'Kelas Android',
+              packagePrice: 'Rp800.000',
+              replacePending: extraOf(s)['replacePending'] == true,
+              repository: repo,
+            ),
+          ),
+          GoRoute(
+            path: '/payment-status',
+            builder: (_, s) => PaymentStatusPage(
+              transactionId: 41,
+              paymentMethod: extraOf(s)['paymentMethod'] as String?,
+              fromCheckout: extraOf(s)['fromCheckout'] == true,
+              repository: repo,
+            ),
+          ),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await settle(tester);
+    }
+
+    Future<void> tap(WidgetTester tester, String label) async {
+      await tester.tap(find.text(label));
+      await settle(tester);
+    }
+
+    testWidgets('changing the method replaces the order, going back does not', (
+      tester,
+    ) async {
+      await signIn(tester);
+      await open(tester, '/checkout');
+      await tap(tester, 'Bayar sekarang');
+      expect(orders().single.containsKey('replace_pending'), isFalse);
+
+      await tap(tester, 'Ganti metode pembayaran');
+      await tap(tester, 'QRIS / e-wallet');
+      await tap(tester, 'Bayar sekarang');
+      expect(orders().last, {
+        'package_id': 1,
+        'payment_method': 'qris',
+        'replace_pending': true,
+      });
+
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      await tap(tester, 'Bayar sekarang');
+      expect(orders(), hasLength(3));
+      expect(orders().last.containsKey('replace_pending'), isFalse);
+      await close(tester);
+    });
+
+    testWidgets('changing the method from the history also replaces it', (
+      tester,
+    ) async {
+      await signIn(tester);
+      final answer = api.respond;
+      api.respond = (r) => r.path == '/payment/packages'
+          ? jsonBody({
+              'success': true,
+              'data': [packageJson(id: 1)],
+            })
+          : answer(r);
+      await open(tester, '/payment-status');
+      await tap(tester, 'Ganti metode pembayaran');
+      await tap(tester, 'Lanjut ke pembayaran · Rp2.500.000');
+      await tap(tester, 'Bayar sekarang');
+      expect(orders().single['replace_pending'], isTrue);
+      await close(tester);
+    });
+
+    testWidgets('an order the server reuses shows its own method', (
+      tester,
+    ) async {
+      await signIn(tester);
+      final answer = api.respond;
+      api.respond = (r) => r.method == 'POST'
+          ? jsonBody({
+              'success': true,
+              'data': {
+                'transaction_id': 41,
+                'order_id': 'VBAT-20261222-41',
+                'amount': 800000,
+                'payment_method': 'qris',
+                'redirect_url': snapUrl,
+              },
+            })
+          : answer(r);
+      await open(tester, '/checkout');
+      await tap(tester, 'Bayar sekarang');
+      expect(launched, [snapUrl]);
+      expect(find.text('QRIS / e-wallet'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a package that is already owned opens no payment page', (
+      tester,
+    ) async {
+      const message = 'Kamu sudah memiliki semua kelas di paket ini.';
+      await signIn(tester);
+      api.respond = (_) => jsonBody({
+        'success': false,
+        'error': {'code': 'PACKAGE_ALREADY_OWNED'},
+        'message': message,
+      }, 422);
+      await open(tester, '/checkout');
+      await tap(tester, 'Bayar sekarang');
+      expect(find.text(message), findsOneWidget);
+      expect(launched, isEmpty);
+      expect(find.byType(PaymentStatusPage), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('the app routes hand the replacement on', (tester) async {
+      await signIn(tester);
+      AppRouter.router.go(
+        '/pricelist',
+        extra: <String, dynamic>{'replacePending': true},
+      );
+      await tester.pumpWidget(
+        MaterialApp.router(routerConfig: AppRouter.router),
+      );
+      await settle(tester);
+      expect(
+        tester.widget<PricelistPage>(find.byType(PricelistPage)).replacePending,
+        isTrue,
+      );
+      AppRouter.router.go(
+        '/checkout',
+        extra: <String, dynamic>{
+          'packageId': 1,
+          'title': 'Kelas Android',
+          'price': 'Rp800.000',
+          'replacePending': true,
+        },
+      );
+      await settle(tester);
+      expect(
+        tester.widget<CheckoutPage>(find.byType(CheckoutPage)).replacePending,
+        isTrue,
+      );
       await close(tester);
     });
   });

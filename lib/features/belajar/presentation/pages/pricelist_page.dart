@@ -10,9 +10,15 @@ import 'package:vbat_ponsel/features/belajar/data/repositories/payment_repositor
 
 class PricelistPage extends StatefulWidget {
   final String? highlightPackage;
+  final bool replacePending;
   final PaymentRepository? repository;
 
-  const PricelistPage({super.key, this.highlightPackage, this.repository});
+  const PricelistPage({
+    super.key,
+    this.highlightPackage,
+    this.replacePending = false,
+    this.repository,
+  });
 
   @override
   State<PricelistPage> createState() => _PricelistPageState();
@@ -83,7 +89,10 @@ class _PricelistPageState extends State<PricelistPage> {
   Future<void> _goToCheckout(PaymentPackageModel package) async {
     final paid = await context.push<bool>(
       '/checkout',
-      extra: package.checkoutExtra,
+      extra: {
+        ...package.checkoutExtra,
+        if (widget.replacePending) 'replacePending': true,
+      },
     );
     if (paid == true && mounted) {
       context.pop(true);

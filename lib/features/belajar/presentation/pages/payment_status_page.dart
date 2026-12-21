@@ -142,13 +142,18 @@ class _PaymentStatusPageState extends State<PaymentStatusPage>
 
   String? get _redirectUrl => _detail?.redirectUrl ?? widget.redirectUrl;
 
-  void _payAgain() {
+  void _payAgain({bool changeMethod = false}) {
     if (widget.fromCheckout) {
-      context.pop(false);
+      context.pop(changeMethod);
     } else {
-      context.pushReplacement('/pricelist');
+      context.pushReplacement(
+        '/pricelist',
+        extra: <String, dynamic>{'replacePending': changeMethod},
+      );
     }
   }
+
+  void _changeMethod() => _payAgain(changeMethod: true);
 
   void _goToLearningTab() {
     SessionManager.currentTabIndex.value = 2;
@@ -209,7 +214,7 @@ class _PaymentStatusPageState extends State<PaymentStatusPage>
         'Lanjutkan pembayaran',
         _redirectUrl == null ? null : _continuePayment,
         'Ganti metode pembayaran',
-        _payAgain,
+        _changeMethod,
       ),
       PaymentResultStatus.failed => (
         Icons.cancel_rounded,
@@ -220,7 +225,7 @@ class _PaymentStatusPageState extends State<PaymentStatusPage>
         'Coba lagi',
         _payAgain,
         'Ganti metode pembayaran',
-        _payAgain,
+        _changeMethod,
       ),
     };
 

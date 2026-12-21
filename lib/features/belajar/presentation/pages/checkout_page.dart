@@ -16,6 +16,9 @@ class CheckoutPage extends StatefulWidget {
   final String packageTitle;
   final String packagePrice;
   final String? packageSummary;
+
+  /// The user asked for another method, so their open order must be cancelled.
+  final bool replacePending;
   final PaymentRepository? repository;
 
   const CheckoutPage({
@@ -24,6 +27,7 @@ class CheckoutPage extends StatefulWidget {
     required this.packageTitle,
     required this.packagePrice,
     this.packageSummary,
+    this.replacePending = false,
     this.repository,
   });
 
@@ -41,6 +45,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   bool _confirmedPermanentName = true;
   int _selectedMethodIndex = 0;
   bool _submitting = false;
+  late bool _replacePending = widget.replacePending;
 
   @override
   void initState() {
@@ -93,6 +98,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         created = await repo.createTransaction(
           packageId: widget.packageId,
           paymentMethod: _selectedMethodIndex == 0 ? 'all' : 'qris',
+          replacePending: _replacePending,
         );
       }
     } on DioException catch (e) {
@@ -114,20 +120,19 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
     await PaymentStatusPage.openSnap(created.redirectUrl);
     if (!mounted) return;
-    context.push(
+    final changeMethod = await context.push<bool>(
       '/payment-status',
       extra: {
         'transactionId': created.transactionId,
         'redirectUrl': created.redirectUrl,
         'packageTitle': widget.packageTitle,
         'referenceNumber': created.orderId,
-        'paymentMethod': _selectedMethodIndex == 0
-            ? 'Virtual Account'
-            : 'QRIS / e-wallet',
+        'paymentMethod': PaymentRepository.methodLabel(created.paymentMethod),
         'totalPrice': PaymentRepository.formatRupiah(created.amount),
         'fromCheckout': true,
       },
     );
+    _replacePending = changeMethod == true;
   }
 
   Future<void> _contactAdmin() async {

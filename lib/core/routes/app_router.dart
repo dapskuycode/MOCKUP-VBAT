@@ -143,6 +143,7 @@ class AppRouter {
           final extra = state.extra as Map<String, dynamic>?;
           return PricelistPage(
             highlightPackage: extra?['highlightPackage'] ?? extra?['highlight'],
+            replacePending: extra?['replacePending'] == true,
           );
         },
       ),
@@ -158,6 +159,7 @@ class AppRouter {
             packageTitle: extra['title'] as String,
             packagePrice: extra['price'] as String,
             packageSummary: extra['summary'] as String?,
+            replacePending: extra['replacePending'] == true,
           );
         },
       ),

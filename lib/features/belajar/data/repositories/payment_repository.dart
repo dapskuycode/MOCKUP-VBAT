@@ -125,10 +125,7 @@ class PaymentTransactionModel {
     this.redirectUrl,
   });
 
-  String get paymentMethodLabel => switch (paymentMethod) {
-    'qris' || 'gopay' || 'shopeepay' => 'QRIS / e-wallet',
-    _ => 'Virtual Account',
-  };
+  String get paymentMethodLabel => PaymentRepository.methodLabel(paymentMethod);
 
   factory PaymentTransactionModel.fromJson(Map<String, dynamic> json) {
     final pkg = json['package'] is Map
@@ -165,13 +162,20 @@ class PaymentRepository {
   }
 
   /// Create a Midtrans Snap transaction (price is ALWAYS computed server-side).
+  /// The server returns the open order for the package when there is one, unless
+  /// [replacePending] asks it to cancel that order first.
   Future<CreatedTransactionResult> createTransaction({
     required int packageId,
     required String paymentMethod,
+    bool replacePending = false,
   }) async {
     final res = await api.post(
       '/payment/transactions',
-      data: {'package_id': packageId, 'payment_method': paymentMethod},
+      data: {
+        'package_id': packageId,
+        'payment_method': paymentMethod,
+        if (replacePending) 'replace_pending': true,
+      },
     );
     final body = Map<String, dynamic>.from(res.data as Map);
     return CreatedTransactionResult.fromJson(
@@ -207,6 +211,11 @@ class PaymentRepository {
       Map<String, dynamic>.from(body['data'] as Map),
     );
   }
+
+  static String methodLabel(String method) => switch (method) {
+    'qris' || 'gopay' || 'shopeepay' => 'QRIS / e-wallet',
+    _ => 'Virtual Account',
+  };
 
   static String formatRupiah(int amount) {
     final digits = amount.toString();
