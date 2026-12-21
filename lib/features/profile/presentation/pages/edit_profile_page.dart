@@ -194,7 +194,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
     final bool? deleted = await showDialog<bool>(
       context: context,
       barrierDismissible: !deleting,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => _DisposesController(
+        controller: passwordController,
+        child: StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           backgroundColor: tokens.bgSurface,
           shape: RoundedRectangleBorder(
@@ -279,9 +281,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ],
         ),
       ),
+      ),
     );
 
-    passwordController.dispose();
     if (deleted == true && mounted) {
       context.go('/login');
     }
@@ -1209,4 +1211,26 @@ class _RegionPickerSheetState extends State<_RegionPickerSheet> {
       ),
     );
   }
+}
+
+/// Disposes the dialog's controller only when the dialog is gone, after its
+/// closing animation; disposing it when showDialog returns broke that animation.
+class _DisposesController extends StatefulWidget {
+  final TextEditingController controller;
+  final Widget child;
+  const _DisposesController({required this.controller, required this.child});
+
+  @override
+  State<_DisposesController> createState() => _DisposesControllerState();
+}
+
+class _DisposesControllerState extends State<_DisposesController> {
+  @override
+  void dispose() {
+    widget.controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

@@ -491,8 +491,7 @@ void main() {
     ) async {
       await openDialog(tester);
       expect(find.text('Kata sandi saat ini'), findsOneWidget);
-      // Refused, so the dialog stays open: closing it after a success hits an
-      // older bug (its controller is disposed while the dialog animates out).
+      // Refused, so the dialog stays open with the server's reason.
       final previous = server.respond;
       server.respond = (r) => r.method == 'DELETE'
           ? jsonBody({'message': 'Kata sandi salah.'}, 422)
@@ -502,6 +501,19 @@ void main() {
       expect(deletes().single.data, {'current_password': 'rahasia12'});
       expect(find.text('Kata sandi salah.'), findsOneWidget);
       expect(pickerOpened, 1, reason: 'only the sign-in opened the picker');
+    });
+
+    testWidgets('a password deletion that succeeds closes the dialog cleanly', (
+      tester,
+    ) async {
+      await openDialog(tester);
+      await tester.enterText(find.byType(TextField).last, 'rahasia12');
+      await confirm(tester);
+      expect(deletes().single.data, {'current_password': 'rahasia12'});
+      expect(find.text('masuk'), findsOneWidget);
+      expect(SessionManager.isLoggedIn.value, isFalse);
+      // The dialog animated out without touching a disposed controller.
+      expect(tester.takeException(), isNull);
     });
   });
 }
