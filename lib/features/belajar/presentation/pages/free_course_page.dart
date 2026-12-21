@@ -8,7 +8,9 @@ import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 import 'package:vbat_ponsel/core/widgets/vbat_navigation.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets.dart';
 
 /// Halaman `02d Free Course · kategori · Compact` (Figma `113:6174`).
 class FreeCoursePage extends StatefulWidget {
@@ -20,118 +22,48 @@ class FreeCoursePage extends StatefulWidget {
   State<FreeCoursePage> createState() => _FreeCoursePageState();
 }
 
-class _FreeCategoryItem {
-  final String id;
-  final String label;
-  final String countLabel;
-  final SirkuitIconName icon;
-
-  const _FreeCategoryItem({
-    required this.id,
-    required this.label,
-    required this.countLabel,
-    required this.icon,
-  });
-}
-
 class _FreeCourseItem {
   final String id;
   final String title;
-  final String categoryId;
-  final String categoryLabel;
+  final String category;
   final int materialCount;
   final String duration;
   final String image;
-  final String viewsLabel;
+  final int? firstMaterialId;
 
   const _FreeCourseItem({
     required this.id,
     required this.title,
-    required this.categoryId,
-    required this.categoryLabel,
+    required this.category,
     required this.materialCount,
     required this.duration,
     required this.image,
-    required this.viewsLabel,
+    required this.firstMaterialId,
   });
-}
 
-class _QuickTipItem {
-  final String id;
-  final String title;
-  final String duration;
-  final String categoryId;
-  final String image;
-
-  const _QuickTipItem({
-    required this.id,
-    required this.title,
-    required this.duration,
-    required this.categoryId,
-    required this.image,
-  });
+  factory _FreeCourseItem.fromJson(Map json) {
+    final minutes = ((int.tryParse('${json['duration_seconds']}') ?? 0) / 60)
+        .ceil();
+    return _FreeCourseItem(
+      id: '${json['id']}',
+      title: '${json['title'] ?? ''}'.trim(),
+      category: '${json['category'] ?? 'Umum'}',
+      materialCount: int.tryParse('${json['materials_count']}') ?? 0,
+      duration: minutes > 0 ? '$minutes mnt' : '',
+      image: resolveMediaUrl(json['thumbnail_url']),
+      firstMaterialId: int.tryParse('${json['first_material_id']}'),
+    );
+  }
 }
 
 class _FreeCoursePageState extends State<FreeCoursePage> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
-  String? _selectedCategoryId;
+  String? _selectedCategory;
   bool _showAllCourses = false;
-
-  static const List<_FreeCategoryItem> _categories = [
-    _FreeCategoryItem(
-      id: 'dasar',
-      label: 'Dasar servis',
-      countLabel: '8 kelas',
-      icon: SirkuitIconName.tools,
-    ),
-    _FreeCategoryItem(
-      id: 'skema',
-      label: 'Skema',
-      countLabel: '5 kelas',
-      icon: SirkuitIconName.chip,
-    ),
-    _FreeCategoryItem(
-      id: 'lcd',
-      label: 'LCD & layar',
-      countLabel: '6 kelas',
-      icon: SirkuitIconName.lcd,
-    ),
-    _FreeCategoryItem(
-      id: 'baterai',
-      label: 'Baterai',
-      countLabel: '4 kelas',
-      icon: SirkuitIconName.battery,
-    ),
-    _FreeCategoryItem(
-      id: 'konektor',
-      label: 'Konektor',
-      countLabel: '3 kelas',
-      icon: SirkuitIconName.connector,
-    ),
-    _FreeCategoryItem(
-      id: 'software',
-      label: 'Software',
-      countLabel: '5 kelas',
-      icon: SirkuitIconName.gear,
-    ),
-    _FreeCategoryItem(
-      id: 'tips',
-      label: 'Tips cepat',
-      countLabel: '20 video',
-      icon: SirkuitIconName.clock,
-    ),
-    _FreeCategoryItem(
-      id: 'bisnis',
-      label: 'Bisnis konter',
-      countLabel: '3 kelas',
-      icon: SirkuitIconName.briefcase,
-    ),
-  ];
-
+  bool _loading = true;
+  bool _failed = false;
   List<_FreeCourseItem> _courses = const [];
-  final List<_QuickTipItem> _quickTips = const [];
-  List<_FreeCourseItem> _popularCourses = const [];
 
   @override
   void initState() {
@@ -140,34 +72,29 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
   }
 
   Future<void> _loadFreeCourses() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    List<_FreeCourseItem>? courses;
     try {
       final api = widget.api ?? ApiClient(dio: Dio());
-      final res = await api.get('/courses/free-class');
-      final raw = res.data is Map ? res.data['data'] : null;
-      if (raw is List && mounted) {
-        final loaded = raw.whereType<Map>().map((c) {
-          final String title = (c['title'] ?? '').toString().trim();
-          final String cat = (c['category'] ?? c['package_type'] ?? 'Umum').toString();
-          final int count = (c['materials_count'] as num?)?.toInt() ??
-              (c['lessons_count'] as num?)?.toInt() ??
-              0;
-          return _FreeCourseItem(
-            id: (c['id'] ?? '').toString(),
-            title: title,
-            categoryId: cat.toLowerCase(),
-            categoryLabel: cat,
-            materialCount: count,
-            duration: (c['duration_label'] ?? '').toString(),
-            image: resolveMediaUrl(c['thumbnail_url'] ?? c['image']),
-            viewsLabel: (c['views_label'] ?? '').toString(),
-          );
-        }).where((c) => c.title.isNotEmpty).toList(growable: false);
-        setState(() {
-          _courses = loaded;
-          _popularCourses = loaded.take(3).toList(growable: false);
-        });
-      }
+      // shortcut: the first 100 free classes, add paging when there are more.
+      final res = await api.get(
+        '/courses/free-class',
+        queryParameters: {'per_page': 100},
+      );
+      courses = [
+        for (final row in (res.data['data'] as List).whereType<Map>())
+          _FreeCourseItem.fromJson(row),
+      ];
     } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _courses = courses ?? const [];
+      _failed = courses == null;
+      _loading = false;
+    });
   }
 
   @override
@@ -180,53 +107,18 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
     final String q = _query.trim().toLowerCase();
     return _courses.where((c) {
       final bool matchesCategory =
-          _selectedCategoryId == null ||
-          _selectedCategoryId == 'tips' ||
-          c.categoryId == _selectedCategoryId;
-      final bool matchesQuery =
-          q.isEmpty ||
-          c.title.toLowerCase().contains(q) ||
-          c.categoryLabel.toLowerCase().contains(q);
-      return matchesCategory && matchesQuery;
+          _selectedCategory == null || c.category == _selectedCategory;
+      return matchesCategory && c.title.toLowerCase().contains(q);
     }).toList();
   }
 
-  List<_QuickTipItem> get _filteredQuickTips {
-    final String q = _query.trim().toLowerCase();
-    return _quickTips.where((tip) {
-      final bool matchesCategory =
-          _selectedCategoryId == null ||
-          _selectedCategoryId == 'tips' ||
-          tip.categoryId == _selectedCategoryId;
-      final bool matchesQuery =
-          q.isEmpty || tip.title.toLowerCase().contains(q);
-      return matchesCategory && matchesQuery;
-    }).toList();
-  }
-
-  List<_FreeCourseItem> get _filteredPopular {
-    final String q = _query.trim().toLowerCase();
-    return _popularCourses.where((c) {
-      final bool matchesQuery =
-          q.isEmpty ||
-          c.title.toLowerCase().contains(q) ||
-          c.categoryLabel.toLowerCase().contains(q);
-      return matchesQuery;
-    }).toList();
-  }
-
-  void _openVideoPreview({
-    required String title,
-    required String courseName,
-  }) {
+  /// The class page opens the first material whatever its type is.
+  void _openCourse(_FreeCourseItem course) {
+    final material = course.firstMaterialId;
     context.push(
-      '/video-player',
-      extra: {
-        'title': title,
-        'courseName': courseName,
-        'isPreview': false,
-        'isFreeClass': true,
-      },
+      material == null
+          ? '/courses/${course.id}'
+          : '/courses/${course.id}?materialId=$material',
     );
   }
 
@@ -234,7 +126,7 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
     _searchController.clear();
     setState(() {
       _query = '';
-      _selectedCategoryId = null;
+      _selectedCategory = null;
       _showAllCourses = true;
     });
   }
@@ -245,15 +137,13 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
     final bool isDark = ThemeManager.isDark(context);
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final bool isCompact = !SirkuitBreakpoints.useNavRail(screenWidth);
-    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
     final filteredCourses = _filteredCourses;
-    final visibleCourses =
-        (_showAllCourses || _selectedCategoryId != null || _query.isNotEmpty)
+    final bool filtering = _selectedCategory != null || _query.isNotEmpty;
+    final visibleCourses = _showAllCourses || filtering
         ? filteredCourses
         : filteredCourses.take(2).toList();
-    final filteredTips = _filteredQuickTips;
-    final filteredPopular = _filteredPopular;
+    final categories = {for (final c in _courses) c.category};
 
     return Scaffold(
       backgroundColor: tokens.bgCanvas,
@@ -287,59 +177,60 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
                   isCompact ? 32 : 48,
                 ),
                 children: [
-                  _buildSectionHeader(
-                    tokens,
-                    title: 'Kategori',
-                    actionLabel: 'Semua ›',
-                    onAction: () => setState(() => _selectedCategoryId = null),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildCategoryGrid(tokens, isDark, screenWidth),
-                  const SizedBox(height: 20),
-                  _buildSectionHeader(
-                    tokens,
-                    title: _selectedCategoryId == null
-                        ? 'Terbaru'
-                        : 'Terbaru · ${_categories.firstWhere((c) => c.id == _selectedCategoryId).label}',
-                    actionLabel: _showAllCourses
-                        ? 'Ringkas ›'
-                        : 'Lihat semua ›',
-                    onAction: () =>
-                        setState(() => _showAllCourses = !_showAllCourses),
-                  ),
-                  const SizedBox(height: 12),
-                  if (visibleCourses.isEmpty)
-                    _buildEmptyFilterNotice(tokens)
-                  else
-                    _buildCourseGrid(
-                      tokens,
-                      isDark,
-                      visibleCourses,
-                      screenWidth,
-                    ),
-                  if (filteredTips.isNotEmpty) ...[
-                    const SizedBox(height: 20),
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 40),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_failed)
+                    SirkuitStatePresets.serverError(onRetry: _loadFreeCourses)
+                  else if (_courses.isEmpty)
+                    const SirkuitStateView(
+                      icon: SirkuitIconName.course,
+                      title: 'Belum ada kelas gratis',
+                      description: 'Kelas gratis baru akan muncul di sini.',
+                    )
+                  else ...[
+                    if (categories.length > 1) ...[
+                      _buildSectionHeader(
+                        tokens,
+                        title: 'Kategori',
+                        actionLabel: 'Semua ›',
+                        onAction: () =>
+                            setState(() => _selectedCategory = null),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildCategoryGrid(
+                        tokens,
+                        isDark,
+                        screenWidth,
+                        categories.toList(),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                     _buildSectionHeader(
                       tokens,
-                      title: 'Tips cepat · 1 menit',
-                      actionLabel: 'Semua ›',
+                      title: _selectedCategory == null
+                          ? 'Terbaru'
+                          : 'Terbaru · $_selectedCategory',
+                      actionLabel: filtering || filteredCourses.length <= 2
+                          ? ''
+                          : _showAllCourses
+                          ? 'Ringkas ›'
+                          : 'Lihat semua ›',
                       onAction: () =>
-                          setState(() => _selectedCategoryId = 'tips'),
+                          setState(() => _showAllCourses = !_showAllCourses),
                     ),
                     const SizedBox(height: 12),
-                    _buildQuickTipsList(tokens, filteredTips, largeText),
-                  ],
-                  const SizedBox(height: 20),
-                  _buildQuickQuizBanner(tokens, isDark),
-                  if (filteredPopular.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    Text(
-                      'Paling banyak ditonton',
-                      style: SirkuitTypography.titleSm(tokens.textPrimary)
-                          .copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildPopularList(tokens, isDark, filteredPopular),
+                    if (visibleCourses.isEmpty)
+                      _buildEmptyFilterNotice(tokens)
+                    else
+                      _buildCourseGrid(
+                        tokens,
+                        isDark,
+                        visibleCourses,
+                        screenWidth,
+                      ),
                   ],
                 ],
               ),
@@ -496,13 +387,12 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
     SirkuitColors tokens,
     bool isDark,
     double screenWidth,
+    List<String> categories,
   ) {
     final int cols = screenWidth >= SirkuitBreakpoints.mediumMax ? 8 : 4;
-    final rows = <List<_FreeCategoryItem>>[];
-    for (int i = 0; i < _categories.length; i += cols) {
-      rows.add(
-        _categories.sublist(i, (i + cols).clamp(0, _categories.length)),
-      );
+    final rows = <List<String>>[];
+    for (int i = 0; i < categories.length; i += cols) {
+      rows.add(categories.sublist(i, (i + cols).clamp(0, categories.length)));
     }
 
     return Column(
@@ -528,15 +418,16 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
   Widget _buildCategoryTile(
     SirkuitColors tokens,
     bool isDark,
-    _FreeCategoryItem cat,
+    String category,
   ) {
-    final bool isSelected = _selectedCategoryId == cat.id;
+    final bool isSelected = _selectedCategory == category;
+    final int count = _courses.where((c) => c.category == category).length;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () => setState(() {
-          _selectedCategoryId = isSelected ? null : cat.id;
+          _selectedCategory = isSelected ? null : category;
         }),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
@@ -559,11 +450,18 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
                   ),
                 ),
                 alignment: Alignment.center,
-                child: SirkuitIcon(cat.icon, size: 28),
+                child: SirkuitIcon(
+                  switch (category) {
+                    'Android' || 'iPhone' => SirkuitIconName.phone,
+                    'Hardware Solution' => SirkuitIconName.chip,
+                    _ => SirkuitIconName.course,
+                  },
+                  size: 28,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
-                cat.label,
+                category,
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -574,7 +472,7 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
               ),
               const SizedBox(height: 2),
               Text(
-                cat.countLabel,
+                '$count kelas',
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -634,10 +532,7 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
       color: tokens.bgSurface,
       borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
       child: InkWell(
-        onTap: () => _openVideoPreview(
-          title: course.title,
-          courseName: course.categoryLabel,
-        ),
+        onTap: () => _openCourse(course),
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
         child: Container(
           decoration: BoxDecoration(
@@ -654,12 +549,7 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(
-                      course.image,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          Container(color: tokens.bgMuted),
-                    ),
+                    CourseThumbnail(url: course.image),
                     Container(color: const Color(0x2E000000)),
                     Center(
                       child: Container(
@@ -700,7 +590,7 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
                         ),
                       ),
                     ),
-                    Positioned(
+                    if (course.duration.isNotEmpty) Positioned(
                       right: 8,
                       bottom: 8,
                       child: Container(
@@ -745,7 +635,7 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
                       const SizedBox(height: 6),
                       const Spacer(),
                       Text(
-                        '${course.categoryLabel} · ${course.materialCount} materi',
+                        '${course.category} · ${course.materialCount} materi',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: SirkuitTypography.bodySm(
@@ -759,281 +649,6 @@ class _FreeCoursePageState extends State<FreeCoursePage> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildQuickTipsList(
-    SirkuitColors tokens,
-    List<_QuickTipItem> tips,
-    bool largeText,
-  ) {
-    return SizedBox(
-      height: largeText ? 250 : 226,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: tips.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, index) {
-          final tip = tips[index];
-          return GestureDetector(
-            onTap: () => _openVideoPreview(
-              title: tip.title,
-              courseName: 'Tips cepat · 1 menit',
-            ),
-            child: SizedBox(
-              width: 116,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 116,
-                    height: 180,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.asset(
-                            tip.image,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                Container(color: tokens.bgMuted),
-                          ),
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            height: 70,
-                            child: Container(
-                              decoration: const BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Color(0x00000000),
-                                    Color(0xB3000000),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: 8,
-                            bottom: 8,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0x8C000000),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.play_arrow_rounded,
-                                    color: Colors.white,
-                                    size: 11,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    tip.duration,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Expanded(
-                    child: Text(
-                      tip.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: SirkuitTypography.labelMd(
-                        tokens.textPrimary,
-                      ).copyWith(fontSize: 12, height: 1.25),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildQuickQuizBanner(SirkuitColors tokens, bool isDark) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 80),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: tokens.bgBrandSubtle,
-        borderRadius: BorderRadius.circular(14),
-        border: isDark ? Border.all(color: tokens.borderDefault) : null,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: tokens.bgSurface,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            alignment: Alignment.center,
-            child: const SirkuitIcon(SirkuitIconName.quiz, size: 24),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Kuis kilat hari ini',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SirkuitTypography.labelLg(tokens.textPrimary).copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '5 soal · 2 menit · skema power',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SirkuitTypography.bodySm(tokens.textSecondary)
-                      .copyWith(fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Material(
-            color: tokens.actionPrimary,
-            borderRadius: BorderRadius.circular(20),
-            child: InkWell(
-              onTap: () => context.push('/quiz'),
-              borderRadius: BorderRadius.circular(20),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                child: Text(
-                  'Mulai',
-                  style: SirkuitTypography.labelMd(tokens.actionOnPrimary)
-                      .copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPopularList(
-    SirkuitColors tokens,
-    bool isDark,
-    List<_FreeCourseItem> items,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: isDark ? Border.all(color: tokens.borderDefault) : null,
-        boxShadow: SirkuitShadows.card(isDark),
-      ),
-      child: Column(
-        children: [
-          for (int i = 0; i < items.length; i++) ...[
-            InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => _openVideoPreview(
-                title: items[i].title,
-                courseName: items[i].categoryLabel,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 22,
-                      child: Text(
-                        '${i + 1}',
-                        textAlign: TextAlign.center,
-                        style: SirkuitTypography.titleLg(tokens.textBrand)
-                            .copyWith(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        items[i].image,
-                        width: 80,
-                        height: 50,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          width: 80,
-                          height: 50,
-                          color: tokens.bgMuted,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            items[i].title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: SirkuitTypography.labelLg(tokens.textPrimary)
-                                .copyWith(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${items[i].categoryLabel} · ${items[i].viewsLabel} ditonton',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: SirkuitTypography.bodySm(
-                              tokens.textSecondary,
-                            ).copyWith(fontSize: 11),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (i < items.length - 1) const SizedBox(height: 8),
-          ],
-        ],
       ),
     );
   }

@@ -1,195 +1,116 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/media_url.dart';
+import 'package:vbat_ponsel/core/utils/popular_searches.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
 import 'package:vbat_ponsel/core/widgets/vbat_navigation.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/widgets/course_widgets.dart';
 
-enum _SearchGroup { materi, hardwareSolution, ebook }
-
-enum _SearchFilter { all, android, iphone, free, hs }
+enum _SearchGroup { kelas, materi, ebook }
 
 class _LearningSearchItem {
-  final String id;
   final String title;
   final String meta;
-  final String tag;
-  final String courseName;
+  final String category;
   final String image;
   final _SearchGroup group;
-  final _SearchFilter filterCategory;
   final bool isLocked;
-  final String keywords;
+  final String route;
 
   const _LearningSearchItem({
-    required this.id,
     required this.title,
     required this.meta,
-    required this.tag,
-    required this.courseName,
+    required this.category,
     required this.image,
     required this.group,
-    required this.filterCategory,
-    this.isLocked = false,
-    this.keywords = '',
+    required this.isLocked,
+    required this.route,
   });
 
-  String get searchableText =>
-      '$title $meta $tag $courseName $keywords'.toLowerCase();
+  static bool _locked(Map course) =>
+      course['is_free_class'] != true &&
+      !SessionManager.canAccessCourse('${course['type']}');
+
+  factory _LearningSearchItem.course(Map course) => _LearningSearchItem(
+    title: '${course['title']}',
+    meta: 'Kelas',
+    category: courseCategory(course['type']),
+    image: resolveMediaUrl(course['thumbnail_path']),
+    group: _SearchGroup.kelas,
+    isLocked: _locked(course),
+    route: '/courses/${course['id']}',
+  );
+
+  factory _LearningSearchItem.material(Map material) {
+    final course = material['lesson']['course'] as Map;
+    final locked = _locked(course);
+    final seconds = int.tryParse('${material['duration_seconds']}') ?? 0;
+    return _LearningSearchItem(
+      title: '${material['title']}',
+      meta: [
+        course['title'],
+        if (seconds > 0) '${(seconds / 60).ceil()} mnt',
+      ].join(' · '),
+      category: courseCategory(course['type']),
+      image: resolveMediaUrl(material['thumbnail_path']),
+      group: material['material_type'] == 'pdf_document'
+          ? _SearchGroup.ebook
+          : _SearchGroup.materi,
+      isLocked: locked,
+      // The class page opens any kind of material and explains what is locked.
+      route: locked
+          ? '/courses/${course['id']}'
+          : '/courses/${course['id']}?materialId=${material['id']}',
+    );
+  }
 }
 
 /// Halaman `02j Belajar · hasil cari materi · Compact` (Figma `134:6508`).
 class LearningSearchPage extends StatefulWidget {
   final String initialQuery;
+  final ApiClient? apiClient;
 
-  const LearningSearchPage({super.key, this.initialQuery = ''});
+  const LearningSearchPage({
+    super.key,
+    this.initialQuery = '',
+    this.apiClient,
+  });
 
   @override
   State<LearningSearchPage> createState() => _LearningSearchPageState();
 }
 
 class _LearningSearchPageState extends State<LearningSearchPage> {
+  late final ApiClient _api = widget.apiClient ?? ApiClient(dio: Dio());
   late final TextEditingController _searchController;
   final FocusNode _searchFocusNode = FocusNode();
-  late String _query;
-  _SearchFilter _selectedFilter = _SearchFilter.all;
-
-  static const List<String> _popularQueries = [
-    'skema power',
-    'multimeter',
-    'charging',
-    'iphone',
-  ];
-
-  static const List<_LearningSearchItem> _catalog = [
-    // Materi
-    _LearningSearchItem(
-      id: 'm-1',
-      title: '3.2 Membaca skema jalur power',
-      meta: 'Bab 3 · 12 mnt',
-      tag: 'ANDROID',
-      courseName: 'Diagnostik Motherboard Android',
-      image: 'assets/images/course_1.png',
-      group: _SearchGroup.materi,
-      filterCategory: _SearchFilter.android,
-      keywords: 'skema jalur power android ic motherboard',
-    ),
-    _LearningSearchItem(
-      id: 'm-2',
-      title: 'Skema power iPhone X–13',
-      meta: 'Bab 2 · 15 mnt',
-      tag: 'IPHONE',
-      courseName: 'Microsoldering & Logic Board iPhone',
-      image: 'assets/images/course_soldering.png',
-      group: _SearchGroup.materi,
-      filterCategory: _SearchFilter.iphone,
-      keywords: 'skema power iphone logic board pmic',
-    ),
-    _LearningSearchItem(
-      id: 'm-3',
-      title: 'Dasar membaca skema',
-      meta: 'Free Course · 8 mnt',
-      tag: 'GRATIS',
-      courseName: 'Membaca Skema HP dari Nol',
-      image: 'assets/images/PHOTO-2026-07-22-20-20-24.jpg',
-      group: _SearchGroup.materi,
-      filterCategory: _SearchFilter.free,
-      keywords: 'dasar membaca skema jalur power gratis pemula',
-    ),
-    _LearningSearchItem(
-      id: 'm-4',
-      title: 'Ganti Konektor Charger USB-C',
-      meta: 'Bab 2 · 10 mnt',
-      tag: 'ANDROID',
-      courseName: 'Teknik Solder & Penggantian Konektor',
-      image: 'assets/images/course_soldering.png',
-      group: _SearchGroup.materi,
-      filterCategory: _SearchFilter.android,
-      keywords: 'usb c charger port konektor solder android',
-    ),
-    _LearningSearchItem(
-      id: 'm-5',
-      title: 'Kalibrasi Face ID & TrueDepth',
-      meta: 'Bab 4 · 14 mnt',
-      tag: 'IPHONE',
-      courseName: 'Spesialis Servis iPhone Seri 11–15',
-      image: 'assets/images/product_lcd.png',
-      group: _SearchGroup.materi,
-      filterCategory: _SearchFilter.iphone,
-      keywords: 'face id truedepth sensor iphone layar',
-    ),
-    _LearningSearchItem(
-      id: 'm-6',
-      title: 'Cek Short Multimeter Pemula',
-      meta: 'Free Course · 6 mnt',
-      tag: 'GRATIS',
-      courseName: 'Dasar Multimeter untuk Teknisi Pemula',
-      image: 'assets/images/course_1.png',
-      group: _SearchGroup.materi,
-      filterCategory: _SearchFilter.free,
-      keywords: 'multimeter short avometer gratis dasar',
-    ),
-
-    // Hardware Solution
-    _LearningSearchItem(
-      id: 'hs-1',
-      title: 'Power IC · Samsung A52',
-      meta: 'Samsung · 6 langkah',
-      tag: 'HS',
-      courseName: 'Diagnostik Motherboard Android',
-      image: 'assets/images/product_battery.png',
-      group: _SearchGroup.hardwareSolution,
-      filterCategory: _SearchFilter.hs,
-      isLocked: true,
-      keywords: 'skema jalur power ic samsung a52 hardware solution',
-    ),
-    _LearningSearchItem(
-      id: 'hs-2',
-      title: 'Charging Line · Redmi Note 12',
-      meta: 'Xiaomi · 5 langkah',
-      tag: 'TERBUKA',
-      courseName: 'Teknik Solder & Penggantian Konektor',
-      image: 'assets/images/course_soldering.png',
-      group: _SearchGroup.hardwareSolution,
-      filterCategory: _SearchFilter.hs,
-      isLocked: false,
-      keywords: 'charging cas xiaomi redmi hardware solution',
-    ),
-
-    // E-book
-    _LearningSearchItem(
-      id: 'eb-1',
-      title: 'Skema Android Lengkap',
-      meta: 'Hal. 12–20 cocok',
-      tag: 'E-BOOK',
-      courseName: 'Perpustakaan E-Book VBAT',
-      image: 'assets/images/illustration_tech.png',
-      group: _SearchGroup.ebook,
-      filterCategory: _SearchFilter.android,
-      keywords: 'ebook pdf skema jalur power android lengkap',
-    ),
-    _LearningSearchItem(
-      id: 'eb-2',
-      title: 'Panduan Troubleshooting iPhone',
-      meta: 'Hal. 8–15 cocok',
-      tag: 'E-BOOK',
-      courseName: 'Perpustakaan E-Book VBAT',
-      image: 'assets/images/PHOTO-2026-07-22-20-21-55.jpg',
-      group: _SearchGroup.ebook,
-      filterCategory: _SearchFilter.iphone,
-      keywords: 'ebook pdf panduan troubleshooting iphone',
-    ),
-  ];
+  Timer? _debounce;
+  int _request = 0;
+  String _query = '';
+  String? _category;
+  bool _loading = false;
+  bool _failed = false;
+  List<_LearningSearchItem> _items = const [];
+  List<String> _popularQueries = const [];
 
   @override
   void initState() {
     super.initState();
-    _query = widget.initialQuery;
+    _query = widget.initialQuery.trim();
     _searchController = TextEditingController(text: widget.initialQuery);
     _searchFocusNode.addListener(_handleFocusChange);
+    _loadPopular();
+    if (_query.isNotEmpty) _search();
   }
 
   void _handleFocusChange() {
@@ -200,95 +121,133 @@ class _LearningSearchPageState extends State<LearningSearchPage> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchFocusNode.removeListener(_handleFocusChange);
     _searchFocusNode.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  List<_LearningSearchItem> get _queryMatches {
-    final List<String> terms = _query
-        .trim()
-        .toLowerCase()
-        .split(RegExp(r'\s+'))
-        .where((t) => t.isNotEmpty)
-        .toList();
-    if (terms.isEmpty) {
-      return _catalog;
-    }
-    return _catalog.where((item) {
-      final String hay = item.searchableText;
-      return terms.every(hay.contains);
-    }).toList();
+  Future<void> _loadPopular() async {
+    final popular = await fetchPopularSearches(_api);
+    if (mounted) setState(() => _popularQueries = popular);
   }
 
-  List<_LearningSearchItem> _applyFilter(List<_LearningSearchItem> matches) {
-    if (_selectedFilter == _SearchFilter.all) {
-      return matches;
-    }
-    return matches
-        .where((item) => item.filterCategory == _selectedFilter)
-        .toList();
-  }
-
-  void _applyQuery(String value) {
-    if (_searchController.text != value) {
-      _searchController.value = TextEditingValue(
-        text: value,
-        selection: TextSelection.collapsed(offset: value.length),
-      );
-    }
-    setState(() => _query = value);
-  }
-
-  void _clearSearch() {
-    _searchController.clear();
+  void _onChanged(String value) {
+    final query = value.trim();
+    if (query == _query) return;
+    _debounce?.cancel();
+    // Anything still on its way belongs to the older text.
+    _request++;
     setState(() {
-      _query = '';
-      _selectedFilter = _SearchFilter.all;
+      _query = query;
+      _category = null;
+      _items = const [];
+      _loading = query.isNotEmpty;
+      _failed = false;
+    });
+    if (query.isNotEmpty) {
+      _debounce = Timer(const Duration(milliseconds: 300), _search);
+    }
+  }
+
+  Future<void> _search() async {
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    List<_LearningSearchItem>? items;
+    try {
+      final params = {'search': _query, 'per_page': 50};
+      final [courses, materials] = await Future.wait([
+        _api.get('/courses', queryParameters: params),
+        _api.get('/learning-materials', queryParameters: params),
+      ]);
+      items = [
+        for (final course in (courses.data['data'] as List).whereType<Map>())
+          _LearningSearchItem.course(course),
+        for (final material
+            in (materials.data['data'] as List).whereType<Map>())
+          if (material['lesson'] case {'course': Map _})
+            _LearningSearchItem.material(material),
+      ];
+    } catch (_) {}
+    if (!mounted || request != _request) return;
+    setState(() {
+      _items = items ?? const [];
+      _failed = items == null;
+      _loading = false;
     });
   }
 
-  void _handleItemTap(_LearningSearchItem item) {
-    switch (item.group) {
-      case _SearchGroup.materi:
-        context.push(
-          '/video-player',
-          extra: {
-            'title': item.title,
-            'courseName': item.courseName,
-            'isPreview': false,
-            'isFreeClass': item.filterCategory == _SearchFilter.free,
-          },
-        );
-      case _SearchGroup.hardwareSolution:
-        if (item.isLocked) {
-          HardwareLockedSheet.show(
-            context,
-            prerequisiteTitle: 'Prasyarat: Baca 3 materi pertama',
-            description:
-                'Selesaikan materi pengantar jalur tegangan di ${item.courseName} untuk membuka panduan skema "${item.title}".',
-            progressLabel: '1/3 selesai',
-            progressRatio: 1 / 3,
-            ctaLabel: 'Lanjutkan kelas terkait',
-            onCta: () {
-              context.push(
-                '/video-player',
-                extra: {
-                  'title': '3.2 Membaca skema jalur power',
-                  'courseName': item.courseName,
-                  'isPreview': false,
-                  'isFreeClass': false,
-                },
-              );
-            },
-          );
-        } else {
-          context.push('/hardware-solution');
-        }
-      case _SearchGroup.ebook:
-        context.push('/ebooks');
+  void _applyQuery(String value) {
+    _searchController.value = TextEditingValue(
+      text: value,
+      selection: TextSelection.collapsed(offset: value.length),
+    );
+    _onChanged(value);
+  }
+
+  List<Widget> _buildResults(SirkuitColors tokens, bool largeText) {
+    if (_query.isEmpty) {
+      return [
+        if (_popularQueries.isEmpty)
+          const SirkuitStateView(
+            icon: SirkuitIconName.search,
+            title: 'Cari materi belajar',
+            description: 'Ketik nama kelas atau materi yang ingin dipelajari.',
+          )
+        else
+          _buildQuickSuggestions(tokens),
+      ];
     }
+    if (_loading) {
+      return const [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 40),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
+    }
+    if (_failed) return [SirkuitStatePresets.serverError(onRetry: _search)];
+    if (_items.isEmpty) {
+      return [
+        SirkuitStateView(
+          icon: SirkuitIconName.search,
+          title: 'Materi tidak ditemukan',
+          description:
+              'Tidak ada hasil untuk "$_query". Coba kata kunci lain.',
+          actionLabel: 'Reset pencarian',
+          onAction: () => _applyQuery(''),
+          padding: const EdgeInsets.symmetric(vertical: 28),
+        ),
+      ];
+    }
+    final categories = {for (final item in _items) item.category};
+    final visible = _items
+        .where((i) => _category == null || i.category == _category)
+        .toList();
+    return [
+      if (categories.length > 1) ...[
+        _buildFilterRow(tokens, categories),
+        const SizedBox(height: 16),
+      ],
+      for (final (group, title) in const [
+        (_SearchGroup.kelas, 'Kelas'),
+        (_SearchGroup.materi, 'Materi'),
+        (_SearchGroup.ebook, 'E-book'),
+      ])
+        if (visible.any((i) => i.group == group)) ...[
+          _buildGroupSection(
+            title: title,
+            items: visible.where((i) => i.group == group).toList(),
+            tokens: tokens,
+            largeText: largeText,
+          ),
+          const SizedBox(height: 16),
+        ],
+    ];
   }
 
   @override
@@ -297,33 +256,6 @@ class _LearningSearchPageState extends State<LearningSearchPage> {
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final bool isCompact = !SirkuitBreakpoints.useNavRail(screenWidth);
     final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
-
-    final List<_LearningSearchItem> matches = _queryMatches;
-    final List<_LearningSearchItem> visible = _applyFilter(matches);
-
-    final int allCount = matches.length;
-    final int androidCount = matches
-        .where((i) => i.filterCategory == _SearchFilter.android)
-        .length;
-    final int iphoneCount = matches
-        .where((i) => i.filterCategory == _SearchFilter.iphone)
-        .length;
-    final int freeCount = matches
-        .where((i) => i.filterCategory == _SearchFilter.free)
-        .length;
-    final int hsCount = matches
-        .where((i) => i.filterCategory == _SearchFilter.hs)
-        .length;
-
-    final List<_LearningSearchItem> materiItems = visible
-        .where((i) => i.group == _SearchGroup.materi)
-        .toList();
-    final List<_LearningSearchItem> hsItems = visible
-        .where((i) => i.group == _SearchGroup.hardwareSolution)
-        .toList();
-    final List<_LearningSearchItem> ebookItems = visible
-        .where((i) => i.group == _SearchGroup.ebook)
-        .toList();
 
     return Scaffold(
       backgroundColor: tokens.bgCanvas,
@@ -354,59 +286,7 @@ class _LearningSearchPageState extends State<LearningSearchPage> {
                   isCompact ? 16 : 24,
                   28,
                 ),
-                children: [
-                  if (_query.trim().isEmpty) ...[
-                    _buildQuickSuggestions(tokens),
-                    const SizedBox(height: 14),
-                  ],
-                  _buildFilterRow(
-                    tokens: tokens,
-                    allCount: allCount,
-                    androidCount: androidCount,
-                    iphoneCount: iphoneCount,
-                    freeCount: freeCount,
-                    hsCount: hsCount,
-                  ),
-                  const SizedBox(height: 16),
-                  if (visible.isEmpty)
-                    SirkuitStateView(
-                      icon: SirkuitIconName.search,
-                      title: 'Materi tidak ditemukan',
-                      description: _query.trim().isNotEmpty
-                          ? 'Tidak ada hasil untuk "${_query.trim()}". Coba kata kunci lain atau reset filter.'
-                          : 'Belum ada materi pada filter yang dipilih.',
-                      actionLabel: 'Reset pencarian',
-                      onAction: _clearSearch,
-                      padding: const EdgeInsets.symmetric(vertical: 28),
-                    )
-                  else ...[
-                    if (materiItems.isNotEmpty) ...[
-                      _buildGroupSection(
-                        title: 'Materi',
-                        items: materiItems,
-                        tokens: tokens,
-                        largeText: largeText,
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    if (hsItems.isNotEmpty) ...[
-                      _buildGroupSection(
-                        title: 'Hardware Solution',
-                        items: hsItems,
-                        tokens: tokens,
-                        largeText: largeText,
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    if (ebookItems.isNotEmpty)
-                      _buildGroupSection(
-                        title: 'E-book',
-                        items: ebookItems,
-                        tokens: tokens,
-                        largeText: largeText,
-                      ),
-                  ],
-                ],
+                children: _buildResults(tokens, largeText),
               ),
             ),
           ),
@@ -496,7 +376,11 @@ class _LearningSearchPageState extends State<LearningSearchPage> {
                         focusNode: _searchFocusNode,
                         autofocus: widget.initialQuery.isEmpty,
                         textInputAction: TextInputAction.search,
-                        onChanged: (value) => setState(() => _query = value),
+                        onChanged: _onChanged,
+                        inputFormatters: [
+                          // The server accepts no longer search text.
+                          LengthLimitingTextInputFormatter(100),
+                        ],
                         style: SirkuitTypography.bodyMd(
                           tokens.textPrimary,
                         ).copyWith(fontWeight: FontWeight.w600),
@@ -513,12 +397,12 @@ class _LearningSearchPageState extends State<LearningSearchPage> {
                         ),
                       ),
                     ),
-                    if (_query.isNotEmpty)
+                    if (_searchController.text.isNotEmpty)
                       Semantics(
                         button: true,
                         label: 'Hapus pencarian',
                         child: InkWell(
-                          onTap: _clearSearch,
+                          onTap: () => _applyQuery(''),
                           borderRadius: BorderRadius.circular(16),
                           child: Padding(
                             padding: const EdgeInsets.all(6),
@@ -580,35 +464,20 @@ class _LearningSearchPageState extends State<LearningSearchPage> {
     );
   }
 
-  Widget _buildFilterRow({
-    required SirkuitColors tokens,
-    required int allCount,
-    required int androidCount,
-    required int iphoneCount,
-    required int freeCount,
-    required int hsCount,
-  }) {
-    final List<({_SearchFilter filter, String label})> chips = [
-      (filter: _SearchFilter.all, label: 'Semua $allCount'),
-      (filter: _SearchFilter.android, label: 'Android $androidCount'),
-      (filter: _SearchFilter.iphone, label: 'iPhone $iphoneCount'),
-      (filter: _SearchFilter.free, label: 'Free $freeCount'),
-      (filter: _SearchFilter.hs, label: 'HS $hsCount'),
-    ];
-
+  Widget _buildFilterRow(SirkuitColors tokens, Set<String> categories) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
+        spacing: 8,
         children: [
-          for (int i = 0; i < chips.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
+          for (final category in [null, ...categories])
             _buildFilterChip(
-              label: chips[i].label,
-              active: _selectedFilter == chips[i].filter,
+              label:
+                  '${category ?? 'Semua'} ${_items.where((i) => category == null || i.category == category).length}',
+              active: _category == category,
               tokens: tokens,
-              onTap: () => setState(() => _selectedFilter = chips[i].filter),
+              onTap: () => setState(() => _category = category),
             ),
-          ],
         ],
       ),
     );
@@ -696,9 +565,8 @@ class _LearningSearchPageState extends State<LearningSearchPage> {
     required SirkuitColors tokens,
     required bool largeText,
   }) {
-    final bool isFreeTag = item.tag == 'GRATIS';
     return InkWell(
-      onTap: () => _handleItemTap(item),
+      onTap: () => context.push(item.route),
       borderRadius: BorderRadius.circular(14),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -712,7 +580,7 @@ class _LearningSearchPageState extends State<LearningSearchPage> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(item.image, fit: BoxFit.cover),
+                    CourseThumbnail(url: item.image),
                     if (item.isLocked)
                       Container(
                         color: const Color(0x8C050812),
@@ -793,20 +661,16 @@ class _LearningSearchPageState extends State<LearningSearchPage> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: isFreeTag
-                                ? tokens.bgMuted
-                                : tokens.bgBrandSubtle,
+                            color: tokens.bgBrandSubtle,
                             borderRadius: BorderRadius.circular(
                               SirkuitSpacing.r4,
                             ),
                           ),
                           child: Text(
-                            item.tag,
+                            item.category,
                             style:
                                 SirkuitTypography.labelSm(
-                                  isFreeTag
-                                      ? tokens.textSuccess
-                                      : tokens.textBrand,
+                                  tokens.textBrand,
                                 ).copyWith(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,

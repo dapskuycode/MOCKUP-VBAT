@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/ebook_page.dart';
+import 'package:vbat_ponsel/core/routes/app_router.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
@@ -268,6 +270,46 @@ void main() {
     expect(SessionManager.userId, 8);
     pending.complete(jsonBody(pageJson([courseJson()])));
     expect((await request).isLeft(), isTrue);
+  });
+
+  testWidgets('a link with only a material id opens that kind of material', (
+    tester,
+  ) async {
+    final syllabus = syllabusJson();
+    final material = syllabus['data']['modules'][0]['activities'][0] as Map;
+    material['material_type'] = 'pdf_document';
+    adapter.respond = (_) => jsonBody(syllabus);
+    Widget page(int id) => MaterialApp(
+      home: CourseSyllabusPage(
+        key: ValueKey(id),
+        courseId: 1,
+        materialId: id,
+        repository: repository,
+      ),
+    );
+    await tester.pumpWidget(page(7));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(EbookPage), findsOneWidget);
+
+    await tester.pumpWidget(page(99));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Materi tidak tersedia'), findsOneWidget);
+
+    AppRouter.router.go('/courses/1?materialId=7');
+    await tester.pumpWidget(
+      MaterialApp.router(routerConfig: AppRouter.router),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      tester
+          .widget<CourseSyllabusPage>(find.byType(CourseSyllabusPage))
+          .materialId,
+      7,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('empty, catalog, error and retry are distinct visible states', (

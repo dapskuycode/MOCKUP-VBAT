@@ -191,8 +191,10 @@ class AppRouter {
       GoRoute(
         path: '/courses/:courseId',
         builder: (context, state) => CourseSyllabusPage(
+          key: ValueKey(state.uri),
           courseId:
               (int.tryParse(state.pathParameters['courseId'] ?? '') ?? -1),
+          materialId: _intQuery(state, 'materialId'),
         ),
       ),
       GoRoute(

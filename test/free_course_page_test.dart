@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,139 +9,147 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/free_course_page
 
 import 'auth_session_test.dart' show FixtureAdapter, jsonBody;
 
+/// As `CourseApiController::freeClass` sends it.
+Map<String, dynamic> freeClass(
+  int id,
+  String title, {
+  String category = 'Umum',
+  int? firstMaterialId = 41,
+}) => {
+  'id': id,
+  'title': title,
+  'type': 'free_class',
+  'is_free_class': true,
+  'category': category,
+  'thumbnail_url': null,
+  'materials_count': 3,
+  'duration_seconds': 200,
+  'first_material_id': firstMaterialId,
+};
+
 void main() {
-  late FixtureAdapter adapter;
+  late FixtureAdapter server;
 
   setUp(() {
-    FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
     ThemeManager.themeModeNotifier.value = ThemeMode.light;
-    adapter = FixtureAdapter(
+    server = FixtureAdapter(
       (_) => jsonBody({
         'success': true,
         'data': [
-          for (final (id, category, title) in [
-            (1, 'dasar', 'Dasar Multimeter untuk Teknisi Pemula'),
-            (2, 'skema', 'Kenali Komponen Board iPhone'),
-            (3, 'baterai', 'Diagnosa Kesehatan Baterai & Jalur VBAT'),
-          ])
-            {'id': id, 'category': category, 'title': title},
+          freeClass(1, 'Dasar Multimeter'),
+          freeClass(2, 'Kenali Board', category: 'iPhone'),
+          freeClass(3, 'Belum Berisi', firstMaterialId: null),
         ],
       }),
     );
   });
 
-  Widget wrapWithRouter({
-    Size size = const Size(393, 852),
-    ThemeMode themeMode = ThemeMode.light,
-    double textScale = 1.0,
-  }) {
-    final router = GoRouter(
-      initialLocation: '/free-course',
-      routes: [
-        GoRoute(
-          path: '/free-course',
-          builder: (_, _) => FreeCoursePage(
-            api: ApiClient(dio: Dio()..httpClientAdapter = adapter),
-          ),
-        ),
-        GoRoute(
-          path: '/quiz',
-          builder: (_, _) => const Scaffold(body: Text('quiz_route')),
-        ),
-        GoRoute(
-          path: '/video-player',
-          builder: (_, _) => const Scaffold(body: Text('video_route')),
-        ),
-        GoRoute(
-          path: '/main',
-          builder: (_, _) => const Scaffold(body: Text('main_route')),
-        ),
-      ],
-    );
-    return MediaQuery(
-      data: MediaQueryData(
-        size: size,
-        textScaler: TextScaler.linear(textScale),
-      ),
-      child: MaterialApp.router(
+  Future<void> open(
+    WidgetTester tester, {
+    Size size = const Size(393, 1000),
+    ThemeMode mode = ThemeMode.light,
+    double textScale = 1,
+  }) async {
+    ThemeManager.themeModeNotifier.value = mode;
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      MaterialApp.router(
         theme: ThemeManager.lightTheme,
         darkTheme: ThemeManager.darkTheme,
-        themeMode: themeMode,
-        routerConfig: router,
+        themeMode: mode,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        routerConfig: GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, _) => FreeCoursePage(
+                api: ApiClient(dio: Dio()..httpClientAdapter = server),
+              ),
+            ),
+            GoRoute(
+              path: '/courses/:id',
+              builder: (_, s) => Text('di ${s.uri}'),
+            ),
+          ],
+        ),
       ),
     );
+    await tester.pumpAndSettle();
   }
 
-  testWidgets('FreeCoursePage renders sections and supports category & search filters', (
+  testWidgets('shows server fields only and filters by server category', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(393, 852));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await open(tester);
+    expect(server.requests.single.path, '/courses/free-class');
+    expect(find.text('Umum · 3 materi'), findsOneWidget);
+    expect(find.text('4 mnt'), findsNWidgets(2));
+    expect(find.text('2 kelas'), findsOneWidget);
+    for (final invented in ['Bisnis konter', 'Kuis kilat', 'Tips', 'ditonton']) {
+      expect(find.textContaining(invented), findsNothing);
+    }
 
-    await tester.pumpWidget(wrapWithRouter());
+    await tester.tap(find.text('iPhone'));
     await tester.pumpAndSettle();
+    expect(find.text('Kenali Board'), findsOneWidget);
+    expect(find.text('Dasar Multimeter'), findsNothing);
 
-    expect(adapter.requests.single.path, '/courses/free-class');
-    expect(find.text('Free Course'), findsOneWidget);
-    expect(find.text('Kategori'), findsOneWidget);
-    expect(find.text('Dasar servis'), findsOneWidget);
-    expect(find.text('Bisnis konter'), findsOneWidget);
-    expect(find.text('Terbaru'), findsOneWidget);
-    expect(find.text('Dasar Multimeter untuk Teknisi Pemula'), findsWidgets);
-    expect(find.text('Kenali Komponen Board iPhone'), findsOneWidget);
-
-    await tester.tap(find.text('Baterai'));
+    await tester.enterText(find.byType(TextField), 'flashing');
     await tester.pumpAndSettle();
-    expect(
-      find.text('Diagnosa Kesehatan Baterai & Jalur VBAT'),
-      findsWidgets,
-    );
-
-    await tester.enterText(find.byType(TextField), 'Flashing');
-    await tester.pumpAndSettle();
-    expect(find.text('Reset filter'), findsOneWidget);
     await tester.tap(find.text('Reset filter'));
     await tester.pumpAndSettle();
-    expect(find.text('Dasar Multimeter untuk Teknisi Pemula'), findsWidgets);
+    expect(find.text('Dasar Multimeter'), findsOneWidget);
   });
 
-  testWidgets('FreeCoursePage scrolls cleanly and navigates to Kuis kilat', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(393, 852));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(wrapWithRouter());
-    await tester.pumpAndSettle();
-
-    await tester.drag(find.byType(ListView).first, const Offset(0, -550));
-    await tester.pumpAndSettle();
-    expect(find.text('Kuis kilat hari ini'), findsOneWidget);
-    expect(find.text('Paling banyak ditonton'), findsOneWidget);
-
-    await tester.tap(find.text('Mulai'));
-    await tester.pumpAndSettle();
-    expect(find.text('quiz_route'), findsOneWidget);
+  testWidgets('one category shows no filter', (tester) async {
+    server.respond = (_) => jsonBody({
+      'data': [freeClass(1, 'Dasar Multimeter')],
+    });
+    await open(tester);
+    expect(find.text('Dasar Multimeter'), findsOneWidget);
+    expect(find.text('Kategori'), findsNothing);
   });
 
-  testWidgets('FreeCoursePage reflows on tablet, dark mode, and 200 percent text', (
+  testWidgets('a class opens its first material, or its page without one', (
     tester,
   ) async {
+    for (final (title, target) in [
+      ('Dasar Multimeter', '/courses/1?materialId=41'),
+      ('Belum Berisi', '/courses/3'),
+    ]) {
+      await open(tester);
+      await tester.tap(find.text('Lihat semua ›'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+      expect(find.text('di $target'), findsOneWidget);
+    }
+  });
+
+  testWidgets('a failure and an empty list differ', (tester) async {
+    server.respond = (_) => jsonBody({}, 500);
+    await open(tester);
+    server.respond = (_) => jsonBody({'data': []});
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Belum ada kelas gratis'), findsOneWidget);
+  });
+
+  testWidgets('fits dark mode, a tablet and large text', (tester) async {
     for (final width in [390.0, 820.0]) {
       for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-        await tester.binding.setSurfaceSize(Size(width, 844));
-        await tester.pumpWidget(
-          wrapWithRouter(
-            size: Size(width, 844),
-            themeMode: mode,
-            textScale: 2.0,
-          ),
-        );
-        await tester.pumpAndSettle();
+        await open(tester, size: Size(width, 844), mode: mode, textScale: 2);
         expect(tester.takeException(), isNull);
       }
     }
-    await tester.binding.setSurfaceSize(null);
   });
 }

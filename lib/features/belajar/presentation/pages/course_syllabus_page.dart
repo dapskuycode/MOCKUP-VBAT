@@ -177,7 +177,7 @@ class _CourseSyllabusPageState extends State<CourseSyllabusPage> {
                 .expand((m) => m.activities)
                 .where((a) => a.kind == 'material' && a.id == widget.materialId)
                 .toList();
-            if (widget.moduleId == null || activities.length != 1) {
+            if (activities.length != 1) {
               body = const CourseNotice(
                 message: 'Materi tidak tersedia dalam modul ini.',
               );

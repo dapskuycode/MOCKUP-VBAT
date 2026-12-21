@@ -32,6 +32,26 @@ String accessMessage(String state) => switch (state) {
   _ => 'Paket kelas belum dimiliki',
 };
 
+/// Picture of a class or material; an icon when the server has none.
+class CourseThumbnail extends StatelessWidget {
+  final String url;
+  const CourseThumbnail({super.key, required this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = ColoredBox(
+      color: ThemeManager.tokens(context).bgMuted,
+      child: const Center(child: SirkuitIcon(SirkuitIconName.course, size: 24)),
+    );
+    if (!url.startsWith('http')) return placeholder;
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => placeholder,
+    );
+  }
+}
+
 class CourseNotice extends StatelessWidget {
   final String message;
   final String? button;
