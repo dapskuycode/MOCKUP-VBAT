@@ -100,7 +100,8 @@ class AppRouter {
         '/transaction-history',
         '/learning-history',
         '/learning-dashboard',
-        '/offline-downloads',
+        // '/offline-downloads' stays open: it shows only the library of the
+        // stored session, which must be readable when the server is unreachable.
         '/wishlist',
         '/ebooks',
       ];

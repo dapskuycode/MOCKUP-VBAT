@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -76,7 +78,10 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
     super.initState();
     _activeDownloads = List<OfflineDownloadTask>.from(widget.initialDownloads);
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    OfflineMediaManager.changes.addListener(_onThemeChanged);
     _loadPreferences();
+    // Reads the library from disk, also when the server could not verify the session.
+    OfflineMediaManager.init().then((_) => OfflineMediaManager.syncWhenOnline());
   }
 
   Future<void> _loadPreferences() async {
@@ -115,6 +120,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
   @override
   void dispose() {
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
+    OfflineMediaManager.changes.removeListener(_onThemeChanged);
     super.dispose();
   }
 
@@ -152,12 +158,14 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text(
-            'Gagal menyinkronkan progres offline. Pastikan koneksi internet aktif.',
+          content: Text(
+            e is OfflinePolicyException
+                ? e.message
+                : 'Gagal menyinkronkan progres offline. Pastikan koneksi internet aktif.',
           ),
           backgroundColor: tokens.statusDanger,
           behavior: SnackBarBehavior.floating,
@@ -175,13 +183,12 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
     try {
       await OfflineMediaManager.downloadLicensedPdf(
         materialId: license.materialId,
+        title: license.title,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Lisensi materi #${license.materialId} berhasil diperbarui.',
-          ),
+          content: Text('Lisensi "${license.title}" berhasil diperbarui.'),
           backgroundColor: tokens.statusSuccess,
           behavior: SnackBarBehavior.floating,
         ),
@@ -206,11 +213,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
       final bytes = OfflineMediaManager.openOfflinePdfBytes(license.materialId);
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => _OfflinePdfViewerScreen(
-            materialId: license.materialId,
-            contentRevision: license.contentRevision,
-            bytes: bytes,
-          ),
+          builder: (_) => OfflinePdfReader(license: license, bytes: bytes),
         ),
       );
     } on OfflinePolicyException catch (e) {
@@ -248,13 +251,14 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
       ),
     );
     if (confirmed == true) {
-      await OfflineMediaManager.clearForSession();
+      final removal = OfflineMediaManager.removeAll();
       if (mounted) {
         setState(() {
           _activeDownloads.clear();
           _manageMode = false;
         });
       }
+      await removal;
     }
   }
 
@@ -347,6 +351,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
     final bool isCompact = !SirkuitBreakpoints.useNavRail(screenWidth);
     final licenses = OfflineMediaManager.activeLicensesForCurrentUser;
     final pendingEvents = OfflineMediaManager.pendingEventsForCurrentUser;
+    final rejectedEvents = OfflineMediaManager.rejectedEventsForCurrentUser;
     final int ebookBytes = licenses.fold<int>(0, (sum, l) => sum + l.sizeBytes);
     final int videoQueuedMb = _activeDownloads.fold<int>(
       0,
@@ -568,6 +573,15 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                               ],
                             ),
                           ],
+                          if (rejectedEvents.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              '${rejectedEvents.length} progres baca ditolak server: ${rejectedEvents.last.message ?? rejectedEvents.last.reasonCode ?? 'tanpa alasan'}',
+                              style: SirkuitTypography.bodySm(
+                                tokens.textDanger,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -735,7 +749,7 @@ class _OfflineDownloadsPageState extends State<OfflineDownloadsPage> {
                     ],
                     const SizedBox(height: SirkuitSpacing.s16),
                     Text(
-                      'Unduhan terenkripsi dan hanya bisa diputar di aplikasi VBAT. Sambungkan internet minimal 1× per 30 hari agar lisensi offline tetap aktif. Akses berakhir = unduhan ikut terkunci.',
+                      'Unduhan terenkripsi dan hanya bisa dibuka di aplikasi VBAT. Lisensi offline berlaku 7 hari; sambungkan internet lalu perbarui sebelum berakhir. Akses berakhir = unduhan ikut terkunci.',
                       style: SirkuitTypography.bodySm(tokens.textTertiary),
                     ),
                     const SizedBox(height: 6),
@@ -965,7 +979,7 @@ class _OfflineLicenseRow extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Materi #${license.materialId} · Rev ${license.contentRevision}',
+              '${license.title} · Rev ${license.contentRevision}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: SirkuitTypography.bodySm(tokens.textPrimary).copyWith(
@@ -1001,33 +1015,80 @@ class _OfflineLicenseRow extends StatelessWidget {
   }
 }
 
-class _OfflinePdfViewerScreen extends StatefulWidget {
-  final int materialId;
-  final int contentRevision;
+/// Reads a downloaded PDF and queues each page reached for the server.
+class OfflinePdfReader extends StatefulWidget {
+  final OfflinePdfLicense license;
   final Uint8List bytes;
 
-  const _OfflinePdfViewerScreen({
-    required this.materialId,
-    required this.contentRevision,
+  /// Replaces the PDF view in tests; call `onPage` with a page number.
+  final Widget Function(Uint8List bytes, ValueChanged<int> onPage)?
+  viewerBuilder;
+
+  const OfflinePdfReader({
+    super.key,
+    required this.license,
     required this.bytes,
+    this.viewerBuilder,
   });
 
   @override
-  State<_OfflinePdfViewerScreen> createState() =>
-      _OfflinePdfViewerScreenState();
+  State<OfflinePdfReader> createState() => _OfflinePdfReaderState();
 }
 
-class _OfflinePdfViewerScreenState extends State<_OfflinePdfViewerScreen> {
+class _OfflinePdfReaderState extends State<OfflinePdfReader> {
+  Timer? _check;
+  int _page = 0;
+  bool _confirmed = false;
+
+  int get _pageCount => widget.license.pageCount;
+
   @override
   void initState() {
     super.initState();
     NativeSecurityService.enableSecureMode();
+    OfflineMediaManager.changes.addListener(_recheck);
+    // The license can end while the PDF is open.
+    _check = Timer.periodic(const Duration(minutes: 1), (_) => _recheck());
   }
 
   @override
   void dispose() {
+    _check?.cancel();
+    OfflineMediaManager.changes.removeListener(_recheck);
     NativeSecurityService.disableSecureMode();
     super.dispose();
+  }
+
+  void _recheck() {
+    if (!mounted) return;
+    try {
+      OfflineMediaManager.checkLicense(widget.license.materialId);
+    } on OfflinePolicyException catch (e) {
+      _check?.cancel();
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      Navigator.of(context).maybePop();
+      messenger?.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  void _queue(int page, {bool confirm = false}) {
+    if (page < 1 || page > _pageCount || (page == _page && !confirm)) return;
+    try {
+      OfflineMediaManager.queueReadingProgress(
+        materialId: widget.license.materialId,
+        pageNumber: page,
+        pageCount: _pageCount,
+        confirmRead: confirm,
+      );
+      setState(() {
+        _page = page;
+        _confirmed = _confirmed || confirm;
+      });
+    } on OfflinePolicyException catch (e) {
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override
@@ -1054,32 +1115,61 @@ class _OfflinePdfViewerScreenState extends State<_OfflinePdfViewerScreen> {
                 : null,
             titleSpacing: 4,
             title: Text(
-              'Materi #${widget.materialId} (Offline)',
+              '${widget.license.title} (Offline)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: SirkuitTypography.titleSm(tokens.textPrimary),
             ),
           ),
           body: SafeArea(
-            child: Container(
-              color: tokens.bgMuted,
-              padding: const EdgeInsets.all(SirkuitSpacing.s16),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: tokens.bgSurface,
-                  border: isDark
-                      ? Border.all(color: tokens.borderDefault)
-                      : null,
-                  boxShadow: SirkuitShadows.card(isDark),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: PdfViewer.data(
-                  widget.bytes,
-                  sourceName:
-                      'offline-${widget.materialId}-rev${widget.contentRevision}-${SessionManager.sessionVersion}',
-                  params: PdfViewerParams(
-                    linkHandlerParams: PdfLinkHandlerParams(onLinkTap: (_) {}),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Container(
+                    color: tokens.bgMuted,
+                    padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: tokens.bgSurface,
+                        border: isDark
+                            ? Border.all(color: tokens.borderDefault)
+                            : null,
+                        boxShadow: SirkuitShadows.card(isDark),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child:
+                          widget.viewerBuilder?.call(widget.bytes, _queue) ??
+                          PdfViewer.data(
+                            widget.bytes,
+                            sourceName:
+                                'offline-${widget.license.materialId}-rev${widget.license.contentRevision}-${SessionManager.sessionVersion}',
+                            params: PdfViewerParams(
+                              onPageChanged: (p) {
+                                if (p != null) _queue(p);
+                              },
+                              linkHandlerParams: PdfLinkHandlerParams(
+                                onLinkTap: (_) {},
+                              ),
+                            ),
+                          ),
+                    ),
                   ),
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.all(SirkuitSpacing.s16),
+                  child: _confirmed
+                      ? Text(
+                          'Konfirmasi tersimpan dan dikirim saat online.',
+                          style: SirkuitTypography.bodySm(tokens.textSuccess),
+                        )
+                      : SirkuitButton(
+                          label: 'Saya sudah selesai membaca',
+                          onPressed: _page == _pageCount
+                              ? () => _queue(_page, confirm: true)
+                              : null,
+                        ),
+                ),
+              ],
             ),
           ),
         ),

@@ -17,6 +17,9 @@ Future<void> main() async {
   await ThemeManager.init();
   runApp(const MyApp());
   SessionManager.refreshOnResume();
+  // Offline reading events go out once a session is verified again.
+  SessionManager.isLoggedIn.addListener(OfflineMediaManager.syncWhenOnline);
+  AppLifecycleListener(onResume: OfflineMediaManager.syncWhenOnline);
   SessionManager.sessionExpired.addListener(_openLogin);
   FirebasePushBridge.inboxRequested.addListener(_openRequestedInbox);
   AppRouter.router.routerDelegate.addListener(_openRequestedInbox);

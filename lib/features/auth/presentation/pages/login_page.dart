@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
@@ -354,6 +355,17 @@ class _LoginPageState extends State<LoginPage> {
                         ],
                       ),
                       const SizedBox(height: 14),
+                      // Saved PDFs stay readable while the server cannot verify the login.
+                      if (OfflineMediaManager
+                          .activeLicensesForCurrentUser
+                          .isNotEmpty) ...[
+                        SirkuitButton(
+                          label: 'Buka bacaan offline',
+                          variant: SirkuitButtonVariant.secondary,
+                          onPressed: () => context.push('/offline-downloads'),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       SirkuitButton(
                         label: 'Masuk sebagai tamu',
                         variant: SirkuitButtonVariant.tertiary,

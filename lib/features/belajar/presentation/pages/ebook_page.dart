@@ -7,6 +7,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
 import '../../../../core/utils/native_security_service.dart';
+import '../../../../core/utils/offline_media_manager.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../../../core/widgets/sirkuit_state_view.dart';
@@ -69,6 +70,28 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
       if (_reader == reader) reader.reportPage(reader.page);
     });
     setState(() {});
+  }
+
+  bool _saving = false;
+
+  /// Stores an encrypted copy that opens from Unduhan without a connection.
+  Future<void> _saveOffline() async {
+    setState(() => _saving = true);
+    String message;
+    try {
+      await OfflineMediaManager.downloadLicensedPdf(
+        materialId: widget.materialId!,
+        title: widget.title ?? 'Bacaan PDF',
+      );
+      message = 'Tersimpan offline. Buka dari menu Unduhan, berlaku 7 hari.';
+    } on OfflinePolicyException catch (e) {
+      message = e.message;
+    }
+    if (!mounted) return;
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
   }
 
   @override
@@ -181,21 +204,15 @@ class _EbookPageState extends State<EbookPage> with WidgetsBindingObserver {
                       borderRadius: BorderRadius.circular(14),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Bacaan hanya tersedia untuk dibaca di dalam aplikasi.',
-                              ),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
+                        onTap: _saving ? null : _saveOffline,
                         borderRadius: BorderRadius.circular(14),
-                        child: const SirkuitIconTile(
-                          icon: SirkuitIconName.download,
-                          hue: SirkuitIconHue.blue,
-                          size: SirkuitIconTileSize.s48,
+                        child: const Tooltip(
+                          message: 'Simpan offline',
+                          child: SirkuitIconTile(
+                            icon: SirkuitIconName.download,
+                            hue: SirkuitIconHue.blue,
+                            size: SirkuitIconTileSize.s48,
+                          ),
                         ),
                       ),
                     ),

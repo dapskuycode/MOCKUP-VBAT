@@ -296,7 +296,7 @@ class SessionManager {
     }
   }
 
-  static void _clearMemory() {
+  static void _clearMemory({bool keepOffline = false}) {
     currentToken = _storedToken = null;
     _accessRequest++;
     isLoggedIn.value = false;
@@ -316,7 +316,7 @@ class SessionManager {
     AppConfigStore.clearMemory();
     WishlistHelper.clear();
     BookmarkHelper.clearMemory();
-    OfflineMediaManager.clearMemory();
+    if (!keepOffline) OfflineMediaManager.clearMemory();
     PushNotificationService.clearMemory();
     birthDate = null;
     gender = phone = whatsapp = address = province = city = district = village =
@@ -822,6 +822,7 @@ class SessionManager {
         final prefs = await SharedPreferences.getInstance();
         await prefs.remove(_tokenKey);
         await _writeToken(null, version);
+        await OfflineMediaManager.clearForSession();
       } else {
         _dropUnverifiedSession();
       }
@@ -839,7 +840,8 @@ class SessionManager {
   static void _dropUnverifiedSession() {
     if (isLoggedIn.value) return;
     final stored = _storedToken;
-    _clearMemory();
+    // The offline library belongs to the stored token and stays readable.
+    _clearMemory(keepOffline: true);
     _storedToken = stored;
   }
 

@@ -298,20 +298,18 @@ void main() {
 
         await OfflineMediaManager.downloadLicensedPdf(materialId: 601);
 
+        // Read while the session is not verified; both events wait in the queue.
+        SessionManager.isLoggedIn.value = false;
         final ev1 = OfflineMediaManager.queueReadingProgress(
           materialId: 601,
           pageNumber: 3,
           pageCount: 10,
-          scrollRatio: 0.3,
-          activeSecondsDelta: 45,
           eventId: 'evt-valid-1',
         );
         final ev2 = OfflineMediaManager.queueReadingProgress(
           materialId: 601,
           pageNumber: 8,
           pageCount: 10,
-          scrollRatio: 0.8,
-          activeSecondsDelta: 50,
           contentRevision: 1, // stale revision
           eventId: 'evt-stale-2',
         );
@@ -319,6 +317,7 @@ void main() {
         expect(ev1.sequence, 1);
         expect(ev2.sequence, 2);
         expect(OfflineMediaManager.pendingEventsForCurrentUser.length, 2);
+        SessionManager.isLoggedIn.value = true;
 
         final syncResult = await OfflineMediaManager.syncPendingEvents();
         expect(syncResult.acceptedCount, 1);
