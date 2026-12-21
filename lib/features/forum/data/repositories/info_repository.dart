@@ -106,6 +106,19 @@ class InfoRepository {
         .toList(growable: false);
   }
 
+  /// Null when the server does not know [slug].
+  Future<InfoItem?> find(String slug) async {
+    try {
+      final res = await api.get('/info/${Uri.encodeComponent(slug)}');
+      return InfoItem.fromJson(
+        Map<String, dynamic>.from((res.data as Map)['data'] as Map),
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
   Future<InfoItem> createInfo({
     required String title,
     required String category,

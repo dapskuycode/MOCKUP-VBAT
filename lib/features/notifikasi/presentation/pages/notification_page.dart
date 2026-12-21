@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/push_notification_service.dart';
@@ -396,43 +395,11 @@ class _NotificationPageState extends State<NotificationPage> {
   }
 
   Future<void> _handleNotificationTap(PushNotificationItem item) async {
-    await PushNotificationService.markAsRead(item.id);
-    if (mounted) setState(() {});
-
-    if (item.isLmsNotification) {
-      final resolution = await PushNotificationService.resolveLmsDeepLink(item);
-      if (!mounted) return;
-      if (!resolution.allowed) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(resolution.message),
-            backgroundColor: ThemeManager.tokens(context).statusDanger,
-          ),
-        );
-        return;
-      }
-      final route = resolution.route ?? item.targetRoute;
-      if (route != null && route.isNotEmpty) {
-        if (GoRouter.maybeOf(context) != null) {
-          context.push(route);
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Membuka halaman: $route')),
-          );
-        }
-      }
-      return;
-    }
-
-    if (item.targetRoute != null && item.targetRoute!.isNotEmpty) {
-      if (mounted && GoRouter.maybeOf(context) != null) {
-        context.push(item.targetRoute!);
-      }
-      return;
-    }
-
-    if (mounted && item.targetUrl != null && item.targetUrl!.isNotEmpty) {
-      await SafeLink.open(context, item.targetUrl);
-    }
+    final opening = PushNotificationService.openNotificationTarget(
+      item,
+      context: context,
+    );
+    setState(() {});
+    await opening;
   }
 }

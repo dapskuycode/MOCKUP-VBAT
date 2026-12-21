@@ -24,9 +24,10 @@ import 'package:vbat_ponsel/core/utils/session_manager.dart';
 /// - `vbat://event` — halaman Event Diskon
 /// - `vbat://best-deals` — halaman Best Deal
 /// - `vbat://product/12` — halaman produk nomor 12
-/// - `vbat://sponsor/5` — halaman mitra nomor 5
+/// - `vbat://info/magang-1`  — halaman mitra nomor 5
 ///
-/// Nama menu tanpa awalan juga diterima, misalnya `event` atau `best-deals`.
+/// Nama menu tanpa awalan juga diterima, misalnya `event` atau `best-deals`,
+/// begitu pula `product:12` (bentuk siaran push dari admin).
 /// Tautan luar hanya `https://` (lewat [SafeLink]). Tujuan yang tidak dikenali
 /// diabaikan dan dicatat ke log, tidak dibuka (BUG-040).
 class AdLinkHandler {
@@ -52,6 +53,11 @@ class AdLinkHandler {
     } else if (path.startsWith('/')) {
       path = path.substring(1);
     }
+
+    path = path.replaceFirstMapped(
+      RegExp(r'^([a-z-]+):(\d*)$'),
+      (m) => '${m[1]}/${m[2]}',
+    );
 
     final List<String> segments = path
         .split('/')
@@ -82,6 +88,20 @@ class AdLinkHandler {
       case 'learning':
       case 'kursus':
         _goTab(context, 2);
+        return;
+      case 'info':
+        if (id.isEmpty) {
+          _goTab(context, 3);
+        } else {
+          context.push('/info/$id');
+        }
+        return;
+      case 'course':
+      case 'courses':
+        if (int.tryParse(id) != null) context.push('/courses/$id');
+        return;
+      case 'hardware-solution':
+        context.push('/hardware-solution');
         return;
       case 'forum':
         _goTab(context, 3);

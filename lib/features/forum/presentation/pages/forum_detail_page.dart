@@ -6,21 +6,61 @@ import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
+import 'package:vbat_ponsel/features/forum/data/repositories/info_repository.dart';
 
 class ForumDetailPage extends StatefulWidget {
   final Map<String, dynamic>? data;
 
-  const ForumDetailPage({super.key, this.data});
+  /// Loads the item from the server when [data] is not given.
+  final String? slug;
+  final InfoRepository? repository;
+
+  const ForumDetailPage({super.key, this.data, this.slug, this.repository});
 
   @override
   State<ForumDetailPage> createState() => _ForumDetailPageState();
 }
 
 class _ForumDetailPageState extends State<ForumDetailPage> {
+  Map<String, dynamic>? _data;
+  bool _loading = false;
+  bool _failed = false;
+
   @override
   void initState() {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
+    _data = widget.data;
+    if (_data == null && (widget.slug ?? '').isNotEmpty) _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final item = await (widget.repository ?? InfoRepository()).find(
+        widget.slug!,
+      );
+      if (!mounted) return;
+      setState(() => _data = item?.toForumPostMap());
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Widget _buildWithoutData() {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_failed) return SirkuitStatePresets.serverError(onRetry: _load);
+    return const SirkuitStateView(
+      icon: SirkuitIconName.megaphone,
+      title: 'Informasi tidak ditemukan',
+      description: 'Informasi ini sudah dihapus atau tautannya keliru.',
+    );
   }
 
   @override
@@ -84,20 +124,8 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
     final bool isDark = ThemeManager.isDark(context);
-    final infoData =
-        widget.data ??
-        const {
-          'category': 'Kelas Offline',
-          'title': 'Roadshow Training Teknisi Ponsel · Pontianak',
-          'content':
-              'Pelatihan tatap muka dua hari: diagnosa mati total, reball IC, dan praktik langsung dengan instruktur Borneo. Kuota 30 peserta.',
-          'date': '3 hari lalu',
-          'schedule': 'Sabtu–Minggu, 10–11 Jan 2027',
-          'location': 'LPK Quantum, Jl. Gajah Mada 21, Pontianak',
-          'benefit': 'Diskon 30% untuk alumni VBAT',
-          'imageAsset': 'assets/images/info_roadshow_banner.png',
-          'actionLabel': 'Gabung via WhatsApp',
-        };
+    final infoData = _data ?? const <String, dynamic>{};
+    final bool hasData = _data != null;
 
     final String category = (infoData['category'] ?? 'Informasi').toString();
     final String date = (infoData['date'] ?? 'Baru saja').toString();
@@ -136,7 +164,7 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
             style: SirkuitTypography.titleSm(tokens.textPrimary),
           ),
           actions: [
-            TextButton(
+            if (hasData) TextButton(
               onPressed: () => _shareInfo(title),
               style: TextButton.styleFrom(
                 foregroundColor: tokens.textBrand,
@@ -157,7 +185,7 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
                 )
               : null,
         ),
-        body: SingleChildScrollView(
+        body: !hasData ? _buildWithoutData() : SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           child: SirkuitAdaptiveBody(
             maxWidth: 740,
@@ -267,7 +295,7 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
             ),
           ),
         ),
-        bottomNavigationBar: Container(
+        bottomNavigationBar: !hasData ? null : Container(
           decoration: BoxDecoration(
             color: tokens.bgSurface,
             border: Border(

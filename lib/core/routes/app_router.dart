@@ -28,6 +28,8 @@ import 'package:vbat_ponsel/features/belajar/presentation/pages/free_course_page
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_search_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/offline_downloads_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/quiz_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/assignment_page.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_results_page.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/alumni_directory_page.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_page.dart';
 import 'package:vbat_ponsel/features/forum/presentation/pages/forum_detail_page.dart';
@@ -234,9 +236,10 @@ class AppRouter {
               ? state.extra as Map<String, dynamic>
               : null;
           return CourseSyllabusPage(
-            courseId: (extra?['courseId'] is int
+            key: ValueKey(state.uri),
+            courseId: extra?['courseId'] is int
                 ? extra!['courseId'] as int
-                : null),
+                : _intQuery(state, 'courseId') ?? _intQuery(state, 'id'),
           );
         },
       ),
@@ -326,7 +329,30 @@ class AppRouter {
           final code = state.pathParameters['code'] ?? '';
           return CertificateVerificationPage(key: ValueKey(code), code: code);
         },
-      ),      GoRoute(path: '/quiz', builder: (context, state) => const QuizPage()),
+      ),
+      GoRoute(
+        path: '/quiz',
+        builder: (context, state) => QuizPage(
+          key: ValueKey(state.uri),
+          quizId: _intQuery(state, 'id'),
+        ),
+      ),
+      GoRoute(
+        path: '/assignment',
+        builder: (context, state) => AssignmentPage(
+          key: ValueKey(state.uri),
+          assignmentId: _intQuery(state, 'id'),
+          courseId: _intQuery(state, 'courseId'),
+        ),
+      ),
+      GoRoute(
+        path: '/learning-results',
+        builder: (context, state) =>
+            LearningResultsPage(
+              key: ValueKey(state.uri),
+              courseId: _intQuery(state, 'courseId'),
+            ),
+      ),
       GoRoute(
         path: '/free-course',
         builder: (context, state) => const FreeCoursePage(),
@@ -356,6 +382,13 @@ class AppRouter {
           final data = state.extra as Map<String, dynamic>?;
           return ForumDetailPage(data: data);
         },
+      ),
+      GoRoute(
+        path: '/info/:slug',
+        builder: (context, state) => ForumDetailPage(
+          key: ValueKey(state.uri),
+          slug: state.pathParameters['slug'],
+        ),
       ),
       GoRoute(
         path: '/admin/users',
@@ -456,6 +489,9 @@ class AppRouter {
       ),
     ],
   );
+
+  static int? _intQuery(GoRouterState state, String key) =>
+      int.tryParse(state.uri.queryParameters[key] ?? '');
 
   static int? _intExtra(GoRouterState state, String key) {
     final extra = state.extra;

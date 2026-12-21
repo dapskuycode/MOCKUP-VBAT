@@ -6,6 +6,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
+import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../data/repositories/quiz_repository.dart';
 import '../bloc/quiz_controller.dart';
 
@@ -175,12 +176,11 @@ class _QuizPageState extends State<QuizPage> with WidgetsBindingObserver {
             ),
           ),
           body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(SirkuitSpacing.s24),
-              child: Text(
-                'Tautan kuis belum memiliki ID yang valid. Buka kuis dari silabus kelas.',
-                style: SirkuitTypography.bodyMd(tokens.textSecondary),
-              ),
+            child: const SirkuitStateView(
+              icon: SirkuitIconName.info,
+              title: 'Kuis tidak ditemukan',
+              description:
+                  'Tautan kuis belum memiliki ID yang valid. Buka kuis dari silabus kelas.',
             ),
           ),
         ),
