@@ -13,6 +13,11 @@ import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../../../core/widgets/sirkuit_state_view.dart';
 import '../../data/repositories/reading_repository.dart';
 import '../bloc/reading_controller.dart';
+import 'course_completed_page.dart' show formatIssuedDate;
+
+/// The server ends a license with the class access, so it can be shorter than 7 days.
+String savedOfflineMessage(DateTime expiresAt) =>
+    'Tersimpan offline sampai ${formatIssuedDate(expiresAt)} WIB. Buka dari menu Unduhan.';
 
 typedef ReadingViewerBuilder =
     Widget Function(
@@ -82,11 +87,11 @@ class _EbookPageState extends State<EbookPage>
     setState(() => _saving = true);
     String message;
     try {
-      await OfflineMediaManager.downloadLicensedPdf(
+      final license = await OfflineMediaManager.downloadLicensedPdf(
         materialId: widget.materialId!,
         title: widget.title ?? 'Bacaan PDF',
       );
-      message = 'Tersimpan offline. Buka dari menu Unduhan, berlaku 7 hari.';
+      message = savedOfflineMessage(license.expiresAt);
     } on OfflinePolicyException catch (e) {
       message = e.message;
     }
