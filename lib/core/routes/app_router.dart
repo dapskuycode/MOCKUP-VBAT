@@ -275,6 +275,7 @@ class AppRouter {
           final materialId = extra?['materialId'] as int?;
           final videoUrl = extra?['videoUrl'] as String?;
           final courseName = extra?['courseName'] as String?;
+          final courseId = extra?['courseId'] as int?;
           final initialPreviewEnded =
               extra?['initialPreviewEnded'] as bool? ?? false;
           return VideoPlayerPage(
@@ -286,6 +287,7 @@ class AppRouter {
             materialId: materialId,
             videoUrl: videoUrl,
             courseName: courseName,
+            courseId: courseId,
             initialPreviewEnded: initialPreviewEnded,
           );
         },

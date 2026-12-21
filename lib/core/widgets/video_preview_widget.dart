@@ -50,7 +50,7 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget>
   VideoPlayerController? _controller;
   VideoPlayerController? _listenedController;
   bool _isInitialized = false;
-  bool _hasError = false;
+  late bool _hasError = widget.videoUrl.isEmpty;
   bool _canAutoplay = true;
   bool _finishedLoops = false;
   bool _handlingLoop = false;
@@ -137,7 +137,7 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget>
     if (oldWidget.videoUrl != widget.videoUrl) {
       // The detector key changes with the URL, so its next report re-activates.
       _deactivate(oldWidget.pool ?? videoPreviewPool);
-      _hasError = false;
+      _hasError = widget.videoUrl.isEmpty;
       _finishedLoops = false;
       _completedLoops = 0;
     }
@@ -279,7 +279,7 @@ class _VideoPreviewWidgetState extends State<VideoPreviewWidget>
 
   void _reportCurrentVisibility() {
     final double effectiveFraction =
-        (!_canAutoplay || _finishedLoops) ? 0.0 : _lastVisibleFraction;
+        (!_canAutoplay || _finishedLoops || _hasError) ? 0.0 : _lastVisibleFraction;
     _pool.reportVisibility(
       this,
       effectiveFraction,

@@ -11,6 +11,9 @@ import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 import 'package:vbat_ponsel/core/utils/media_url.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/utils/wishlist_helper.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
+import 'package:vbat_ponsel/features/belajar/data/repositories/course_repository_impl.dart';
+import 'package:vbat_ponsel/features/belajar/domain/repositories/course_repository.dart';
 import 'package:vbat_ponsel/features/shop/data/repositories/feed_repository.dart';
 import 'home_header_sliver.dart';
 import 'package:vbat_ponsel/core/widgets/video_preview_widget.dart';
@@ -27,7 +30,8 @@ int _decodePx(BuildContext context, double logical) =>
     (logical * MediaQuery.devicePixelRatioOf(context)).round();
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final CourseRepository? courses;
+  const HomePage({super.key, this.courses});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -83,6 +87,7 @@ class _HomePageState extends State<HomePage> {
   List<Map<String, dynamic>> _cardSliders = [];
   bool _isInitialLoading = true;
   bool _isLoadingMore = false;
+  bool _openingMaterial = false;
   bool _loadMoreError = false;
   String? _nextHomeCursor;
   bool _hasMoreHomeItems = false;
@@ -514,7 +519,7 @@ class _HomePageState extends State<HomePage> {
       final type = item['content_type'];
       if (type == 'material') {
         final title = (item['title'] ?? '').toString().trim();
-        if (title.isNotEmpty && !_learningTemplates.any((t) => t['title'] == title)) {
+        if (title.isNotEmpty && !_learningTemplates.any((t) => t['id'] == item['id'])) {
           final int secs = (item['duration_seconds'] as num?)?.toInt() ?? 0;
           final String durationStr = secs > 0
               ? '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}'
@@ -527,12 +532,17 @@ class _HomePageState extends State<HomePage> {
               (item['views'] ?? item['views_count'] ?? '').toString().trim();
           _learningTemplates.add({
             "type": "learning",
+            "id": item['id'],
+            "courseId": item['course_id'],
+            "isFree": item['is_free'] == true,
+            "isPreview": item['is_preview'] == true,
+            "materialType": item['material_type'],
             "title": title,
             "instructor": instructorName,
             "duration": durationStr,
             "views": viewsStr,
-            "image": resolveMediaUrl(item['thumbnail_url'] ?? item['image']),
-            "videoUrl": (item['youtube_url'] ?? item['video_url'] ?? '').toString(),
+            "image": resolveMediaUrl(item['thumbnail']),
+            "videoUrl": (item['youtube_url'] ?? '').toString(),
             "badge": (item['is_free'] == true || item['is_preview'] == true) ? "FREE" : "PREMIUM",
           });
         }
@@ -1542,6 +1552,57 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// The feed does not know this user's access, so the server decides whether a
+  /// material plays in full. The class page explains everything that is locked.
+  Future<void> _openMaterial(Map<String, dynamic> item) async {
+    if (_openingMaterial) return;
+    final int courseId = int.tryParse('${item['courseId']}') ?? 0;
+    final int? materialId = int.tryParse('${item['id']}');
+    final bool isFree = item['isFree'] == true;
+    final bool isVideo = item['materialType'] == 'youtube_video';
+    final String previewUrl = item['isPreview'] == true
+        ? item['videoUrl'].toString()
+        : '';
+    void openCourse() => context.push('/courses/$courseId');
+    void openPreview() => context.push(
+      '/video-player',
+      extra: {
+        'title': item['title'],
+        'isPreview': true,
+        'videoUrl': previewUrl,
+        'courseId': courseId,
+      },
+    );
+
+    if (!isVideo) return openCourse();
+    if (!SessionManager.isLoggedIn.value) {
+      return previewUrl.isEmpty ? openCourse() : openPreview();
+    }
+    _openingMaterial = true;
+    final courses =
+        widget.courses ?? CourseRepositoryImpl(apiClient: ApiClient(dio: Dio()));
+    final result = await courses.getSyllabus(courseId);
+    _openingMaterial = false;
+    if (!mounted) return;
+    result.fold((_) => openCourse(), (syllabus) {
+      if (!syllabus.course.access.hasAccess) {
+        return previewUrl.isEmpty ? openCourse() : openPreview();
+      }
+      final bool canOpen = syllabus.modules
+          .expand((m) => m.activities)
+          .any((a) => a.kind == 'material' && a.id == materialId && a.canOpen);
+      if (!canOpen) return openCourse();
+      context.push(
+        '/video-player',
+        extra: {
+          'title': item['title'],
+          'materialId': materialId,
+          'isFreeClass': isFree,
+        },
+      );
+    });
+  }
+
   // Figma CourseCard feed · judul di atas (97:7620) untuk slot 'y' di Beranda
   Widget _buildFigmaCourseCard(
     BuildContext context,
@@ -1564,8 +1625,7 @@ class _HomePageState extends State<HomePage> {
       color: _tokens.bgSurface,
       borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
       child: InkWell(
-        onTap: () =>
-            context.push('/video-player', extra: {...item, 'isPreview': true}),
+        onTap: () => _openMaterial(item),
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
         child: Container(
           decoration: BoxDecoration(
@@ -1627,10 +1687,7 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     Container(color: const Color(0xFF0F141C)),
                     VideoPreviewWidget(
-                      videoUrl:
-                          (item['videoUrl'] ??
-                                  'assets/videos/VIDEO-2026-07-26-21-31-11.mp4')
-                              .toString(),
+                      videoUrl: (item['videoUrl'] ?? '').toString(),
                       fallbackImage: (item['image'] ?? '').toString(),
                       showPromoBadge: false,
                     ),

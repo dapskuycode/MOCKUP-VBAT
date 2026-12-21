@@ -15,6 +15,7 @@ class PaymentPackageModel {
   final int? finalPrice;
   final int? accessDays;
   final bool renewalOnly;
+  final List<String> courseTypes;
 
   const PaymentPackageModel({
     required this.id,
@@ -28,6 +29,7 @@ class PaymentPackageModel {
     this.finalPrice,
     this.accessDays,
     this.renewalOnly = false,
+    this.courseTypes = const [],
   });
 
   int get payablePrice => finalPrice ?? price;
@@ -67,6 +69,10 @@ class PaymentPackageModel {
       finalPrice: num.tryParse(json['final_price']?.toString() ?? '')?.round(),
       accessDays: (json['access_days'] as num?)?.toInt(),
       renewalOnly: json['renewal_only'] == true,
+      courseTypes: [
+        if (json['course_types'] is List)
+          for (final type in json['course_types'] as List) type.toString(),
+      ],
     );
   }
 }

@@ -13,6 +13,7 @@ import '../../../../core/utils/session_manager.dart';
 import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../../../core/widgets/sirkuit_state_view.dart';
+import '../../data/repositories/payment_repository.dart';
 import '../../data/repositories/playback_repository.dart';
 import '../bloc/playback_tracker.dart';
 import '../widgets/video_settings_sheet.dart';
@@ -29,6 +30,10 @@ class VideoPlayerPage extends StatefulWidget {
   final bool initialPreviewEnded;
   final PlaybackRepository? repository;
 
+  /// Class of the preview; its type decides the price on the buy button.
+  final int? courseId;
+  final PaymentRepository? payments;
+
   const VideoPlayerPage({
     super.key,
     this.title,
@@ -41,6 +46,8 @@ class VideoPlayerPage extends StatefulWidget {
     this.courseName,
     this.initialPreviewEnded = false,
     this.repository,
+    this.courseId,
+    this.payments,
   });
 
   @override
@@ -64,6 +71,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   double _playbackRate = 1.0;
   String _qualityLabel = 'Otomatis (720p) · hemat data';
   String _subtitleLabel = 'Bahasa Indonesia';
+  String _buyLabel = 'Lihat paket';
 
   int? get _materialId {
     if (widget.materialId != null) return widget.materialId;
@@ -86,6 +94,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     WidgetsBinding.instance.addObserver(this);
     SessionManager.isLoggedIn.addListener(_onSessionChanged);
     if (!widget.isFreeClass) NativeSecurityService.enableSecureMode();
+    if (widget.isPreview) _loadPrice();
     if (!_previewEnded) {
       _load();
     }
@@ -141,6 +150,25 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
         _previewRemainingSeconds = 0;
         _previewEnded = true;
       });
+    }
+  }
+
+  Future<void> _loadPrice() async {
+    if (widget.courseId == null) return;
+    final payments = widget.payments ?? PaymentRepository();
+    try {
+      final course = await payments.api.get('/courses/${widget.courseId}');
+      final type = course.data['data']['type'];
+      final prices = [
+        for (final package in await payments.fetchPackages())
+          if (!package.renewalOnly && package.courseTypes.contains(type))
+            package.payablePrice,
+      ];
+      if (!mounted || prices.isEmpty) return;
+      final price = PaymentRepository.formatRupiah(prices.reduce(math.min));
+      setState(() => _buyLabel = 'Beli kelas · mulai $price');
+    } catch (_) {
+      // The button keeps its label without a price.
     }
   }
 
@@ -718,7 +746,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                                       ),
                                       const SizedBox(height: SirkuitSpacing.s8),
                                       Text(
-                                        'Beli ${widget.courseName ?? 'Kelas Android'} untuk menonton semua materi, kuis, dan e-sertifikat.',
+                                        'Beli ${widget.courseName ?? 'kelas ini'} untuk menonton semua materi, kuis, dan e-sertifikat.',
                                         textAlign: TextAlign.center,
                                         style: const TextStyle(
                                           fontFamily: SirkuitTypography.fontFamily,
@@ -1077,7 +1105,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                       ),
                       const SizedBox(height: 8),
                       SirkuitButton(
-                        label: 'Beli kelas · mulai Rp800.000',
+                        label: _buyLabel,
                         onPressed: _openPricelist,
                       ),
                     ],

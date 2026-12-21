@@ -19,7 +19,8 @@ class FeedResult {
 }
 
 class FeedRepository {
-  static final Dio _dio = Dio(
+  @visibleForTesting
+  static final Dio dio = Dio(
     BaseOptions(
       baseUrl: SessionManager.apiBaseUrl,
       connectTimeout: const Duration(seconds: 5),
@@ -36,7 +37,7 @@ class FeedRepository {
       final Map<String, dynamic> query = {'per_page': perPage};
       if (cursor != null) query['cursor'] = cursor;
 
-      final response = await _dio.get(
+      final response = await dio.get(
         '/feed/home',
         queryParameters: query,
       );
@@ -78,7 +79,7 @@ class FeedRepository {
       final Map<String, dynamic> query = {'per_page': perPage};
       if (cursor != null) query['cursor'] = cursor;
 
-      final response = await _dio.get(
+      final response = await dio.get(
         '/feed/shop',
         queryParameters: query,
       );
