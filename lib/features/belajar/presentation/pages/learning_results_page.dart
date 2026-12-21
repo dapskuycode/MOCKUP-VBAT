@@ -904,7 +904,20 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
               FilledButton(
                 onPressed: _mutating
                     ? null
-                    : () => _action(() => _repository.issue(c['id'] as int)),
+                    : () => _action(() async {
+                        final certificate = await _repository.issue(
+                          c['id'] as int,
+                        );
+                        if (!mounted) return;
+                        context.push(
+                          '/course-completed',
+                          extra: {
+                            'certificate': certificate,
+                            'courseId': c['id'],
+                            'hardwareUnlocked': hasHs,
+                          },
+                        );
+                      }),
                 style: FilledButton.styleFrom(
                   backgroundColor: tokens.actionPrimary,
                   foregroundColor: tokens.actionOnPrimary,
@@ -1042,29 +1055,6 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  String _formatIssuedDate(String? raw) {
-    if (raw == null || raw.isEmpty) return '';
-    final parsed = DateTime.tryParse(raw)?.toLocal();
-    if (parsed == null) return raw;
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agu',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
-    ];
-    final hh = parsed.hour.toString().padLeft(2, '0');
-    final mm = parsed.minute.toString().padLeft(2, '0');
-    return '${parsed.day} ${months[parsed.month - 1]} ${parsed.year}, $hh.$mm';
-  }
-
   Widget _credential(
     Map<String, dynamic> item,
     SirkuitColors tokens,
@@ -1077,7 +1067,9 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
     final String title = item['title'] as String;
     final String number = item['number'] as String;
     final String learnerName = item['learner_name'] as String;
-    final String issuedLabel = _formatIssuedDate(item['issued_at'] as String?);
+    final String issuedLabel = formatIssuedDate(
+      DateTime.parse(item['issued_at'] as String),
+    );
     final String docHeading = item['type'] == 'course_completion'
         ? 'SERTIFIKAT KOMPETENSI'
         : item['type'] == 'kta'

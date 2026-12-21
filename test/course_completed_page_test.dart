@@ -6,6 +6,10 @@ import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_completed_page.dart';
 
+import 'results_test.dart' show credential;
+
+const link = 'https://contoh.test/verify/0b6f3f0e-6a1c-4a57-9a3e-1f2d3c4b5a69';
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -15,6 +19,8 @@ void main() {
 
   Widget wrapWithRouter({
     int? courseId,
+    bool isPublic = true,
+    bool hardwareUnlocked = true,
     Future<bool> Function(Uri uri)? onLaunchShareUrl,
     Size size = const Size(393, 852),
     ThemeMode themeMode = ThemeMode.light,
@@ -27,15 +33,15 @@ void main() {
         GoRoute(
           path: '/course-completed',
           builder: (_, _) => CourseCompletedPage(
-            learnerName: 'Andi Pratama Wijaya',
-            courseLabel: 'Kelas Android Tingkat Dasar',
-            certificateCourseTitle: 'Teknisi Android Tingkat Dasar',
-            trackLabel: 'Android',
-            predicate: 'Sangat Baik',
-            score: 86,
-            certificateNumber: 'VBAT/AND/2026/00418',
-            verificationUrl: 'https://vbat.id/verify/AND-2026-00418',
+            certificate: {
+              ...credential(),
+              'learner_name': 'Siswa Fixture',
+              'course_title': 'Kelas Fixture',
+              'is_public': isPublic,
+              'verification_url': link,
+            },
             courseId: courseId,
+            hardwareUnlocked: hardwareUnlocked,
             onLaunchShareUrl: onLaunchShareUrl,
           ),
         ),
@@ -46,6 +52,11 @@ void main() {
               'hs_route_${state.uri.queryParameters['courseId'] ?? 'all'}',
             ),
           ),
+        ),
+        GoRoute(
+          path: '/verify/:code',
+          builder: (_, state) =>
+              Scaffold(body: Text('verify_${state.pathParameters['code']}')),
         ),
         GoRoute(
           path: '/certificate',
@@ -76,11 +87,9 @@ void main() {
     await tester.pumpWidget(wrapWithRouter());
     await tester.pumpAndSettle();
 
-    expect(find.text('Selamat, Andi!'), findsOneWidget);
+    expect(find.text('Selamat, Siswa!'), findsOneWidget);
     expect(
-      find.text(
-        'Kamu lulus Kelas Android Tingkat Dasar dengan predikat Sangat Baik (nilai 86).',
-      ),
+      find.text('Kamu lulus Kelas Fixture.'),
       findsOneWidget,
     );
     expect(find.text('SERTIFIKAT KOMPETENSI'), findsOneWidget);
@@ -89,19 +98,20 @@ void main() {
     );
     expect(certHeading.style?.fontFamily, 'Cinzel');
     final Text recipientText = tester.widget<Text>(
-      find.text('Andi Pratama Wijaya'),
+      find.text('Siswa Fixture'),
     );
     expect(recipientText.style?.fontFamily, 'PlayfairDisplay');
-    expect(find.text('Nomor  VBAT/AND/2026/00418'), findsOneWidget);
-    expect(find.text('Andi Pratama Wijaya'), findsOneWidget);
-    expect(find.text('Teknisi Android Tingkat Dasar'), findsOneWidget);
+    expect(find.text('Nomor  VBAT-FIXTURE'), findsOneWidget);
+    expect(find.text('Siswa Fixture'), findsOneWidget);
+    expect(find.text('Kelas Fixture'), findsOneWidget);
     expect(find.text('Tomi'), findsOneWidget);
-    expect(find.text('Nama Direktur'), findsOneWidget);
+    expect(find.text('Nama Direktur'), findsNothing);
+    expect(find.text('11 Nov 2026, 17.00'), findsNWidgets(2));
     expect(find.text('VERIFIKASI KEASLIAN'), findsOneWidget);
-    expect(find.text('https://vbat.id/verify/AND-2026-00418'), findsOneWidget);
+    expect(find.text(link), findsOneWidget);
 
     expect(
-      find.text('Hardware Solution Android sekarang terbuka'),
+      find.text('Hardware Solution Kelas Fixture sekarang terbuka'),
       findsOneWidget,
     );
     expect(find.text('Buka ›'), findsOneWidget);
@@ -119,7 +129,7 @@ void main() {
     await tester.pumpWidget(wrapWithRouter(courseId: 12));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Hardware Solution Android sekarang terbuka'));
+    await tester.tap(find.text('Hardware Solution Kelas Fixture sekarang terbuka'));
     await tester.pumpAndSettle();
 
     expect(find.text('hs_route_12'), findsOneWidget);
@@ -147,8 +157,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(attemptedUri?.host, 'wa.me');
+    expect(attemptedUri?.queryParameters['text'], contains(link));
     expect(
-      find.text('Teks kelulusan & tautan sertifikat disalin untuk dibagikan.'),
+      find.text('Teks kelulusan disalin untuk dibagikan.'),
       findsOneWidget,
     );
 
@@ -156,6 +167,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('certificate_route'), findsOneWidget);
+  });
+
+  testWidgets('a public certificate opens its verification page', (
+    tester,
+  ) async {
+    await tester.pumpWidget(wrapWithRouter());
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(link));
+    await tester.tap(find.text(link));
+    await tester.pumpAndSettle();
+    expect(find.text('verify_VBAT-FIXTURE'), findsOneWidget);
+  });
+
+  testWidgets('a private certificate shares no link that nobody can open', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(393, 852));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    Uri? shared;
+    await tester.pumpWidget(
+      wrapWithRouter(
+        isPublic: false,
+        hardwareUnlocked: false,
+        onLaunchShareUrl: (uri) async {
+          shared = uri;
+          return true;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(link), findsNothing);
+    expect(find.textContaining('Hardware Solution'), findsNothing);
+    await tester.tap(find.text('Bagikan ke WhatsApp'));
+    await tester.pumpAndSettle();
+    expect(shared!.queryParameters['text'], isNot(contains('http')));
   });
 
   testWidgets('06a reflows cleanly in dark mode, tablet, and 200% text scale', (
@@ -169,7 +215,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Selamat, Andi!'), findsOneWidget);
+    expect(find.text('Selamat, Siswa!'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.binding.setSurfaceSize(const Size(820, 1180));

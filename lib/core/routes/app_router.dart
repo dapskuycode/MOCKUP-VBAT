@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
 // Pages Import
@@ -302,43 +303,30 @@ class AppRouter {
       ),
       GoRoute(
         path: '/course-completed',
+        // The certificate travels in `extra`; without it, show the saved ones.
+        redirect: (context, state) {
+          final extra = state.extra;
+          return extra is Map<String, dynamic> &&
+                  extra['certificate'] is Map<String, dynamic>
+              ? null
+              : '/certificate';
+        },
         builder: (context, state) {
-          final extra = state.extra is Map<String, dynamic>
-              ? state.extra as Map<String, dynamic>
-              : const <String, dynamic>{};
+          final extra = state.extra as Map<String, dynamic>;
           return CourseCompletedPage(
-            learnerName:
-                extra['learnerName'] as String? ?? 'Andi Pratama Wijaya',
-            courseLabel:
-                extra['courseLabel'] as String? ??
-                'Kelas Android Tingkat Dasar',
-            certificateCourseTitle:
-                extra['certificateCourseTitle'] as String? ??
-                'Teknisi Android Tingkat Dasar',
-            trackLabel: extra['trackLabel'] as String? ?? 'Android',
-            predicate: extra['predicate'] as String? ?? 'Sangat Baik',
-            score: extra['score'] as int? ?? 86,
-            certificateNumber:
-                extra['certificateNumber'] as String? ?? 'VBAT/AND/2026/00418',
-            verificationUrl:
-                extra['verificationUrl'] as String? ??
-                'https://vbat.id/verify/AND-2026-00418',
+            certificate: extra['certificate'] as Map<String, dynamic>,
             courseId: extra['courseId'] as int?,
+            hardwareUnlocked: extra['hardwareUnlocked'] == true,
           );
         },
       ),
       GoRoute(
-        path: '/verify-certificate',
-        builder: (context, state) => _buildVerifyPage(state),
-      ),
-      GoRoute(
         path: '/verify/:code',
-        builder: (context, state) => _buildVerifyPage(
-          state,
-          codeOverride: state.pathParameters['code'],
-        ),
-      ),
-      GoRoute(path: '/quiz', builder: (context, state) => const QuizPage()),
+        builder: (context, state) {
+          final code = state.pathParameters['code'] ?? '';
+          return CertificateVerificationPage(key: ValueKey(code), code: code);
+        },
+      ),      GoRoute(path: '/quiz', builder: (context, state) => const QuizPage()),
       GoRoute(
         path: '/free-course',
         builder: (context, state) => const FreeCoursePage(),
@@ -475,41 +463,4 @@ class AppRouter {
     return value is int ? value : null;
   }
 
-  static CertificateVerificationPage _buildVerifyPage(
-    GoRouterState state, {
-    String? codeOverride,
-  }) {
-    final extra = state.extra is Map<String, dynamic>
-        ? state.extra as Map<String, dynamic>
-        : const <String, dynamic>{};
-    final String code =
-        codeOverride ?? (extra['code'] as String? ?? 'AND-2026-00418');
-    return CertificateVerificationPage(
-      code: code,
-      learnerName: extra['learnerName'] as String? ?? 'Andi Pratama Wijaya',
-      courseTitle:
-          extra['courseTitle'] as String? ?? 'Teknisi Android Tingkat Dasar',
-      certificateNumber:
-          extra['certificateNumber'] as String? ?? 'VBAT/AND/2026/00418',
-      issuedDateShort:
-          extra['issuedDateShort'] as String? ?? '12 Desember 2026',
-      issuedPlaceDate:
-          extra['issuedPlaceDate'] as String? ?? 'Jakarta, 12 Desember 2026',
-      issuedTimestamp:
-          extra['issuedTimestamp'] as String? ?? '12 Desember 2026, 10.42 WIB',
-      signedAtStamp:
-          extra['signedAtStamp'] as String? ??
-          'Ditandatangani secara elektronik · 12/12/2026 10.42 WIB',
-      documentHash:
-          extra['documentHash'] as String? ??
-          '9f2c7a41 b3d0e85c 61fa2c97 e08b4d13',
-      predicateLabel: extra['predicateLabel'] as String? ?? 'Sangat Baik (86)',
-      competencySummary:
-          extra['competencySummary'] as String? ??
-          '30 materi pokok dan 14 jam pelatihan, serta lulus ujian pilihan ganda, uraian, dan studi kasus dengan predikat Sangat Baik (nilai 86). Kompetensi: membaca skema, analisis jalur power, diagnosa HP mati total, dan penggantian komponen SMD.',
-      verificationUrl:
-          extra['verificationUrl'] as String? ?? 'https://vbat.id/verify/$code',
-      isValid: extra['isValid'] as bool? ?? true,
-    );
-  }
 }

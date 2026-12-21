@@ -8,12 +8,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/config/app_config.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/features/belajar/data/repositories/results_repository.dart';
+import 'package:vbat_ponsel/features/belajar/presentation/pages/course_completed_page.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_results_page.dart';
 import 'auth_session_test.dart' show FixtureAdapter, jsonBody, profile;
 
@@ -235,7 +237,7 @@ void main() {
         'data': credential()
           ..['verification_url'] = 'https://outside.invalid/verify/$token',
       });
-      await repository.issue(4);
+      expect((await repository.issue(4))['verification_url'], isNull);
       await repository.visibility(9, true);
     });
   });
@@ -298,6 +300,49 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+  testWidgets('issuing a certificate opens the completion page with it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, _) => LearningResultsPage(repository: repository),
+            ),
+            GoRoute(
+              path: '/course-completed',
+              builder: (_, state) {
+                final extra = state.extra as Map<String, dynamic>;
+                return CourseCompletedPage(
+                  certificate: extra['certificate'] as Map<String, dynamic>,
+                  courseId: extra['courseId'] as int?,
+                  hardwareUnlocked: extra['hardwareUnlocked'] == true,
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final dashboard = adapter.respond;
+    adapter.respond = (r) => r.method == 'POST'
+        ? jsonBody({
+            'success': true,
+            'data': credential()..['course_title'] = 'Kelas Fixture',
+          })
+        : dashboard(r);
+    await tester.ensureVisible(find.text('Terbitkan sertifikat'));
+    await tester.tap(find.text('Terbitkan sertifikat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selamat, Siswa!'), findsOneWidget);
+    expect(find.text('Kamu lulus Kelas Fixture.'), findsOneWidget);
+    expect(find.text('Nomor  VBAT-FIXTURE'), findsOneWidget);
+    expect(find.textContaining('sekarang terbuka'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('private credentials permit privacy changes without a fake QR', (
     tester,
   ) async {

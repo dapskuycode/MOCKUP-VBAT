@@ -9,52 +9,56 @@ import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 
+/// Tanggal terbit dalam WIB, misalnya `12 Des 2026, 10.42`.
+String formatIssuedDate(DateTime date) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  final wib = date.toUtc().add(const Duration(hours: 7));
+  final hh = wib.hour.toString().padLeft(2, '0');
+  final mm = wib.minute.toString().padLeft(2, '0');
+  return '${wib.day} ${months[wib.month - 1]} ${wib.year}, $hh.$mm';
+}
+
 /// Halaman `06a Selamat · kelas selesai · Compact` (Figma `150:6270`).
 class CourseCompletedPage extends StatelessWidget {
-  final String learnerName;
-  final String courseLabel;
-  final String certificateCourseTitle;
-  final String trackLabel;
-  final String predicate;
-  final int score;
-  final String certificateNumber;
-  final String competencySummary;
-  final String issuedPlaceDate;
-  final String issuedTimestamp;
-  final String signedAtStamp;
-  final String documentHash;
-  final String verificationUrl;
+  /// Hasil `ResultsRepository.issue`.
+  final Map<String, dynamic> certificate;
   final int? courseId;
+  final bool hardwareUnlocked;
   final Future<bool> Function(Uri uri)? onLaunchShareUrl;
 
   const CourseCompletedPage({
     super.key,
-    this.learnerName = 'Peserta VBAT',
-    this.courseLabel = 'Kelas VBAT',
-    this.certificateCourseTitle = 'Pelatihan Teknisi VBAT',
-    this.trackLabel = 'VBAT',
-    this.predicate = 'Lulus',
-    this.score = 0,
-    this.certificateNumber = '—',
-    this.competencySummary = '',
-    this.issuedPlaceDate = '—',
-    this.issuedTimestamp = '—',
-    this.signedAtStamp = 'Ditandatangani secara elektronik',
-    this.documentHash = '—',
-    this.verificationUrl = '',
+    required this.certificate,
     this.courseId,
+    this.hardwareUnlocked = false,
     this.onLaunchShareUrl,
   });
 
-  String get _firstName {
-    final trimmed = learnerName.trim();
-    if (trimmed.isEmpty) return 'Teknisi';
-    return trimmed.split(RegExp(r'\s+')).first;
-  }
+  String get _learnerName => certificate['learner_name'] as String;
+  String get _number => certificate['number'] as String;
+  String get _courseTitle =>
+      (certificate['course_title'] ?? certificate['title']) as String;
 
+  /// Null while the certificate is private: the link would not open for anyone.
+  String? get _publicLink => certificate['is_public'] == true
+      ? certificate['verification_url'] as String?
+      : null;
   Future<void> _shareToWhatsApp(BuildContext context) async {
     final String shareText =
-        'Saya baru saja lulus $courseLabel di VBAT Ponsel dengan predikat $predicate (nilai $score)! Cek keaslian sertifikat: $verificationUrl';
+        'Saya baru saja lulus $_courseTitle di VBAT Ponsel!${_publicLink == null ? '' : ' Cek keaslian sertifikat: $_publicLink'}';
     final Uri waUri = Uri.https('wa.me', '/', {'text': shareText});
     bool launched = false;
     try {
@@ -68,7 +72,7 @@ class CourseCompletedPage extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Teks kelulusan & tautan sertifikat disalin untuk dibagikan.',
+            'Teks kelulusan disalin untuk dibagikan.',
           ),
         ),
       );
@@ -78,6 +82,9 @@ class CourseCompletedPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final SirkuitColors tokens = ThemeManager.tokens(context);
+    final String issued = formatIssuedDate(
+      DateTime.parse(certificate['issued_at'] as String),
+    );
     final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
 
     return Scaffold(
@@ -104,7 +111,7 @@ class CourseCompletedPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Text(
-                          'Selamat, $_firstName!',
+                          'Selamat, ${_learnerName.trim().split(RegExp(r'\s+')).first}!',
                           textAlign: TextAlign.center,
                           style: SirkuitTypography.titleLg(tokens.textPrimary)
                               .copyWith(
@@ -115,7 +122,7 @@ class CourseCompletedPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 18),
                         Text(
-                          'Kamu lulus $courseLabel dengan predikat $predicate (nilai $score).',
+                          'Kamu lulus $_courseTitle.',
                           textAlign: TextAlign.center,
                           style: SirkuitTypography.bodyMd(
                             tokens.textSecondary,
@@ -123,33 +130,20 @@ class CourseCompletedPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 18),
                         CertificateA4PreviewCard(
-                          learnerName: learnerName,
-                          courseTitle: certificateCourseTitle,
-                          certificateNumber: certificateNumber,
-                          competencySummary: competencySummary,
-                          issuedPlaceDate: issuedPlaceDate,
-                          issuedTimestamp: issuedTimestamp,
-                          signedAtStamp: signedAtStamp,
-                          documentHash: documentHash,
-                          verificationUrl: verificationUrl,
-                          onTapVerificationUrl: () => context.push(
-                            '/verify-certificate',
-                            extra: {
-                              'learnerName': learnerName,
-                              'courseTitle': certificateCourseTitle,
-                              'certificateNumber': certificateNumber,
-                              'issuedPlaceDate': issuedPlaceDate,
-                              'issuedTimestamp': issuedTimestamp,
-                              'signedAtStamp': signedAtStamp,
-                              'documentHash': documentHash,
-                              'predicateLabel': '$predicate ($score)',
-                              'competencySummary': competencySummary,
-                              'verificationUrl': verificationUrl,
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        _buildHardwareUnlockedBanner(context, tokens),
+                          learnerName: _learnerName,
+                          courseTitle: _courseTitle,
+                          certificateNumber: _number,
+                          issuedPlaceDate: issued,
+                          issuedTimestamp: issued,
+                          verificationUrl: _publicLink,
+                          onTapVerificationUrl: _publicLink == null
+                              ? null
+                              : () => context.push(
+                                  '/verify/${Uri.encodeComponent(_number)}',
+                                ),
+                        ),                        const SizedBox(height: 18),
+                        if (hardwareUnlocked)
+                          _buildHardwareUnlockedBanner(context, tokens),
                         if (largeText)
                           const SizedBox(height: 24)
                         else
@@ -197,7 +191,7 @@ class CourseCompletedPage extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Hardware Solution $trackLabel sekarang terbuka',
+                  'Hardware Solution $_courseTitle sekarang terbuka',
                   style: SirkuitTypography.labelMd(
                     tokens.textPrimary,
                   ).copyWith(fontSize: 13, fontWeight: FontWeight.w600),
@@ -298,11 +292,11 @@ class CertificateA4PreviewCard extends StatelessWidget {
     required this.learnerName,
     required this.courseTitle,
     required this.certificateNumber,
-    required this.competencySummary,
+    this.competencySummary = '',
     required this.issuedPlaceDate,
     required this.issuedTimestamp,
-    required this.signedAtStamp,
-    required this.documentHash,
+    this.signedAtStamp = 'Ditandatangani secara elektronik',
+    this.documentHash = '—',
     this.verificationUrl,
     this.onTapVerificationUrl,
   });
@@ -592,16 +586,6 @@ class CertificateA4PreviewCard extends StatelessWidget {
                         color: const Color(0xFF0F1729),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
-                        'Nama Direktur',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 4.301,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F1729),
-                        ),
-                      ),
                       const Text(
                         'Direktur, LPK Quantum',
                         textAlign: TextAlign.center,

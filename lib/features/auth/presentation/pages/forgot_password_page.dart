@@ -108,7 +108,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       SirkuitTextField(
                         controller: _emailController,
                         label: 'Email',
-                        hintText: 'andi@example.com',
+                        hintText: 'nama@email.com',
                         errorText: _errorText,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.done,

@@ -15,6 +15,24 @@ class ResultsPageData {
   const ResultsPageData(this.items, this.page, this.lastPage);
 }
 
+/// What the server tells anyone about a certificate its owner made public.
+class CertificateCheck {
+  final String learnerName, courseTitle, number, type;
+  final DateTime issuedAt;
+  final DateTime? expiresAt;
+  final bool isValid, isRevoked;
+  const CertificateCheck({
+    required this.learnerName,
+    required this.courseTitle,
+    required this.number,
+    required this.type,
+    required this.issuedAt,
+    required this.expiresAt,
+    required this.isValid,
+    required this.isRevoked,
+  });
+}
+
 class ResultsRepository {
   final ApiClient api;
   ResultsRepository(this.api);
@@ -55,10 +73,54 @@ class ResultsRepository {
         if (_id(d['page']) != page) throw const FormatException();
         return ResultsPageData(rows, page, _id(d['last_page']));
       });
-  Future<void> issue(int courseId) => _guard(() async {
+  Future<Map<String, dynamic>> issue(int courseId) => _guard(() async {
     final r = await api.post('/lms/courses/$courseId/certificate');
-    _credential(_data(r.data));
+    final d = _data(r.data);
+    _credential(d);
+    await _hideUntrustedLinks([d]);
+    return d;
   });
+
+  /// Works without an account. Null means the server does not know [code] or
+  /// its owner keeps the certificate private.
+  Future<CertificateCheck?> verify(String code) async {
+    // The QR holds a token; people type the printed number.
+    final byToken = _uuid.hasMatch(code);
+    try {
+      final r = await api.get(
+        byToken
+            ? '/lms/credentials/verify/$code'
+            : '/certificates/verify/${Uri.encodeComponent(code)}',
+      );
+      final d = _data(r.data);
+      final expires = d['expires_at'] as String?;
+      final expiresAt = expires == null ? null : DateTime.parse(expires);
+      final isValid = d['is_valid'] as bool;
+      return CertificateCheck(
+        learnerName: _text(d[byToken ? 'learner_name' : 'user_name']),
+        courseTitle: _text(d['course_title'] ?? d['title']),
+        number: _text(d[byToken ? 'number' : 'certificate_number']),
+        type: _text(d['type']),
+        issuedAt: DateTime.parse(d['issued_at'] as String),
+        expiresAt: expiresAt,
+        isValid: isValid,
+        // Only the token endpoint sends a status.
+        isRevoked:
+            d['status'] == 'revoked' ||
+            (!isValid &&
+                (expiresAt == null || expiresAt.isAfter(DateTime.now()))),
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      throw const ResultsFailure(
+        'Sertifikat belum dapat diperiksa. Periksa koneksi lalu coba lagi.',
+      );
+    } catch (_) {
+      throw const ResultsFailure(
+        'Jawaban server tidak dapat dibaca. Coba lagi beberapa saat lagi.',
+      );
+    }
+  }
   Future<void> visibility(int id, bool visible) => _guard(() async {
     final r = await api.post(
       '/lms/credentials/$id/visibility',

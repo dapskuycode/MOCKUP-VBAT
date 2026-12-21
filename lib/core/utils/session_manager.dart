@@ -83,7 +83,7 @@ class SessionManager {
 
   // Demographic & Profile state for admin analytics
   static final ValueNotifier<String> userNameNotifier = ValueNotifier<String>(
-    "Andi Teknisi",
+    "",
   );
   static String get userName => userNameNotifier.value;
   static set userName(String? val) {

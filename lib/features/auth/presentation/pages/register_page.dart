@@ -149,7 +149,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       SirkuitTextField(
                         controller: _nameController,
                         label: 'Nama lengkap (untuk sertifikat)',
-                        hintText: 'Andi Pratama Wijaya',
+                        hintText: 'Nama lengkap',
                         helperText: 'Dicetak permanen di sertifikat & KTA',
                         keyboardType: TextInputType.name,
                         textInputAction: TextInputAction.next,
@@ -158,7 +158,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       SirkuitTextField(
                         controller: _emailController,
                         label: 'Email',
-                        hintText: 'andi@example.com',
+                        hintText: 'nama@email.com',
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                       ),

@@ -1,49 +1,68 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
 import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
+import 'package:vbat_ponsel/core/widgets/sirkuit_state_view.dart';
+import 'package:vbat_ponsel/features/belajar/data/repositories/results_repository.dart';
 import 'package:vbat_ponsel/features/belajar/presentation/pages/course_completed_page.dart';
 
 /// Halaman `06c Verifikasi sertifikat · halaman web publik · Compact` (Figma `150:6368`).
-class CertificateVerificationPage extends StatelessWidget {
+class CertificateVerificationPage extends StatefulWidget {
+  /// Token dari QR atau nomor sertifikat.
   final String code;
-  final String learnerName;
-  final String courseTitle;
-  final String certificateNumber;
-  final String issuedDateShort;
-  final String issuedPlaceDate;
-  final String issuedTimestamp;
-  final String signedAtStamp;
-  final String documentHash;
-  final String predicateLabel;
-  final String competencySummary;
-  final String verificationUrl;
-  final bool isValid;
+  final ResultsRepository? repository;
 
   const CertificateVerificationPage({
     super.key,
-    this.code = '',
-    this.learnerName = 'Peserta VBAT',
-    this.courseTitle = 'Pelatihan Teknisi VBAT',
-    this.certificateNumber = '—',
-    this.issuedDateShort = '—',
-    this.issuedPlaceDate = '—',
-    this.issuedTimestamp = '—',
-    this.signedAtStamp = 'Ditandatangani secara elektronik',
-    this.documentHash = '—',
-    this.predicateLabel = '—',
-    this.competencySummary = '',
-    this.verificationUrl = '',
-    this.isValid = false,
+    required this.code,
+    this.repository,
   });
 
-  String get _addressBarLabel {
-    final url = verificationUrl.trim().isNotEmpty
-        ? verificationUrl.trim()
-        : '${AppConfigStore.publicWebUrl}/verify/$code';
-    return url.replaceFirst(RegExp(r'^https?://'), '');
+  @override
+  State<CertificateVerificationPage> createState() =>
+      _CertificateVerificationPageState();
+}
+
+class _CertificateVerificationPageState
+    extends State<CertificateVerificationPage> {
+  late final ResultsRepository _repository =
+      widget.repository ?? ResultsRepository(ApiClient(dio: Dio()));
+  late final String _code = widget.code.trim();
+  bool _loading = true;
+  String? _error;
+  CertificateCheck? _certificate;
+
+  String get _url =>
+      '${AppConfigStore.publicWebUrl}/verify/${Uri.encodeComponent(_code)}';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    CertificateCheck? certificate;
+    String? error;
+    try {
+      certificate = await _repository.verify(_code);
+    } on ResultsFailure catch (e) {
+      error = e.message;
+    }
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _error = error;
+      _certificate = certificate;
+    });
   }
 
   @override
@@ -53,6 +72,7 @@ class CertificateVerificationPage extends StatelessWidget {
     final bool canPop = Navigator.of(context).canPop();
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final bool isCompact = !SirkuitBreakpoints.useNavRail(screenWidth);
+    final CertificateCheck? certificate = _certificate;
 
     return Scaffold(
       backgroundColor: tokens.bgCanvas,
@@ -72,29 +92,53 @@ class CertificateVerificationPage extends StatelessWidget {
                 children: [
                   _buildIssuerLogos(tokens),
                   const SizedBox(height: 16),
-                  _buildStatusBanner(tokens, isDark),
-                  const SizedBox(height: 16),
-                  CertificateA4PreviewCard(
-                    learnerName: learnerName,
-                    courseTitle: courseTitle,
-                    certificateNumber: certificateNumber,
-                    competencySummary: competencySummary,
-                    issuedPlaceDate: issuedPlaceDate,
-                    issuedTimestamp: issuedTimestamp,
-                    signedAtStamp: signedAtStamp,
-                    documentHash: documentHash,
-                    verificationUrl: verificationUrl,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildDetailCard(tokens),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Diterbitkan oleh VBAT Ponsel bersama LPK Quantum. Data di halaman ini harus sama dengan sertifikat yang kamu terima; jika berbeda, sertifikat tersebut tidak sah.',
-                    textAlign: TextAlign.center,
-                    style: SirkuitTypography.bodySm(
-                      tokens.textTertiary,
-                    ).copyWith(fontSize: 11),
-                  ),
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          semanticsLabel: 'Memeriksa sertifikat',
+                        ),
+                      ),
+                    )
+                  else if (_error != null)
+                    SirkuitStatePresets.serverError(
+                      message: _error,
+                      onRetry: _load,
+                    )
+                  else if (certificate == null)
+                    const SirkuitStateView(
+                      icon: SirkuitIconName.search,
+                      hue: SirkuitIconHue.blue,
+                      largeIllustration: true,
+                      title: 'Sertifikat tidak ditemukan',
+                      description:
+                          'Kode ini tidak terdaftar, atau pemiliknya belum mengizinkan verifikasi publik. Periksa kembali kode pada sertifikat.',
+                    )
+                  else ...[
+                    _buildStatusBanner(tokens, isDark, certificate),
+                    const SizedBox(height: 16),
+                    if (certificate.type == 'course_completion') ...[
+                      CertificateA4PreviewCard(
+                        learnerName: certificate.learnerName,
+                        courseTitle: certificate.courseTitle,
+                        certificateNumber: certificate.number,
+                        issuedPlaceDate: formatIssuedDate(certificate.issuedAt),
+                        issuedTimestamp: formatIssuedDate(certificate.issuedAt),
+                        verificationUrl: _url,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    _buildDetailCard(tokens, certificate),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Diterbitkan oleh VBAT Ponsel bersama LPK Quantum. Data di halaman ini harus sama dengan sertifikat yang kamu terima; jika berbeda, sertifikat tersebut tidak sah.',
+                      textAlign: TextAlign.center,
+                      style: SirkuitTypography.bodySm(
+                        tokens.textTertiary,
+                      ).copyWith(fontSize: 11),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -103,7 +147,6 @@ class CertificateVerificationPage extends StatelessWidget {
       ),
     );
   }
-
   Widget _buildAddressHeader(
     BuildContext context,
     SirkuitColors tokens,
@@ -160,7 +203,7 @@ class CertificateVerificationPage extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          _addressBarLabel,
+                          _url.replaceFirst(RegExp(r'^https?://'), ''),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: SirkuitTypography.labelMd(
@@ -202,7 +245,12 @@ class CertificateVerificationPage extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusBanner(SirkuitColors tokens, bool isDark) {
+  Widget _buildStatusBanner(
+    SirkuitColors tokens,
+    bool isDark,
+    CertificateCheck certificate,
+  ) {
+    final bool isValid = certificate.isValid;
     final Color bgColor = isValid
         ? (isDark ? const Color(0xFF0E2D1F) : const Color(0xFFE5F7ED))
         : (isDark ? const Color(0xFF36141A) : const Color(0xFFFEE2E2));
@@ -238,7 +286,9 @@ class CertificateVerificationPage extends StatelessWidget {
                 Text(
                   isValid
                       ? 'Sertifikat ini asli dan valid'
-                      : 'Sertifikat tidak valid atau dicabut',
+                      : certificate.isRevoked
+                      ? 'Sertifikat dicabut'
+                      : 'Masa berlaku sertifikat berakhir',
                   style: SirkuitTypography.titleSm(
                     titleColor,
                   ).copyWith(fontSize: 15, fontWeight: FontWeight.w700),
@@ -246,8 +296,8 @@ class CertificateVerificationPage extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   isValid
-                      ? 'Tanda tangan digital cocok dengan data penerbit.'
-                      : 'Dokumen ini tidak cocok atau telah dinonaktifkan oleh penerbit.',
+                      ? 'Terdaftar resmi di VBAT Ponsel.'
+                      : 'Sertifikat ini tidak berlaku lagi.',
                   style: SirkuitTypography.bodySm(
                     subtitleColor,
                   ).copyWith(fontSize: 12),
@@ -260,7 +310,15 @@ class CertificateVerificationPage extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailCard(SirkuitColors tokens) {
+  Widget _buildDetailCard(SirkuitColors tokens, CertificateCheck certificate) {
+    final DateTime? expiresAt = certificate.expiresAt;
+    final String status = certificate.isRevoked
+        ? 'Dicabut'
+        : expiresAt == null
+        ? 'Aktif, berlaku selamanya'
+        : certificate.isValid
+        ? 'Aktif sampai ${formatIssuedDate(expiresAt)}'
+        : 'Berakhir ${formatIssuedDate(expiresAt)}';
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -270,43 +328,19 @@ class CertificateVerificationPage extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _detailRow(tokens: tokens, label: 'Nama', value: learnerName),
+          _detailRow(tokens: tokens, label: 'Nama', value: certificate.learnerName),
           Divider(height: 1, color: tokens.borderDefault),
-          _detailRow(tokens: tokens, label: 'Kelas', value: courseTitle),
+          _detailRow(tokens: tokens, label: 'Kelas', value: certificate.courseTitle),
           Divider(height: 1, color: tokens.borderDefault),
-          _detailRow(tokens: tokens, label: 'Nomor', value: certificateNumber),
-          Divider(height: 1, color: tokens.borderDefault),
-          _detailRow(tokens: tokens, label: 'Terbit', value: issuedDateShort),
-          Divider(height: 1, color: tokens.borderDefault),
-          _detailRow(tokens: tokens, label: 'ID dokumen', value: documentHash),
-          Divider(height: 1, color: tokens.borderDefault),
-          _detailRow(tokens: tokens, label: 'Predikat', value: predicateLabel),
+          _detailRow(tokens: tokens, label: 'Nomor', value: certificate.number),
           Divider(height: 1, color: tokens.borderDefault),
           _detailRow(
             tokens: tokens,
-            label: 'Ditandatangani',
-            value: 'Tomi · Instruktur Utama',
-          ),
-          _detailRow(
-            tokens: tokens,
-            label: '',
-            value: 'Direktur LPK Quantum',
+            label: 'Terbit',
+            value: formatIssuedDate(certificate.issuedAt),
           ),
           Divider(height: 1, color: tokens.borderDefault),
-          _detailRow(
-            tokens: tokens,
-            label: 'Status',
-            value: isValid ? 'Aktif, berlaku selamanya' : 'Dicabut / Tidak aktif',
-          ),
-          Divider(height: 1, color: tokens.borderDefault),
-          _detailRow(
-            tokens: tokens,
-            label: 'Integritas',
-            value: isValid
-                ? 'Tanda tangan cocok, dokumen tidak diubah'
-                : 'Verifikasi tanda tangan digital gagal',
-          ),
-        ],
+          _detailRow(tokens: tokens, label: 'Status', value: status),        ],
       ),
     );
   }

@@ -161,7 +161,7 @@ class _LoginPageState extends State<LoginPage> {
                       SirkuitTextField(
                         controller: _emailController,
                         label: 'Email',
-                        hintText: 'andi@example.com',
+                        hintText: 'nama@email.com',
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                       ),
