@@ -361,39 +361,122 @@ class OfflineMediaManager {
           (uid != null && data['owner'] != uid)) {
         throw StateError('other_session');
       }
-      _offlineOwner = data['owner'] as int;
-      _boundTokenHash = data['token_hash'] as String;
-      _seen = DateTime.tryParse(data['seen']?.toString() ?? '');
-      _licenses.clear();
-      _syncQueue.clear();
-      for (final raw in data['licenses'] as List) {
-        final map = Map<String, dynamic>.from(raw as Map);
-        final name = map['file']?.toString();
-        if (name == null || !OfflineVault.file(name).existsSync()) continue;
-        final l = OfflinePdfLicense.fromServerMap(
-          map,
-          fallbackUserId: _offlineOwner!,
-          localFilePath: OfflineVault.file(name).path,
-        );
-        if (l.userId == _offlineOwner && l.deviceId == currentDeviceId) {
-          _licenses[_keyFor(l.userId, l.deviceId, l.materialId)] = l;
-        }
-      }
-      for (final raw in data['events'] as List) {
-        final e = OfflineSyncEvent.fromMap(Map<String, dynamic>.from(raw));
-        if (e.userId == _offlineOwner && e.deviceId == currentDeviceId) {
-          _syncQueue.add(e);
-        }
-      }
-      OfflineVault.sweep({
-        OfflineVault.manifestName,
-        for (final l in _licenses.values) l.fileName!,
-      });
-      _changed();
+      _load(data);
     } catch (_) {
       // Another account, a changed file, a lost key or an older format.
       await clearForSession();
     }
+  }
+
+  static void _load(Map<String, dynamic> data) {
+    _offlineOwner = data['owner'] as int;
+    _boundTokenHash = data['token_hash'] as String;
+    _seen = DateTime.tryParse(data['seen']?.toString() ?? '');
+    _licenses.clear();
+    _syncQueue.clear();
+    for (final raw in data['licenses'] as List) {
+      final map = Map<String, dynamic>.from(raw as Map);
+      final name = map['file']?.toString();
+      if (name == null || !OfflineVault.file(name).existsSync()) continue;
+      final l = OfflinePdfLicense.fromServerMap(
+        map,
+        fallbackUserId: _offlineOwner!,
+        localFilePath: OfflineVault.file(name).path,
+      );
+      if (l.userId == _offlineOwner && l.deviceId == currentDeviceId) {
+        _licenses[_keyFor(l.userId, l.deviceId, l.materialId)] = l;
+      }
+    }
+    for (final raw in data['events'] as List) {
+      final e = OfflineSyncEvent.fromMap(Map<String, dynamic>.from(raw));
+      if (e.userId == _offlineOwner && e.deviceId == currentDeviceId) {
+        _syncQueue.add(e);
+      }
+    }
+    OfflineVault.sweep({
+      OfflineVault.manifestName,
+      for (final l in _licenses.values) l.fileName!,
+    });
+    _changed();
+  }
+
+  /// After a sign-in. The same account keeps its library and unsent reading
+  /// under the new token. Another account's licenses are freed with the token
+  /// they were bound to, where it still works, and its data is deleted. Then
+  /// licenses the server still counts for this device but the phone lost
+  /// (after a 401, for example) are freed too.
+  static Future<void> adoptSession({String? previousToken}) async {
+    final uid = SessionManager.userId;
+    final token = SessionManager.currentToken;
+    if (uid == null || token == null) return;
+    clearMemory();
+    final epoch = _epoch;
+    Map<String, dynamic>? data;
+    try {
+      await OfflineVault.open(override: storageRootOverride);
+      if (await OfflineVault.loadKey(create: false)) {
+        data = OfflineVault.readManifest();
+      }
+    } catch (_) {}
+    if (epoch != _epoch) return;
+    if (data != null &&
+        data['owner'] == uid &&
+        data['origin'] == SessionManager.apiBaseUrl) {
+      try {
+        _load(data);
+        _boundTokenHash = _fingerprint(token);
+        _persist();
+      } catch (_) {
+        await clearForSession();
+      }
+    } else {
+      if (data != null &&
+          previousToken != null &&
+          data['token_hash'] == _fingerprint(previousToken)) {
+        await _revokeIds(
+          [
+            for (final l in data['licenses'] as List)
+              (l as Map)['license_id'].toString(),
+          ],
+          'account_switch',
+          previousToken,
+        );
+      }
+      await clearForSession();
+    }
+    await reconcileWithServer();
+    unawaited(syncWhenOnline());
+  }
+
+  /// Frees the licenses the server counts for this device that the phone no
+  /// longer has, so they stop filling the quota.
+  static Future<void> reconcileWithServer() async {
+    if (!SessionManager.isLoggedIn.value) return;
+    final epoch = _epoch;
+    try {
+      final res = await _client().get(
+        '/lms/offline/licenses',
+        queryParameters: {'device_id': currentDeviceId},
+      );
+      if (epoch != _epoch) return;
+      final kept = {
+        for (final l in activeLicensesForCurrentUser) l.licenseId,
+      };
+      final rows = _data(res.data)['licenses'];
+      await _revokeIds(
+        [
+          if (rows is List)
+            for (final r in rows.whereType<Map>())
+              if (r['status'] == 'active' &&
+                  r['device_id'] == currentDeviceId &&
+                  !kept.contains(r['license_id']) &&
+                  !_downloading.contains(_int(r['material_id'])))
+                r['license_id'].toString(),
+        ],
+        'client_missing',
+        null,
+      );
+    } catch (_) {}
   }
 
   /// The server keeps one push token and one license slot per device, so every install needs its own id.
@@ -582,6 +665,30 @@ class OfflineMediaManager {
     String title = 'Bacaan tersimpan',
     String deviceName = 'VBAT Mobile',
     String appVersion = '1.0.0',
+  }) async {
+    _downloading.add(materialId);
+    try {
+      return await _download(
+        materialId: materialId,
+        materialType: materialType,
+        title: title,
+        deviceName: deviceName,
+        appVersion: appVersion,
+      );
+    } finally {
+      _downloading.remove(materialId);
+    }
+  }
+
+  /// Materials being downloaded now; their new license is not stored yet.
+  static final _downloading = <int>{};
+
+  static Future<OfflinePdfLicense> _download({
+    required int materialId,
+    required String materialType,
+    required String title,
+    required String deviceName,
+    required String appVersion,
   }) async {
     guardMaterialTypeAllowedForOffline(materialType);
     final uid = SessionManager.userId;
@@ -913,30 +1020,43 @@ class OfflineMediaManager {
 
   /// Deletes every download on this phone and frees their server quota.
   static Future<void> removeAll() async {
-    if (SessionManager.isLoggedIn.value) await _revokeAll('client_removed');
+    await _revokeAll('client_removed', SessionManager.sessionToken);
     await clearForSession();
   }
 
   /// Logout: frees this phone's server quota as a best effort; never waits.
-  /// Must run while the session token is still set.
-  static void revokeOnLogout() {
-    if (SessionManager.isLoggedIn.value) unawaited(_revokeAll('logout'));
-  }
+  /// [token] is the one the library belongs to, verified or only restored.
+  static void revokeOnLogout(String? token) =>
+      unawaited(_revokeAll('logout', token));
 
-  // All requests are built now, so they carry the token of this session.
-  static Future<void> _revokeAll(String reason) {
-    final licenses = activeLicensesForCurrentUser;
-    if (licenses.isEmpty) return Future.value();
+  static Future<void> _revokeAll(String reason, String? token) =>
+      _revokeIds(
+        [for (final l in activeLicensesForCurrentUser) l.licenseId],
+        reason,
+        token,
+      );
+
+  /// Best effort, at most 5 seconds. The token goes with each request, so
+  /// requests already sent keep it when the session changes.
+  static Future<void> _revokeIds(
+    List<String> ids,
+    String reason,
+    String? token,
+  ) {
+    token ??= SessionManager.currentToken;
+    if (ids.isEmpty || token == null) return Future.value();
     final dio = _client();
+    final auth = Options(headers: {'Authorization': 'Bearer $token'});
     return Future.wait([
-      for (final l in licenses)
+      for (final id in ids)
         dio
             .post(
-              '/lms/offline/licenses/${l.licenseId}/revoke',
+              '/lms/offline/licenses/$id/revoke',
               data: {'reason': reason},
+              options: auth,
             )
             .then<void>((_) {}, onError: (_) {}),
-    ]);
+    ]).timeout(const Duration(seconds: 5), onTimeout: () => const []);
   }
 
   /// Queues one reading event; it is sent when a verified session is online.

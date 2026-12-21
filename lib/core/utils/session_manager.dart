@@ -71,6 +71,10 @@ class SessionManager {
   /// Token read from storage at startup; kept while the server could not yet
   /// verify it, so the session can be restored later.
   static String? _storedToken;
+
+  /// The verified token, or the one restored at startup that the server could
+  /// not check yet.
+  static String? get sessionToken => currentToken ?? _storedToken;
   static final ValueNotifier<String> userEmailNotifier = ValueNotifier<String>(
     "",
   );
@@ -270,6 +274,7 @@ class SessionManager {
     int? id,
     String? role,
   }) async {
+    final previousToken = sessionToken;
     _sessionVersion++;
     final version = _sessionVersion;
     _clearMemory();
@@ -290,7 +295,7 @@ class SessionManager {
       await prefs.remove(_userIdKey);
       await prefs.remove(_userRoleKey);
       await BookmarkHelper.resetForSession();
-      await OfflineMediaManager.clearForSession();
+      await OfflineMediaManager.adoptSession(previousToken: previousToken);
       final signedIn = version == _sessionVersion && isLoggedIn.value;
       if (signedIn) unawaited(WishlistHelper.loadForCurrentUser());
       return signedIn;
@@ -744,7 +749,9 @@ class SessionManager {
 
   /// Logout: hapus token dari SharedPreferences dan reset status login
   static Future<void> logout({bool revoke = true}) async {
-    final token = currentToken;
+    // A session restored without a signal is not verified, but its token may
+    // still work, so it is revoked too.
+    final token = sessionToken;
     // Started before the session is cleared, because the revoke request needs its token.
     final pushRemoval = Future.wait([
       // The next person on this phone must be able to pick another account.
@@ -753,7 +760,7 @@ class SessionManager {
       if (PushNotificationService.pushRegistered)
         PushNotificationService.revokePushToken(),
     ]);
-    OfflineMediaManager.revokeOnLogout();
+    OfflineMediaManager.revokeOnLogout(token);
     _sessionVersion++;
     final version = _sessionVersion;
     _clearMemory();
