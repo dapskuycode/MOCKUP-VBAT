@@ -89,6 +89,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Buka Tokopedia'), findsOneWidget);
     expect(find.textContaining('Shopee'), findsOneWidget, reason: 'the note');
+    // The server wishlist knows partner products only.
+    expect(find.text('Simpan ke wishlist'), findsNothing);
   });
 
   testWidgets('a product without a link cannot be tapped', (tester) async {

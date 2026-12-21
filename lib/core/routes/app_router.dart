@@ -456,8 +456,11 @@ class AppRouter {
       GoRoute(
         path: '/discount-event',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          return DiscountEventPage(initialEventData: extra);
+          return DiscountEventPage(
+            key: ValueKey(state.uri),
+            eventId: _intQuery(state, 'id'),
+            initialEventData: _mapExtra(state),
+          );
         },
       ),
       GoRoute(

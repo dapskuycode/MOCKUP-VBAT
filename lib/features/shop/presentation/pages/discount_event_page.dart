@@ -18,8 +18,14 @@ import 'package:vbat_ponsel/core/widgets/skeleton_loading.dart';
 
 class DiscountEventPage extends StatefulWidget {
   final Map<String, dynamic>? initialEventData;
+  final int? eventId;
   final ApiClient? apiClient;
-  const DiscountEventPage({super.key, this.initialEventData, this.apiClient});
+  const DiscountEventPage({
+    super.key,
+    this.initialEventData,
+    this.eventId,
+    this.apiClient,
+  });
 
   @override
   State<DiscountEventPage> createState() => _DiscountEventPageState();
@@ -91,16 +97,27 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
     Map<String, dynamic>? event;
     var products = <Map<String, dynamic>>[];
     var failed = false;
+    // Without an id (a menu or an ad), the newest running event is shown.
+    final id =
+        widget.eventId ?? int.tryParse('${widget.initialEventData?['id']}');
     try {
       final api = widget.apiClient ?? ApiClient(dio: Dio());
-      final body = (await api.get('/shop/events/active')).data as Map;
-      if (body['has_active_event'] == true) {
-        event = Map<String, dynamic>.from(body['data'] as Map);
-        products = [
-          for (final row in event['products'] as List? ?? const [])
-            Map<String, dynamic>.from(row as Map),
-        ];
+      final body =
+          (await api.get('/shop/events/${id ?? 'active'}')).data as Map;
+      if (id != null || body['has_active_event'] == true) {
+        final data = Map<String, dynamic>.from(body['data'] as Map);
+        final end = DateTime.tryParse('${data['end_at']}');
+        if (data['is_active'] != false &&
+            (end == null || end.isAfter(DateTime.now()))) {
+          event = data;
+          products = [
+            for (final row in data['products'] as List? ?? const [])
+              Map<String, dynamic>.from(row as Map),
+          ];
+        }
       }
+    } on DioException catch (e) {
+      failed = id == null || e.response?.statusCode != 404;
     } catch (_) {
       failed = true;
     }
@@ -113,7 +130,9 @@ class _DiscountEventPageState extends State<DiscountEventPage> {
       _event = event ?? {
         'name': 'Event Diskon',
         'badge_label': 'EVENT',
-        'banner_text': 'Belum ada event diskon aktif saat ini',
+        'banner_text': id == null
+            ? 'Belum ada event diskon aktif saat ini'
+            : 'Event ini sudah berakhir',
       };
     });
   }

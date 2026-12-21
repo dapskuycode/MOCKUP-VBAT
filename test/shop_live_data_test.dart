@@ -109,6 +109,7 @@ void main() {
         GoRoute(path: '/product-detail', builder: record),
         GoRoute(path: '/sponsor-detail', builder: record),
         GoRoute(path: '/brands', builder: record),
+        GoRoute(path: '/discount-event', builder: record),
       ],
     );
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -489,6 +490,57 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('the event page loads the event that was tapped', (
+      tester,
+    ) async {
+      Map<String, dynamic> event(int id, {bool active = true}) => {
+        'id': id,
+        'name': 'Promo $id',
+        'banner_text': 'Teks $id',
+        'end_at': null,
+        'is_active': active,
+        'products': [
+          {...catalogJson(), 'name': 'LCD $id'},
+        ],
+      };
+      answers['/shop/events/active'] = () =>
+          jsonBody({'has_active_event': true, 'data': event(1)});
+      answers['/shop/events/2'] = () => jsonBody({'data': event(2)});
+      await show(
+        tester,
+        DiscountEventPage(
+          initialEventData: const {'id': 2, 'name': 'Promo 2'},
+          apiClient: api(),
+        ),
+      );
+      expect(find.text('LCD 2'), findsOneWidget);
+      expect(find.text('LCD 1'), findsNothing);
+
+      await show(
+        tester,
+        DiscountEventPage(
+          key: const ValueKey('link'),
+          eventId: 2,
+          apiClient: api(),
+        ),
+      );
+      expect(find.text('Teks 2'), findsOneWidget);
+
+      // Deleted, or switched off since the list was loaded.
+      answers['/shop/events/3'] = () =>
+          jsonBody({'data': event(3, active: false)});
+      for (final id in [3, 99]) {
+        await show(
+          tester,
+          DiscountEventPage(key: ValueKey(id), eventId: id, apiClient: api()),
+        );
+        expect(find.text('Event ini sudah berakhir'), findsOneWidget);
+        expect(find.text('LCD $id'), findsNothing);
+        expect(find.text('Coba lagi'), findsNothing);
+      }
+      await close(tester);
+    });
+
     testWidgets('the event page has no countdown without an end', (
       tester,
     ) async {
@@ -521,6 +573,7 @@ void main() {
       ('vbat://product/14', '/product-detail?id=14'),
       ('/product-detail?id=14', '/product-detail?id=14'),
       ('sponsor:3', '/sponsor-detail?id=3'),
+      ('event:2', '/discount-event?id=2'),
     ]) {
       late BuildContext context;
       await show(

@@ -417,8 +417,7 @@ class WishlistHelper {
     String link, {
     int? productId,
     String? storeName,
-    Map<String, String>? wishlistItem,
-    VoidCallback? onWishlistChanged,
+    bool offerWishlist = true,
   }) async {
     if (SafeLink.classify(link) == SafeLinkKind.rejected) {
       SirkuitStatePresets.showErrorSnackBar(
@@ -434,14 +433,13 @@ class WishlistHelper {
     final String partnerOwner = (storeName != null && storeName.trim().isNotEmpty)
         ? 'toko ${storeName.trim()} di $platform'
         : 'toko mitra di $platform';
-    final Map<String, String> itemToSave = wishlistItem ??
-        {
-          if (productId != null) 'id': '$productId',
-          'name': productName,
-          'price': '',
-          'image': '',
-          'link': link,
-        };
+    final Map<String, String> itemToSave = {
+      if (productId != null) 'id': '$productId',
+      'name': productName,
+      'price': '',
+      'image': '',
+      'link': link,
+    };
     final bool alreadySaved = isWishlisted(productName);
 
     final bool? confirmed = await showModalBottomSheet<bool>(
@@ -503,18 +501,19 @@ class WishlistHelper {
                     label: 'Buka $platform',
                     onPressed: () => Navigator.of(ctx).pop(true),
                   ),
-                  const SizedBox(height: SirkuitSpacing.s8),
-                  SirkuitButton(
-                    label: alreadySaved
-                        ? 'Hapus dari wishlist'
-                        : 'Simpan ke wishlist',
-                    variant: SirkuitButtonVariant.tertiary,
-                    onPressed: () {
-                      Navigator.of(ctx).pop(false);
-                      toggleWishlist(context, itemToSave);
-                      onWishlistChanged?.call();
-                    },
-                  ),
+                  if (offerWishlist) ...[
+                    const SizedBox(height: SirkuitSpacing.s8),
+                    SirkuitButton(
+                      label: alreadySaved
+                          ? 'Hapus dari wishlist'
+                          : 'Simpan ke wishlist',
+                      variant: SirkuitButtonVariant.tertiary,
+                      onPressed: () {
+                        Navigator.of(ctx).pop(false);
+                        toggleWishlist(context, itemToSave);
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),

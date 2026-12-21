@@ -114,7 +114,10 @@ class AdLinkHandler {
       case 'discount-event':
       case 'diskon':
       case 'promo':
-        if (context.mounted) context.push('/discount-event');
+        if (context.mounted) {
+          final query = int.tryParse(id) == null ? '' : '?id=$id';
+          context.push('/discount-event$query');
+        }
         return;
       case 'best-deals':
       case 'best-deal':

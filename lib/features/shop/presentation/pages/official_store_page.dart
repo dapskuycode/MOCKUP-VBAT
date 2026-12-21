@@ -167,14 +167,7 @@ class _OfficialStorePageState extends State<OfficialStorePage> {
       (item['name'] ?? '').toString(),
       link,
       storeName: (item['store'] ?? 'VBAT Official').toString(),
-      wishlistItem: {
-        'name': (item['name'] ?? '').toString(),
-        'price': _formatRupiah(item['price'] as num? ?? 0),
-        'store': (item['store'] ?? 'VBAT Official').toString(),
-        'tier': (item['tier'] ?? 'Diamond').toString(),
-        'image': (item['image_url'] ?? '').toString(),
-        'link': link,
-      },
+      offerWishlist: false,
     );
   }
 
