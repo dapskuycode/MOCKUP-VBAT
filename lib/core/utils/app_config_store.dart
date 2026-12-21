@@ -13,6 +13,26 @@ class AppConfigStore {
   /// Bumped whenever the values below change, so open screens can rebuild.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
+  /// True while the server refuses apps as old as this one.
+  static final ValueNotifier<bool> updateRequired = ValueNotifier<bool>(false);
+
+  /// Compares version numbers part by part; an unreadable minimum blocks nobody.
+  static bool isOlder(String version, String minimum) {
+    List<int>? parts(String v) {
+      final numbers = v.split('+').first.split('.').map(int.tryParse).toList();
+      return numbers.contains(null) ? null : numbers.nonNulls.toList();
+    }
+
+    final mine = parts(version);
+    final least = parts(minimum);
+    if (mine == null || least == null) return false;
+    for (var i = 0; i < least.length; i++) {
+      final own = i < mine.length ? mine[i] : 0;
+      if (own != least[i]) return own < least[i];
+    }
+    return false;
+  }
+
   static bool _loaded = false;
   static int _request = 0;
 
@@ -76,6 +96,10 @@ class AppConfigStore {
         vipWhatsapp = vWa.isEmpty ? null : vWa;
         if (cWa.isNotEmpty) communityWhatsapp = cWa;
         _publicWebUrl = _webUrl(data['public_web_url']);
+        updateRequired.value = isOlder(
+          AppConfig.appVersion,
+          '${data['min_app_version'] ?? ''}',
+        );
 
         if (data['features'] is Map) {
           final rawFeatures = data['features'] as Map;

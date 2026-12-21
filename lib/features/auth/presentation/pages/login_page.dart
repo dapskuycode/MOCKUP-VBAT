@@ -9,7 +9,9 @@ import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_tablet_hero.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  /// The server ended the session, so the user did not come here on purpose.
+  final bool expired;
+  const LoginPage({super.key, this.expired = false});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -22,6 +24,27 @@ class _LoginPageState extends State<LoginPage> {
   bool _isObscure = true;
   bool _isButtonEnabled = false;
   bool _isLoading = false;
+  bool _closing = false;
+
+  /// Returns to the page that asked for the login, also when the session came
+  /// back by itself or a new account was made on the page above.
+  void _closeWhenSignedIn() {
+    final isCurrent = ModalRoute.of(context)?.isCurrent == true;
+    if (_closing || _isLoading || !isCurrent) return;
+    if (!SessionManager.isLoggedIn.value) return;
+    _closing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.canPop() ? context.pop() : context.go('/main');
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _closeWhenSignedIn();
+  }
 
   Future<void> _handleLogin() async {
     if (_isLoading) return;
@@ -33,7 +56,7 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted) return;
     setState(() => _isLoading = false);
     if (result['success'] == true) {
-      context.go('/main');
+      _closeWhenSignedIn();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -58,10 +81,12 @@ class _LoginPageState extends State<LoginPage> {
 
     _emailController.addListener(checkInput);
     _passwordController.addListener(checkInput);
+    SessionManager.isLoggedIn.addListener(_closeWhenSignedIn);
   }
 
   @override
   void dispose() {
+    SessionManager.isLoggedIn.removeListener(_closeWhenSignedIn);
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -154,6 +179,16 @@ class _LoginPageState extends State<LoginPage> {
                         textAlign: isSplit ? TextAlign.left : TextAlign.center,
                         style: SirkuitTypography.titleLg(tokens.textPrimary),
                       ),
+                      if (widget.expired) ...[
+                        const SizedBox(height: SirkuitSpacing.s8),
+                        Text(
+                          'Sesi berakhir. Silakan masuk kembali.',
+                          textAlign: isSplit
+                              ? TextAlign.left
+                              : TextAlign.center,
+                          style: SirkuitTypography.bodyMd(tokens.textWarning),
+                        ),
+                      ],
                     ],
                   ),
                 ),

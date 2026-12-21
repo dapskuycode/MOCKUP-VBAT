@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/sirkuit_tokens.dart';
 import '../../../../core/theme/theme_manager.dart';
+import '../../../../core/utils/safe_link.dart';
+import '../../../../core/widgets/sirkuit_components.dart';
 import '../../../../core/widgets/sirkuit_icons.dart';
 import '../../data/repositories/course_repository_impl.dart';
 import '../../domain/entities/course_entity.dart';
@@ -29,8 +31,12 @@ String accessMessage(String state) => switch (state) {
   'not_started' => 'Masa akses belum dimulai',
   'locked_prerequisite' ||
   'prerequisite_unavailable' => 'Prasyarat belum dapat diverifikasi',
+  'email_unverified' => 'Akun alumni Anda menunggu konfirmasi admin',
   _ => 'Paket kelas belum dimiliki',
 };
+
+String courseAccessMessage(CourseAccess access) =>
+    accessMessage(access.awaitsConfirmation ? access.reason : access.state);
 
 /// Picture of a class or material; an icon when the server has none.
 class CourseThumbnail extends StatelessWidget {
@@ -175,7 +181,7 @@ class CourseAccessBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  accessMessage(course.access.state),
+                  courseAccessMessage(course.access),
                   style: SirkuitTypography.titleSm(tokens.textPrimary),
                 ),
                 if (course.access.expiresAt != null) ...[
@@ -190,6 +196,13 @@ class CourseAccessBanner extends StatelessWidget {
                   Text(
                     'Silabus tetap dapat dilihat. Materi memerlukan akses yang sesuai.',
                     style: SirkuitTypography.bodySm(tokens.textSecondary),
+                  ),
+                ],
+                if (course.access.awaitsConfirmation) ...[
+                  const SizedBox(height: SirkuitSpacing.s12),
+                  SirkuitButton(
+                    label: 'Hubungi admin',
+                    onPressed: () => SafeLink.openSupport(context),
                   ),
                 ],
               ],

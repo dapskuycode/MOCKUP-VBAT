@@ -240,9 +240,6 @@ class AssignmentRepository {
       rethrow;
     } on DioException catch (e) {
       final code = e.response?.statusCode;
-      if (code == 401 && version == SessionManager.sessionVersion) {
-        await SessionManager.logout(revoke: false);
-      }
       final serverMessage = _extractErrorMessage(e.response?.data);
       throw AssignmentFailure(
         switch (code) {

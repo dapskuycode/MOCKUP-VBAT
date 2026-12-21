@@ -17,7 +17,9 @@ class GuestProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     if (redirectIfLoggedOut && !SessionManager.isLoggedIn.value) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!SessionManager.isLoggedIn.value && context.mounted) {
+        if (!SessionManager.isLoggedIn.value &&
+            context.mounted &&
+            ModalRoute.of(context)?.isCurrent != false) {
           context.push('/login');
         }
       });

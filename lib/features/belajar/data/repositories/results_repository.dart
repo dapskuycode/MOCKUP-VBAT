@@ -174,11 +174,7 @@ class ResultsRepository {
       return result;
     } on ResultsFailure {
       rethrow;
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 401 &&
-          version == SessionManager.sessionVersion) {
-        await SessionManager.logout(revoke: false);
-      }
+    } on DioException catch (_) {
       throw const ResultsFailure(
         'Data belum dapat dimuat. Periksa sesi, akses dan koneksi.',
       );

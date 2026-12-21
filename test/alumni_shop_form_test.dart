@@ -178,6 +178,18 @@ void main() {
     }, 422);
     await show(tester, AlumniShopFormPage(apiClient: api()));
     expect(find.text('Ditolak admin'), findsOneWidget);
+    expect(find.textContaining('Alasan'), findsNothing);
+    stored = () => jsonBody({
+      'data': {
+        ...shopJson(status: 'rejected'),
+        'rejection_reason': 'Alamat tidak ditemukan',
+      },
+    });
+    await show(tester, AlumniShopFormPage(apiClient: api()));
+    expect(
+      find.textContaining('Alasan: Alamat tidak ditemukan'),
+      findsOneWidget,
+    );
     await tester.enterText(field(0), 'Konter Lain');
     await save(tester);
     expect(find.text('Nama konter tidak valid.'), findsOneWidget);

@@ -120,7 +120,6 @@ class PlaybackRepository {
         throw const PlaybackFailure('Sesi akun telah berubah.');
       }
       final code = e.response?.statusCode;
-      if (code == 401) await SessionManager.logout(revoke: false);
       final retryable = code == null || code == 429 || (code >= 500);
       throw PlaybackFailure(
         retryable

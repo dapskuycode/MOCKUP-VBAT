@@ -187,8 +187,29 @@ class SessionManager {
   static final ValueNotifier<Set<String>> unlockedBadgeCodes =
       ValueNotifier<Set<String>>({});
 
+  /// Counts the sessions the server ended; the app opens the login page for each.
+  static final ValueNotifier<int> sessionExpired = ValueNotifier<int>(0);
+
+  /// Ends the session whose request was refused with a 401. More refusals of
+  /// the same token find it gone, so they cannot end a newer session.
+  static void endRefusedSession(Object? authorization) {
+    final token = currentToken;
+    if (token == null ||
+        !isLoggedIn.value ||
+        authorization != 'Bearer $token') {
+      return;
+    }
+    unawaited(logout(revoke: false));
+    sessionExpired.value++;
+  }
+
+  /// Completes when the stored session was restored or given up at startup.
+  static Future<void> started = Future.value();
+
   /// Inisialisasi sesi saat aplikasi startup (dari SharedPreferences / localStorage di Chrome)
-  static Future<void> initSession() async {
+  static Future<void> initSession() => started = _initSession();
+
+  static Future<void> _initSession() async {
     _sessionVersion++;
     final version = _sessionVersion;
     _clearMemory();
@@ -791,7 +812,9 @@ class SessionManager {
     } on DioException catch (e) {
       if (version != _sessionVersion || currentToken != token) return false;
       if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
+        final wasActive = isLoggedIn.value;
         _clearMemory();
+        if (wasActive) sessionExpired.value++;
         final prefs = await SharedPreferences.getInstance();
         await prefs.remove(_tokenKey);
         await _writeToken(null, version);

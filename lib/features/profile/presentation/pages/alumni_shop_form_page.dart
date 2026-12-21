@@ -172,6 +172,7 @@ class _AlumniShopFormPageState extends State<AlumniShopFormPage> {
   }
 
   Widget _buildStatus(SirkuitColors tokens) {
+    final rejection = _saved('rejection_reason').trim();
     final (title, note, color) = switch (_saved('verification_status')) {
       '' => (
         'Belum terdaftar',
@@ -185,7 +186,7 @@ class _AlumniShopFormPageState extends State<AlumniShopFormPage> {
       ),
       'rejected' => (
         'Ditolak admin',
-        'Perbaiki nama, alamat, atau nomor WhatsApp, lalu simpan untuk mengajukan lagi.',
+        '${rejection.isEmpty ? '' : 'Alasan: $rejection\n'}Perbaiki nama, alamat, atau nomor WhatsApp, lalu simpan untuk mengajukan lagi.',
         tokens.textDanger,
       ),
       _ => (

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
 
 class SplashPage extends StatefulWidget {
@@ -24,6 +25,11 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _navigateNext() async {
+    // A slow server restores the session later, while the app is already open.
+    await SessionManager.started.timeout(
+      const Duration(seconds: 3),
+      onTimeout: () {},
+    );
     if (!mounted) return;
     final prefs = await SharedPreferences.getInstance();
     final bool hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;

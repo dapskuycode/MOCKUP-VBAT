@@ -104,10 +104,6 @@ class MaterialCompletionRepository {
         throw const MaterialFailure('Sesi akun berubah.');
       }
       final status = e.response?.statusCode;
-      if (status == 401) {
-        await SessionManager.logout(revoke: false);
-        throw const MaterialFailure('Sesi berakhir. Silakan masuk kembali.');
-      }
       if (status == 409) {
         throw const MaterialFailure('Materi sudah diperbarui, muat ulang.');
       }

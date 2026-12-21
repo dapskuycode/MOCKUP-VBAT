@@ -56,15 +56,25 @@ import 'package:vbat_ponsel/features/shop/presentation/pages/sponsor_detail_page
 import 'package:vbat_ponsel/features/shop/presentation/pages/discount_event_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/best_deals_page.dart';
 import 'package:vbat_ponsel/features/shop/presentation/pages/official_store_page.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
+import 'package:vbat_ponsel/features/core/presentation/pages/update_required_page.dart';
 
 class AppRouter {
   static final GoRouter router = GoRouter(
     initialLocation: '/',
-    refreshListenable: SessionManager.isLoggedIn,
+    refreshListenable: Listenable.merge([
+      SessionManager.isLoggedIn,
+      AppConfigStore.updateRequired,
+    ]),
     redirect: (context, state) {
       final bool isLoggedIn = SessionManager.isLoggedIn.value;
       final String path = state.matchedLocation;
+
+      if (AppConfigStore.updateRequired.value) {
+        return path == '/update-required' ? null : '/update-required';
+      }
+      if (path == '/update-required') return '/';
 
       // Halaman khusus Super Admin
       final List<String> superAdminRoutes = [
@@ -112,7 +122,16 @@ class AppRouter {
         path: '/onboarding',
         builder: (context, state) => const OnboardingPage(),
       ),
-      GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
+      GoRoute(
+        path: '/update-required',
+        builder: (context, state) => const UpdateRequiredPage(),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => LoginPage(
+          expired: state.uri.queryParameters.containsKey('expired'),
+        ),
+      ),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterPage(),

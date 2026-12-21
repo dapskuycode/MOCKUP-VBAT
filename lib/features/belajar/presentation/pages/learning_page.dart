@@ -1052,7 +1052,7 @@ class _LearningPageState extends State<LearningPage> {
         ? (activeCourse.access.expiresAt != null
               ? 'AKSES BERAKHIR ${_formatExpiryDate(activeCourse.access.expiresAt!).toUpperCase()}'
               : 'MASA AKSES BERAKHIR')
-        : accessMessage(activeCourse.access.state).toUpperCase();
+        : courseAccessMessage(activeCourse.access).toUpperCase();
     final String heroTitle = hasAccess
         ? 'Lanjutkan · ${activeCourse.title}'
         : 'Perpanjang · ${activeCourse.title}';
@@ -1538,7 +1538,7 @@ class _SirkuitCourseCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(SirkuitSpacing.r8),
       ),
       child: Text(
-        accessMessage(course.access.state),
+        courseAccessMessage(course.access),
         style: SirkuitTypography.labelSm(tokens.textWarning).copyWith(
           fontSize: isTablet ? 12 : 11,
           fontWeight: FontWeight.w600,

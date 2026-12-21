@@ -175,7 +175,6 @@ class QuizRepository {
         throw const QuizFailure('Sesi akun berubah.');
       }
       final status = e.response?.statusCode;
-      if (status == 401) await SessionManager.logout(revoke: false);
       final retryable = status == null || status == 429 || status >= 500;
       throw QuizFailure(
         retryable

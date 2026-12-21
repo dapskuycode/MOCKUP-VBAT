@@ -27,9 +27,6 @@ class CourseRepositoryImpl implements CourseRepository {
       return Right(result);
     } on DioException catch (e) {
       final code = e.response?.statusCode;
-      if (code == 401 && version == SessionManager.sessionVersion) {
-        await SessionManager.logout(revoke: false);
-      }
       return Left(
         ServerFailure(
           code == 401

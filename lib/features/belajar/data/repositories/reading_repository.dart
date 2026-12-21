@@ -126,7 +126,6 @@ class ReadingRepository {
         );
       }
       final status = e.response?.statusCode;
-      if (status == 401) await SessionManager.logout(revoke: false);
       final retryable = status == null || status == 429 || status >= 500;
       throw ReadingFailure(
         retryable

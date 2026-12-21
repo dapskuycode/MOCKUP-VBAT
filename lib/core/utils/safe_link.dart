@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:vbat_ponsel/core/utils/ad_link_handler.dart';
+import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 
 enum SafeLinkKind { external, internal, rejected }
 
@@ -18,6 +19,16 @@ class SafeLink {
     if (uri.scheme == 'https' && uri.host.isNotEmpty) return SafeLinkKind.external;
     if (uri.scheme == 'vbat') return SafeLinkKind.internal;
     return SafeLinkKind.rejected;
+  }
+
+  /// Opens the WhatsApp chat with the admin.
+  static Future<void> openSupport(BuildContext context) async {
+    final number = AppConfigStore.supportWhatsapp.replaceAll(RegExp(r'\D'), '');
+    if (!await open(null, 'https://wa.me/$number') && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal membuka WhatsApp')),
+      );
+    }
   }
 
   /// Buka [raw]. Mengembalikan `true` bila tautan diteruskan.

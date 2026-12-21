@@ -26,6 +26,8 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
   ];
 
   final ScrollController _scroll = ScrollController();
+  // A payment may have been settled in another app meanwhile.
+  late final AppLifecycleListener _lifecycle;
   String _selectedFilter = 'Semua';
   List<PaymentTransactionModel> _transactions = const [];
   int _page = 0;
@@ -38,6 +40,13 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
     super.initState();
     ThemeManager.themeModeNotifier.addListener(_onThemeChanged);
     _scroll.addListener(_loadMoreIfNeeded);
+    _lifecycle = AppLifecycleListener(onResume: _reload);
+    _load();
+  }
+
+  void _reload() {
+    if (_loading) return;
+    _page = 0;
     _load();
   }
 
@@ -84,9 +93,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
 
   Future<void> _continuePayment(PaymentTransactionModel tx) async {
     await context.push('/payment-status', extra: {'transactionId': tx.id});
-    if (!mounted) return;
-    _page = 0;
-    _load();
+    if (mounted) _reload();
   }
 
   /// Pill colour and the filter chip a transaction belongs to.
@@ -104,6 +111,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
   @override
   void dispose() {
     ThemeManager.themeModeNotifier.removeListener(_onThemeChanged);
+    _lifecycle.dispose();
     _scroll.dispose();
     super.dispose();
   }

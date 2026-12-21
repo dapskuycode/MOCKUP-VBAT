@@ -184,6 +184,24 @@ void main() {
     expect(find.text('pricelist_route'), findsOneWidget);
   });
 
+  testWidgets('an unconfirmed alumnus learns why and can ask the admin', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      subscriptionApi(android: {...locked, 'reason': 'email_unverified'}),
+    );
+    expect(
+      find.textContaining('Akun alumni Anda menunggu konfirmasi admin'),
+      findsOneWidget,
+    );
+    expect(find.text('Hubungi admin'), findsOneWidget);
+    expect(find.text('Lihat paket belajar'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await open(tester, subscriptionApi());
+    expect(find.text('Hubungi admin'), findsNothing);
+  });
+
   testWidgets('a failed load says so and can be retried', (tester) async {
     final api = subscriptionApi(android: owned, iphone: owned);
     final adapter = api.dio.httpClientAdapter as FixtureAdapter;

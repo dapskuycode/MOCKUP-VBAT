@@ -312,6 +312,27 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('a class of an unconfirmed alumnus says what it waits for', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final syllabus = syllabusJson(state: 'locked_entitlement');
+    final access = syllabus['data']['course']['access'] as Map;
+    access['reason'] = 'email_unverified';
+    adapter.respond = (_) => jsonBody(syllabus);
+    await tester.pumpWidget(
+      MaterialApp(home: CourseSyllabusPage(courseId: 1, repository: repository)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Akun alumni Anda menunggu konfirmasi admin'),
+      findsOneWidget,
+    );
+    expect(find.text('Hubungi admin'), findsOneWidget);
+  });
+
   testWidgets('empty, catalog, error and retry are distinct visible states', (
     tester,
   ) async {

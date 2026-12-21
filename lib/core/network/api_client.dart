@@ -49,6 +49,13 @@ class ApiClient {
           if (serverReqId != null && serverReqId.isNotEmpty) {
             lastRequestId = serverReqId;
           }
+          // A 401 from the login itself means wrong credentials.
+          if (e.response?.statusCode == 401 &&
+              e.requestOptions.path != '/auth/login') {
+            SessionManager.endRefusedSession(
+              e.requestOptions.headers['Authorization'],
+            );
+          }
           return handler.next(e);
         },
       ),

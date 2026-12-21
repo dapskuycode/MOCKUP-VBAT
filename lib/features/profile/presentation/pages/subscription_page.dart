@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/theme/sirkuit_tokens.dart';
 import 'package:vbat_ponsel/core/theme/theme_manager.dart';
+import 'package:vbat_ponsel/core/utils/safe_link.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_components.dart';
 import 'package:vbat_ponsel/core/widgets/sirkuit_icons.dart';
@@ -24,6 +25,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   /// Server access per class, only for classes the user has or had.
   Map<String, Map> _access = const {};
+  bool _awaitsConfirmation = false;
   PaymentPackageModel? _renewal;
   bool _failed = false;
 
@@ -44,6 +46,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         final access = res.data['data']['access'] as Map;
         if (!mounted) return;
         setState(() {
+          _awaitsConfirmation = _classLabels.keys.any(
+            (type) => (access[type] as Map?)?['reason'] == 'email_unverified',
+          );
           _access = {
             for (final type in _classLabels.keys)
               if (access[type] case final Map entry
@@ -280,6 +285,19 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                           _accessSummary ?? accessText,
                           style: SirkuitTypography.bodyMd(tokens.textSecondary),
                         ),
+                        if (_awaitsConfirmation) ...[
+                          const SizedBox(height: SirkuitSpacing.s12),
+                          Text(
+                            'Akun alumni Anda menunggu konfirmasi admin. Kelas alumni terbuka setelah akun dikonfirmasi.',
+                            style: SirkuitTypography.bodyMd(tokens.textWarning),
+                          ),
+                          const SizedBox(height: SirkuitSpacing.s12),
+                          SirkuitButton(
+                            label: 'Hubungi admin',
+                            variant: SirkuitButtonVariant.secondary,
+                            onPressed: () => SafeLink.openSupport(context),
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -78,7 +78,8 @@ class _RegisterPageState extends State<RegisterPage> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      context.go('/main');
+      // Opened from the login page, which then returns to whoever opened it.
+      context.canPop() ? context.pop() : context.go('/main');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

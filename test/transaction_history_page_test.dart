@@ -69,6 +69,23 @@ void main() {
     expect(find.text('Rp800.000'), findsOneWidget);
   });
 
+  testWidgets('returning to the app reloads the open history', (tester) async {
+    var status = 'pending';
+    final adapter = FixtureAdapter(
+      (_) => jsonBody(historyJson([transactionJson(status)])),
+    );
+    await open(tester, adapter);
+    expect(find.text('Lanjutkan pembayaran'), findsOneWidget);
+    status = 'settlement';
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Lanjutkan pembayaran'), findsNothing);
+    expect(find.text(ref(41)), findsOneWidget);
+    expect(adapter.requests.map(pageOf), [1, 1]);
+  });
+
   testWidgets('a pending transaction opens its own status, then refreshes', (
     tester,
   ) async {

@@ -7,6 +7,8 @@ class AppConfig {
   static const String appName = 'VBat Ponsel';
   static const String appVersion = '1.0.0';
   static const int buildNumber = 4;
+  static const String androidStoreUrl =
+      'https://play.google.com/store/apps/details?id=id.nawa.vbat.vbat_ponsel';
   static const String buildEnvironment = kReleaseMode ? 'production' : 'staging/local';
 
   /// SATU-SATUNYA tempat URL API default. Ganti ke domain HTTPS begitu tersedia

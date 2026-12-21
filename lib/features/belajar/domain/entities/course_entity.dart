@@ -6,6 +6,9 @@ class CourseAccess extends Equatable {
   final String reason;
   final DateTime? expiresAt;
   const CourseAccess(this.hasAccess, this.state, this.reason, this.expiresAt);
+
+  /// An alumnus whose account an admin has not confirmed yet.
+  bool get awaitsConfirmation => !hasAccess && reason == 'email_unverified';
   @override
   List<Object?> get props => [hasAccess, state, reason, expiresAt];
 }

@@ -115,7 +115,10 @@ class _MainScaffoldState extends State<MainScaffold> {
       builder: (context, isLoggedIn, child) {
         if (!isLoggedIn) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!SessionManager.isLoggedIn.value && mounted) {
+            // Not when another page, such as the login itself, has taken over.
+            if (!SessionManager.isLoggedIn.value &&
+                mounted &&
+                ModalRoute.of(this.context)?.isCurrent != false) {
               context.push('/login');
             }
           });

@@ -81,7 +81,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   Future<void> _submitPayment() async {
     if (!SessionManager.isLoggedIn.value) {
-      context.push('/login');
+      await context.push('/login');
+      if (!mounted) return;
+      setState(() {
+        if (_nameController.text.trim().isEmpty) {
+          _nameController.text = SessionManager.userName;
+        }
+      });
       return;
     }
     final repo = widget.repository ?? PaymentRepository();
@@ -135,16 +141,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
     _replacePending = changeMethod == true;
   }
 
-  Future<void> _contactAdmin() async {
-    final number = AppConfigStore.supportWhatsapp.replaceAll(RegExp(r'\D'), '');
-    final opened = await SafeLink.open(null, 'https://wa.me/$number');
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal membuka WhatsApp')),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final tokens = ThemeManager.tokens(context);
@@ -158,7 +154,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
             isLoading: _submitting,
             onPressed: canSubmit ? _submitPayment : null,
           )
-        : SirkuitButton(label: 'Hubungi admin', onPressed: _contactAdmin);
+        : SirkuitButton(
+            label: 'Hubungi admin',
+            onPressed: () => SafeLink.openSupport(context),
+          );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
