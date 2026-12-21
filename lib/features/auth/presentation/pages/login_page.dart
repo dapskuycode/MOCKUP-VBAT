@@ -14,7 +14,10 @@ import 'package:vbat_ponsel/features/auth/presentation/widgets/auth_tablet_hero.
 class LoginPage extends StatefulWidget {
   /// The server ended the session, so the user did not come here on purpose.
   final bool expired;
-  const LoginPage({super.key, this.expired = false});
+
+  /// Filled in when a Google sign-in found a password account for it.
+  final String? email;
+  const LoginPage({super.key, this.expired = false, this.email});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -84,6 +87,7 @@ class _LoginPageState extends State<LoginPage> {
 
     _emailController.addListener(checkInput);
     _passwordController.addListener(checkInput);
+    _emailController.text = widget.email ?? '';
     SessionManager.isLoggedIn.addListener(_closeWhenSignedIn);
   }
 
@@ -95,14 +99,31 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleSSOLogin(String provider) {
+  Future<void> _handleGoogleLogin() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    final result = await SessionManager.loginWithGoogle();
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    if (result['success'] == true) return _closeWhenSignedIn();
+    if (result['cancelled'] == true) return;
+    if (result['code'] == 'ACCOUNT_LINK_REQUIRED') {
+      _askPassword(result['email']?.toString());
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Masuk melalui $provider belum tersedia. Gunakan email dan kata sandi.',
+          result['message']?.toString() ?? 'Masuk dengan Google gagal.',
         ),
       ),
     );
+  }
+
+  /// The address belongs to a password account: continue with the password.
+  void _askPassword(String? email) {
+    if (email == null || email.isEmpty) return;
+    _emailController.text = email;
+    _passwordController.clear();
   }
 
   /// Going on as a guest ends the stored session, which deletes its downloads.
@@ -306,7 +327,9 @@ class _LoginPageState extends State<LoginPage> {
                                   fallbackIcon: Icons.g_mobiledata_rounded,
                                   fallbackColor: const Color(0xFFEA4335),
                                 ),
-                                onPressed: () => _handleSSOLogin('Google'),
+                                onPressed: _isLoading
+                                    ? null
+                                    : _handleGoogleLogin,
                               ),
                             ],
                           );
@@ -323,7 +346,14 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ),
                           GestureDetector(
-                            onTap: () => context.push('/register'),
+                            onTap: () async {
+                              // A Google address that already has a password
+                              // comes back from the register page.
+                              final email = await context.push<String>(
+                                '/register',
+                              );
+                              if (mounted) _askPassword(email);
+                            },
                             child: Text(
                               'Daftar',
                               style: SirkuitTypography.labelLg(
@@ -424,7 +454,7 @@ class _LoginPageState extends State<LoginPage> {
     SirkuitColors tokens, {
     required String label,
     required Widget leading,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
   }) {
     return SizedBox(
       height: 48,

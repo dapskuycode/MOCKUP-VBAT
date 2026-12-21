@@ -131,6 +131,7 @@ class AppRouter {
         path: '/login',
         builder: (context, state) => LoginPage(
           expired: state.uri.queryParameters.containsKey('expired'),
+          email: state.extra is String ? state.extra as String : null,
         ),
       ),
       GoRoute(

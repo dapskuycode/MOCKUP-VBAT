@@ -93,14 +93,35 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  void _showSSOUnavailable() {
+  /// A Google account is created on first sign-in, so this is the same call
+  /// as on the login page.
+  Future<void> _handleGoogle() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    final res = await SessionManager.loginWithGoogle();
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    if (res['cancelled'] == true) return;
+    if (res['success'] == true) {
+      context.canPop() ? context.pop() : context.go('/main');
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'Pendaftaran SSO belum tersedia. Gunakan email dan kata sandi.',
+          res['message']?.toString() ?? 'Masuk dengan Google gagal.',
         ),
+        backgroundColor: ThemeManager.tokens(context).statusDanger,
+        behavior: SnackBarBehavior.floating,
       ),
     );
+    if (res['code'] == 'ACCOUNT_LINK_REQUIRED') {
+      // The login page fills in the address and asks for the password.
+      final email = res['email'] as String?;
+      context.canPop()
+          ? context.pop(email)
+          : context.go('/login', extra: email);
+    }
   }
 
   @override
@@ -284,7 +305,7 @@ class _RegisterPageState extends State<RegisterPage> {
     return Tooltip(
       message: 'Lanjutkan dengan $tooltip',
       child: InkWell(
-        onTap: _showSSOUnavailable,
+        onTap: _isLoading ? null : _handleGoogle,
         borderRadius: BorderRadius.circular(SirkuitSpacing.r12),
         child: Container(
           width: 64,

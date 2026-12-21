@@ -56,6 +56,7 @@ dependencies:
   firebase_messaging: ^17.2.0
   cryptography: ^2.9.0
   path_provider: ^2.1.6
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   pdfrx_engine: ^0.4.7

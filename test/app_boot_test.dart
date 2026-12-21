@@ -13,6 +13,7 @@ import 'package:vbat_ponsel/core/network/api_client.dart';
 import 'package:vbat_ponsel/core/routes/app_router.dart';
 import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/firebase_push_bridge.dart';
+import 'package:vbat_ponsel/core/utils/google_auth.dart';
 import 'package:vbat_ponsel/core/utils/session_manager.dart';
 import 'package:vbat_ponsel/features/auth/presentation/pages/login_page.dart';
 import 'package:vbat_ponsel/features/auth/presentation/pages/register_page.dart';
@@ -46,7 +47,8 @@ void main() {
     SharedPreferences.setMockInitialValues({'has_seen_onboarding': false});
     session = FixtureAdapter(
       (r) => jsonBody(switch (r.path) {
-        '/auth/login' || '/auth/register' => account(),
+        '/auth/login' || '/auth/register' || '/auth/oauth/callback' =>
+          account(),
         '/auth/me' => profile(7),
         _ => {'success': true, 'data': <String, dynamic>{}},
       }),
@@ -359,6 +361,39 @@ void main() {
         await pumpEventQueue();
       });
       await settle(tester);
+      expectCheckout();
+      await close(tester);
+    });
+
+    testWidgets('a Google sign-in returns to the checkout as well', (
+      tester,
+    ) async {
+      AppConfig.googleServerClientId = 'web-client';
+      GoogleAuth.signInOverride = () async =>
+          (idToken: 'id-token', email: 'user7@gmail.com');
+      GoogleAuth.signOutOverride = () async {};
+      addTearDown(() {
+        AppConfig.googleServerClientId = '';
+        GoogleAuth.signInOverride = null;
+        GoogleAuth.signOutOverride = null;
+      });
+      config.respond = (_) => jsonBody({
+        'data': {
+          'auth_providers': ['google'],
+        },
+      });
+      await tester.runAsync(() => AppConfigStore.ensureLoaded(force: true));
+      await openFromCheckout(tester);
+      await tester.ensureVisible(find.text('Lanjutkan dengan Google'));
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Lanjutkan dengan Google'));
+        await pumpEventQueue();
+      });
+      await settle(tester);
+      expect(
+        session.requests.where((r) => r.path == '/auth/oauth/callback'),
+        hasLength(1),
+      );
       expectCheckout();
       await close(tester);
     });

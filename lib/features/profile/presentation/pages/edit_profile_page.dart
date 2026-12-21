@@ -186,6 +186,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Future<void> _showDeleteAccountDialog() async {
     final tokens = _tokens;
     final passwordController = TextEditingController();
+    // An account made with Google has no password; it confirms with Google.
+    final withGoogle = !SessionManager.hasPassword;
     String? errorText;
     bool deleting = false;
 
@@ -208,18 +210,26 @@ class _EditProfilePageState extends State<EditProfilePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Seluruh sesi aktif dan lisensi offline akan dicabut. Masukkan kata sandi saat ini untuk konfirmasi.',
+                withGoogle
+                    ? 'Seluruh sesi aktif dan lisensi offline akan dicabut. Untuk konfirmasi, pilih lagi akun Google yang terhubung.'
+                    : 'Seluruh sesi aktif dan lisensi offline akan dicabut. Masukkan kata sandi saat ini untuk konfirmasi.',
                 style: SirkuitTypography.bodySm(tokens.textSecondary),
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: passwordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: 'Kata sandi saat ini',
-                  errorText: errorText,
+              if (!withGoogle)
+                TextField(
+                  controller: passwordController,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: 'Kata sandi saat ini',
+                    errorText: errorText,
+                  ),
+                )
+              else if (errorText != null)
+                Text(
+                  errorText!,
+                  style: SirkuitTypography.bodySm(tokens.statusDanger),
                 ),
-              ),
             ],
           ),
           actions: [
@@ -236,7 +246,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   ? null
                   : () async {
                       final pass = passwordController.text;
-                      if (pass.isEmpty) {
+                      if (!withGoogle && pass.isEmpty) {
                         setDialogState(
                           () => errorText = 'Masukkan kata sandi saat ini.',
                         );
@@ -246,18 +256,21 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         deleting = true;
                         errorText = null;
                       });
-                      final res = await SessionManager.deleteAccountWithApi(
-                        currentPassword: pass,
-                      );
+                      final res = withGoogle
+                          ? await SessionManager.deleteAccountWithGoogle()
+                          : await SessionManager.deleteAccountWithApi(
+                              currentPassword: pass,
+                            );
                       if (!ctx.mounted) return;
                       if (res['success'] == true) {
                         Navigator.of(ctx).pop(true);
                       } else {
                         setDialogState(() {
                           deleting = false;
-                          errorText =
-                              (res['message'] as String?) ??
-                              'Gagal menghapus akun.';
+                          errorText = res['cancelled'] == true
+                              ? null
+                              : (res['message'] as String?) ??
+                                    'Gagal menghapus akun.';
                         });
                       }
                     },

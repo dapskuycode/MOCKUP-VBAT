@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:vbat_ponsel/core/utils/app_config_store.dart';
 import 'package:vbat_ponsel/core/utils/bookmark_helper.dart';
 import 'package:vbat_ponsel/core/utils/firebase_push_bridge.dart';
+import 'package:vbat_ponsel/core/utils/google_auth.dart';
 import 'package:vbat_ponsel/core/utils/offline_media_manager.dart';
 import 'package:vbat_ponsel/core/utils/push_notification_service.dart';
 import 'package:vbat_ponsel/core/config/app_config.dart';
@@ -80,6 +81,10 @@ class SessionManager {
 
   static int? userId;
   static String? userRole;
+
+  /// False for an account made with Google: deleting it needs a new Google
+  /// sign-in instead of a password. Older servers do not send it.
+  static bool hasPassword = true;
 
   // Demographic & Profile state for admin analytics
   static final ValueNotifier<String> userNameNotifier = ValueNotifier<String>(
@@ -307,6 +312,7 @@ class SessionManager {
     userEmail = null;
     userId = null;
     userRole = null;
+    hasPassword = true;
     userRoleNotifier.value = '';
     userNameNotifier.value = '';
     avatarUrlNotifier.value = '';
@@ -331,6 +337,39 @@ class SessionManager {
   static Future<Map<String, dynamic>> loginWithApi(
     String email,
     String password,
+  ) => _signIn('/auth/login', {
+    'email': email.trim(),
+    'password': password,
+  }, email);
+
+  /// Signs in with a Google ID token that the server verifies
+  /// (POST /api/v1/auth/oauth/callback). A closed account picker returns
+  /// `cancelled: true` without a message. A 409 returns `code`
+  /// `ACCOUNT_LINK_REQUIRED` and the Google `email`, so the password login can
+  /// take over.
+  static Future<Map<String, dynamic>> loginWithGoogle() async {
+    final GoogleCredential? credential;
+    try {
+      credential = await GoogleAuth.signIn();
+    } on GoogleAuthException catch (e) {
+      return {'success': false, 'message': e.message};
+    }
+    if (credential == null) return {'success': false, 'cancelled': true};
+    final result = await _signIn('/auth/oauth/callback', {
+      'provider': 'google',
+      'id_token': credential.idToken,
+    }, credential.email);
+    if (result['success'] != true) {
+      await GoogleAuth.signOut();
+      result['email'] = credential.email;
+    }
+    return result;
+  }
+
+  static Future<Map<String, dynamic>> _signIn(
+    String path,
+    Map<String, dynamic> body,
+    String email,
   ) async {
     final version = _sessionVersion;
     try {
@@ -346,10 +385,7 @@ class SessionManager {
         ),
       );
 
-      final response = await dio.post(
-        '/auth/login',
-        data: {'email': email.trim(), 'password': password},
-      );
+      final response = await dio.post(path, data: body);
 
       if (version != _sessionVersion) {
         return {
@@ -390,18 +426,25 @@ class SessionManager {
       };
     } on DioException catch (e) {
       String errorMsg = 'Gagal terhubung ke server backend';
-      if (e.response != null && e.response?.data != null) {
-        final data = e.response?.data;
-        if (data is Map && data.containsKey('message')) {
-          errorMsg = data['message'];
-        } else if (data is Map && data.containsKey('errors')) {
-          final errors = data['errors'] as Map;
-          errorMsg = errors.values.first is List
-              ? errors.values.first.first
-              : errors.values.first.toString();
-        }
+      final data = e.response?.data;
+      if (e.response?.statusCode == 429) {
+        // Laravel's throttle answers in English.
+        errorMsg =
+            'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+      } else if (data is Map && data.containsKey('message')) {
+        errorMsg = data['message'];
+      } else if (data is Map && data.containsKey('errors')) {
+        final errors = data['errors'] as Map;
+        errorMsg = errors.values.first is List
+            ? errors.values.first.first
+            : errors.values.first.toString();
       }
-      return {'success': false, 'message': errorMsg};
+      final error = data is Map ? data['error'] : null;
+      return {
+        'success': false,
+        'message': errorMsg,
+        if (error is Map && error['code'] is String) 'code': error['code'],
+      };
     } catch (e) {
       return {'success': false, 'message': 'Terjadi kesalahan: $e'};
     }
@@ -704,6 +747,8 @@ class SessionManager {
     final token = currentToken;
     // Started before the session is cleared, because the revoke request needs its token.
     final pushRemoval = Future.wait([
+      // The next person on this phone must be able to pick another account.
+      GoogleAuth.signOut(),
       FirebasePushBridge.deleteToken(),
       if (PushNotificationService.pushRegistered)
         PushNotificationService.revokePushToken(),
@@ -786,6 +831,7 @@ class SessionManager {
       _appliedProfile = request;
       userId = data['id'] as int;
       userRole = data['role'] as String?;
+      hasPassword = data['has_password'] != false;
       userRoleNotifier.value = userRole ?? '';
       userName = data['name'] as String?;
       userEmail = data['email'] as String;
@@ -848,9 +894,24 @@ class SessionManager {
     _storedToken = stored;
   }
 
-  /// Hapus akun sendiri (DELETE /api/v1/auth/account) dengan verifikasi kata sandi saat ini.
+  /// Deletes an account without a password after a new Google sign-in, which
+  /// the server accepts for 5 minutes. A closed picker returns `cancelled`.
+  static Future<Map<String, dynamic>> deleteAccountWithGoogle() async {
+    final GoogleCredential? credential;
+    try {
+      credential = await GoogleAuth.signIn();
+    } on GoogleAuthException catch (e) {
+      return {'success': false, 'message': e.message};
+    }
+    if (credential == null) return {'success': false, 'cancelled': true};
+    return deleteAccountWithApi(googleIdToken: credential.idToken);
+  }
+
+  /// Hapus akun sendiri (DELETE /api/v1/auth/account) dengan verifikasi kata
+  /// sandi saat ini, atau token Google baru untuk akun tanpa kata sandi.
   static Future<Map<String, dynamic>> deleteAccountWithApi({
-    required String currentPassword,
+    String? currentPassword,
+    String? googleIdToken,
     Dio? dioOverride,
   }) async {
     final token = currentToken;
@@ -874,7 +935,9 @@ class SessionManager {
           );
       final res = await dio.delete(
         '/auth/account',
-        data: {'current_password': currentPassword},
+        data: googleIdToken != null
+            ? {'id_token': googleIdToken}
+            : {'current_password': currentPassword},
       );
       if (res.statusCode == 200) {
         await logout();
