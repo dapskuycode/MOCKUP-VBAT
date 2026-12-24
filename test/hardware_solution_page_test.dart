@@ -136,6 +136,10 @@ void main() {
               Scaffold(body: Text('course_${state.pathParameters['id']}')),
         ),
         GoRoute(
+          path: '/subscription',
+          builder: (_, _) => const Scaffold(body: Text('subscription_route')),
+        ),
+        GoRoute(
           path: '/main',
           builder: (_, _) => const Scaffold(body: Text('main_route')),
         ),
@@ -183,6 +187,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hardware Solution masih terkunci'), findsOneWidget);
     expect(find.text('Lanjutkan Kelas iPhone'), findsOneWidget);
+    expect(
+      find.text(
+        'Selesaikan semua materi Kelas iPhone untuk membuka kasus Hardware Solution terkait.',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Nanti saja'));
     await tester.pumpAndSettle();
     expect(find.text('Hardware Solution masih terkunci'), findsNothing);
@@ -238,5 +248,17 @@ void main() {
     await tester.tap(find.text('Kelas Android'));
     await tester.pumpAndSettle();
     expect(find.text('Hardware Solution masih terkunci'), findsOneWidget);
+    // The class is done, so the sheet must ask for premium, not for lessons.
+    expect(find.textContaining('Selesaikan semua materi'), findsNothing);
+    expect(
+      find.text(
+        'Kelas Android sudah selesai. Aktifkan premium untuk membuka kasus Hardware Solution terkait.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Beli atau perpanjang premium'));
+    await tester.pumpAndSettle();
+    expect(find.text('subscription_route'), findsOneWidget);
   });
 }

@@ -764,15 +764,28 @@ class _LearningResultsPageState extends State<LearningResultsPage> {
                     final num pctNum = (progress['percent'] as num?) ?? 0;
                     final String title =
                         (course['title'] ?? 'Kelas').toString();
+                    // A finished class can still be locked: premium is off.
+                    final bool needsPremium =
+                        (item['hardware'] as Map)['reason'] ==
+                            'premium_required' ||
+                        (progress['completed'] == true &&
+                            !SessionManager.isPremium.value);
                     HardwareLockedSheet.show(
                       context,
                       prerequisiteTitle: title,
-                      description:
-                          'Selesaikan semua materi $title untuk membuka kasus Hardware Solution terkait.',
+                      description: needsPremium
+                          ? '$title sudah selesai. Aktifkan premium untuk membuka kasus Hardware Solution terkait.'
+                          : 'Selesaikan semua materi $title untuk membuka kasus Hardware Solution terkait.',
                       progressLabel: '${pctNum.toStringAsFixed(0)}%',
                       progressRatio: (pctNum.toDouble() / 100).clamp(0.0, 1.0),
-                      ctaLabel: 'Lanjutkan $title',
-                      onCta: () => context.push('/courses/${course['id']}'),
+                      ctaLabel: needsPremium
+                          ? 'Beli atau perpanjang premium'
+                          : 'Lanjutkan $title',
+                      onCta: () => context.push(
+                        needsPremium
+                            ? '/subscription'
+                            : '/courses/${course['id']}',
+                      ),
                     );
                   },
             child: Container(
