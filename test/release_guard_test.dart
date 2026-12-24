@@ -21,11 +21,22 @@ void main() {
     expect(whenReady, contains('throw GradleException'));
   });
 
-  test('CI runs on every pushed branch and compiles the release path', () {
+  test('CI tests every pushed branch and compiles the release path on demand', () {
     final ci = File('.github/workflows/tests.yml').readAsStringSync();
     final on = ci.substring(ci.indexOf('\non:'), ci.indexOf('\npermissions:'));
     expect(on, contains('push:'));
+    expect(on, contains('workflow_dispatch:'));
     expect(on, isNot(contains('branches:')));
+    final test = ci.substring(ci.indexOf('\n  test:'), ci.indexOf('\n  build-android:'));
+    expect(test, isNot(contains('if:')));
+    // The APKs only for a manual run or a release tag, not on every push.
+    final build = ci.substring(ci.indexOf('\n  build-android:'));
+    expect(
+      build,
+      contains(
+        "if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))",
+      ),
+    );
     expect(ci, contains('flutter build apk --release --obfuscate'));
     expect(ci, contains('keytool -genkeypair'));
   });
