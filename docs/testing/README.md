@@ -12,7 +12,7 @@ Tujuan: setiap perubahan diperiksa otomatis tanpa membangun APK, dan uji di HP h
 | Analisis statis | `flutter analyze --no-fatal-infos` | CI job `test` | Setiap push dan pull request |
 | Skrip rilis | `tool/build_release_test.ps1` memeriksa penolakan `tool/build_release.ps1` tanpa membangun | CI job `test` | Setiap push dan pull request |
 | Build APK | `flutter build apk` debug dan rilis (kunci sekali pakai) | CI job `build-android` | Hanya bila diminta (lihat di bawah) |
-| UAT | Kasus manual di HP Android fisik terhadap staging: [uat-mobile.md](uat-mobile.md) (`UAT-MOB-xx`). Sisi admin dan server: `VBAT-WEBSITE/docs/testing/` (`UAT-WEB-xx`, `UAT-SYS-xx`) | HP penguji | Sebelum rilis, dan untuk baris peta yang alurnya berubah |
+| UAT | Kasus manual di HP Android fisik terhadap staging: [uat-mobile.md](uat-mobile.md) (`UAT-MOB-xx`). Sisi admin dan server: `VBAT-WEBSITE/docs/testing/uat-web.md` (`UAT-WEB-01`..`34`, `UAT-SYS-01`..`24`) | HP penguji | Sebelum rilis, dan untuk baris peta yang alurnya berubah |
 
 ## Apa yang berjalan kapan
 
