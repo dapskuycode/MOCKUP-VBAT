@@ -537,7 +537,11 @@ class SessionManager {
       };
     } on DioException catch (e) {
       String errorMsg = 'Gagal terhubung ke server backend';
-      if (e.response != null && e.response?.data != null) {
+      if (e.response?.statusCode == 429) {
+        // Laravel's throttle answers in English.
+        errorMsg =
+            'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+      } else if (e.response != null && e.response?.data != null) {
         final data = e.response?.data;
         if (data is Map && data.containsKey('message')) {
           errorMsg = data['message'];

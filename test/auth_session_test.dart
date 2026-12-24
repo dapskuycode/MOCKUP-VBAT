@@ -353,6 +353,84 @@ void main() {
     },
   );
 
+  test('registration starts the same verified session as a login', () async {
+    adapter.respond = (request) => request.path == '/auth/register'
+        ? jsonBody({
+            'success': true,
+            'data': {
+              'token': 'new-token',
+              'user': {'id': 99, 'name': 'Budi', 'role': 'super_admin'},
+            },
+          }, 201)
+        : jsonBody(profile(7));
+    final result = await SessionManager.registerWithApi(
+      name: ' Budi ',
+      email: ' user7@example.test ',
+      password: 'Secret123!',
+      passwordConfirmation: 'Secret123!',
+    );
+    expect(result['success'], isTrue);
+    expect(adapter.requests.first.data, {
+      'name': 'Budi',
+      'email': 'user7@example.test',
+      'password': 'Secret123!',
+      'password_confirmation': 'Secret123!',
+    });
+    // The role comes from /auth/me, never from the register answer.
+    expect(SessionManager.isLoggedIn.value, isTrue);
+    expect(SessionManager.userId, 7);
+    expect(SessionManager.userRole, 'student');
+    expect(
+      await const FlutterSecureStorage().read(key: 'vbat_auth_token'),
+      'new-token',
+    );
+  });
+
+  test('a refused registration leaves no session and explains itself', () async {
+    Future<Map<String, dynamic>> register() => SessionManager.registerWithApi(
+      name: 'Budi',
+      email: 'user7@example.test',
+      password: 'Secret123!',
+      passwordConfirmation: 'Secret123!',
+    );
+    adapter.respond = (_) => jsonBody({
+      'message': 'Email sudah terdaftar.',
+      'errors': {
+        'email': ['Email sudah terdaftar.'],
+      },
+    }, 422);
+    expect(await register(), {
+      'success': false,
+      'message': 'Email sudah terdaftar.',
+    });
+
+    // Laravel's throttle answers in English.
+    adapter.respond = (_) => jsonBody({'message': 'Too Many Attempts.'}, 429);
+    final throttled = await register();
+    expect(throttled['success'], isFalse);
+    expect(throttled['message'], contains('Terlalu banyak percobaan'));
+
+    // A token whose profile cannot be loaded is not a session.
+    adapter.respond = (request) => request.path == '/auth/register'
+        ? jsonBody({
+            'success': true,
+            'data': {
+              'token': 'new-token',
+              'user': {'id': 7, 'name': 'Budi'},
+            },
+          }, 201)
+        : jsonBody({'message': 'down'}, 500);
+    final unverified = await register();
+    expect(unverified['success'], isFalse);
+    expect(unverified['message'], contains('Silakan masuk kembali'));
+
+    expect(SessionManager.isLoggedIn.value, isFalse);
+    expect(
+      await const FlutterSecureStorage().read(key: 'vbat_auth_token'),
+      isNull,
+    );
+  });
+
   test('forgot and reset password post to the reset API', () async {
     adapter.respond = (_) => jsonBody({
       'success': true,
