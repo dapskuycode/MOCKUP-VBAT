@@ -487,6 +487,41 @@ void main() {
       await close(tester);
     });
 
+    for (final ended in ['expired', 'cancelled']) {
+      testWidgets('a payment that turns $ended while polling opens nothing', (
+        tester,
+      ) async {
+        List<String> refreshes() => [
+          for (final r in session.requests)
+            if (r.path == '/auth/me' || r.path == '/entitlements/access')
+              r.path,
+        ];
+        await signIn(tester);
+        await open(tester);
+        expect(find.text('Lanjutkan pembayaran'), findsOneWidget);
+
+        status = ended;
+        await tester.pump(const Duration(seconds: 5));
+        await settle(tester);
+        expect(find.text('Pembayaran berhasil'), findsNothing);
+        expect(find.text('Lanjutkan pembayaran'), findsNothing);
+        expect(find.text('Mulai lagi'), findsOneWidget);
+        // No access refresh: only a settlement opens the class.
+        expect(refreshes(), isEmpty);
+        expect(SessionManager.isPremium.value, isFalse);
+
+        // Polling has stopped, also when the app returns.
+        final asked = api.requests.length;
+        await tester.pump(const Duration(minutes: 1));
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await settle(tester);
+        expect(api.requests.length, asked);
+        await close(tester);
+      });
+    }
+
     for (final (ended, label, again) in [
       ('refund', 'Dana dikembalikan', false),
       ('expired', 'Kedaluwarsa', true),

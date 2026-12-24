@@ -13,6 +13,9 @@ import 'package:vbat_ponsel/features/belajar/data/repositories/results_repositor
 import 'package:vbat_ponsel/features/belajar/presentation/pages/learning_results_page.dart';
 
 class _HardwareFixtureAdapter implements HttpClientAdapter {
+  /// The server answer for the dashboard; null keeps the default fixture.
+  Map<String, dynamic>? dashboard;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -32,6 +35,7 @@ class _HardwareFixtureAdapter implements HttpClientAdapter {
         },
       });
     }
+    if (dashboard != null) return _json(dashboard!);
     return _json({
       'success': true,
       'data': {
@@ -93,12 +97,13 @@ class _HardwareFixtureAdapter implements HttpClientAdapter {
 
 void main() {
   late ResultsRepository repository;
+  late _HardwareFixtureAdapter adapter;
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
     ThemeManager.themeModeNotifier.value = ThemeMode.light;
-    final adapter = _HardwareFixtureAdapter();
+    adapter = _HardwareFixtureAdapter();
     SessionManager.dioFactoryOverride = (options) =>
         Dio(options)..httpClientAdapter = adapter;
     await SessionManager.saveSession(
@@ -181,5 +186,57 @@ void main() {
     await tester.tap(find.text('Nanti saja'));
     await tester.pumpAndSettle();
     expect(find.text('Hardware Solution masih terkunci'), findsNothing);
+  });
+
+  testWidgets('a class at 100% stays locked while the server denies access', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(393, 852));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    // Finished, but without an active premium access the server says no and
+    // may still name the cases; the app must not show them.
+    adapter.dashboard = {
+      'success': true,
+      'data': {
+        'courses': [
+          {
+            'course': {'id': 1, 'title': 'Kelas Android'},
+            'progress': {'percent': 100, 'completed': true},
+            'access': {'has_access': true, 'reason': 'accessible'},
+            'hardware': {
+              'has_access': false,
+              'reason': 'locked_entitlement',
+              'courses': [
+                {
+                  'id': 101,
+                  'title': 'A52 mati total setelah kena air',
+                  'description': 'Samsung · Mati total · 6 langkah · skema',
+                },
+              ],
+            },
+            'can_issue_certificate': true,
+            'certificate_id': null,
+          },
+        ],
+        'items': [],
+        'page': 1,
+        'last_page': 1,
+      },
+    };
+
+    await tester.pumpWidget(wrapHardware());
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Hardware Solution terbuka setelah kelas selesai 100% dan langganan aktif.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('A52 mati total setelah kena air'), findsNothing);
+
+    await tester.tap(find.text('Kelas Android'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hardware Solution masih terkunci'), findsOneWidget);
   });
 }
