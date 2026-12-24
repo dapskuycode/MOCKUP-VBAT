@@ -23,6 +23,7 @@ class _Server {
   final active = <String, int>{}; // license id -> material id
   final owners = <String, int>{}; // license id -> user id
   final refused = <String>{};
+  final revoked = <String>{}; // license ids an admin revoked
   final syncedEvents = <Map>[];
   final users = <String, int>{}; // token -> user id
   var offline = false;
@@ -86,7 +87,12 @@ class _Server {
           'licenses': [
             for (final e in active.entries)
               if (owners[e.key] == user)
-              {'license_id': e.key, 'device_id': _device, 'material_id': e.value, 'status': 'active'},
+              {
+                'license_id': e.key,
+                'device_id': _device,
+                'material_id': e.value,
+                'status': revoked.contains(e.key) ? 'revoked' : 'active',
+              },
           ],
         },
       });
@@ -276,5 +282,34 @@ void main() {
     await download(10);
     expect(server.active, hasLength(1));
     expect(OfflineMediaManager.activeLicensesForCurrentUser.single.materialId, 10);
+  });
+
+  test('a license the server revoked stops opening once the phone hears of it', () async {
+    for (final m in [1, 2]) {
+      await download(m);
+    }
+    // An admin removes this phone's access to material 1, as
+    // `LmsOfflineService::revokeDevice` or `revokeLicense` do.
+    server.revoked.add(server.id(1));
+
+    // Opening Unduhan online asks the server for the list.
+    await OfflineMediaManager.reconcileWithServer();
+
+    expect(
+      () => OfflineMediaManager.openOfflinePdfBytes(1),
+      throwsA(isA<OfflinePolicyException>()),
+    );
+    expect(OfflineMediaManager.activeLicensesForCurrentUser.map((l) => l.materialId), [2]);
+    expect(OfflineMediaManager.openOfflinePdfBytes(2), server.pdf);
+    // A revoked license is not revoked again.
+    expect(adapter.requests.where((r) => r.path.endsWith('/revoke')), isEmpty);
+
+    // It stays closed after a restart without a signal.
+    await restartWithoutSignal();
+    expect(
+      () => OfflineMediaManager.openOfflinePdfBytes(1),
+      throwsA(isA<OfflinePolicyException>()),
+    );
+    expect(OfflineMediaManager.openOfflinePdfBytes(2), server.pdf);
   });
 }

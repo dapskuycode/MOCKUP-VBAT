@@ -449,7 +449,8 @@ class OfflineMediaManager {
   }
 
   /// Frees the licenses the server counts for this device that the phone no
-  /// longer has, so they stop filling the quota.
+  /// longer has, so they stop filling the quota, and deletes the copies the
+  /// server revoked.
   /// An answer that arrives after the session changed is dropped.
   static Future<void> reconcileWithServer() async {
     final token = SessionManager.currentToken;
@@ -468,6 +469,15 @@ class OfflineMediaManager {
         for (final l in activeLicensesForCurrentUser) l.licenseId,
       };
       final rows = _data(res.data)['licenses'];
+      // An admin or device revoke ends the copy here too, not at its expiry.
+      final revoked = {
+        if (rows is List)
+          for (final r in rows.whereType<Map>())
+            if (r['status'] == 'revoked') r['license_id'],
+      };
+      for (final e in _licenses.entries.toList()) {
+        if (revoked.contains(e.value.licenseId)) _remove(e.key);
+      }
       await _revokeIds(
         [
           if (rows is List)
