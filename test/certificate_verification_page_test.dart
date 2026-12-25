@@ -22,7 +22,11 @@ const token = '0b6f3f0e-6a1c-4a57-9a3e-1f2d3c4b5a69';
 const number = 'VBAT-2026-0B6F3F0E';
 
 /// `CertificateController::verify`.
-Map<String, dynamic> byNumber({bool valid = true, String? expires}) => {
+Map<String, dynamic> byNumber({
+  bool valid = true,
+  String? expires,
+  String? revoked,
+}) => {
   'success': true,
   'data': {
     'certificate_number': number,
@@ -32,11 +36,12 @@ Map<String, dynamic> byNumber({bool valid = true, String? expires}) => {
     'issued_at': '2026-11-11T20:30:00.000000Z',
     'expires_at': expires,
     'is_valid': valid,
+    'revoked_at': revoked,
   },
 };
 
 /// `LmsCredentialService::data`, public variant.
-Map<String, dynamic> byToken({String status = 'valid'}) => {
+Map<String, dynamic> byToken({String status = 'valid', String? revoked}) => {
   'success': true,
   'data': {
     'id': 9,
@@ -46,6 +51,7 @@ Map<String, dynamic> byToken({String status = 'valid'}) => {
     'issued_at': '2026-11-11T20:30:00+00:00',
     'expires_at': null,
     'status': status,
+    'revoked_at': revoked,
     'is_valid': status == 'valid',
     'learner_name': 'Siswa Fixture',
     'course_title': 'Kelas Fixture',
@@ -176,6 +182,33 @@ void main() {
       expect(find.text('Sertifikat dicabut'), findsOneWidget);
       expect(find.text('Dicabut'), findsOneWidget);
       expect(find.textContaining('asli dan valid'), findsNothing);
+    });
+  }
+
+  const revokedAt = '2026-12-01T03:00:00.000000Z';
+  for (final (name, code, body) in [
+    ('token', token, byToken(status: 'revoked', revoked: revokedAt)),
+    ('number', number, byNumber(valid: false, revoked: revokedAt)),
+    (
+      'number after it expired',
+      number,
+      byNumber(
+        valid: false,
+        expires: '2020-01-01T00:00:00Z',
+        revoked: revokedAt,
+      ),
+    ),
+  ]) {
+    testWidgets('a revocation shows its date and no certificate, by $name', (
+      tester,
+    ) async {
+      server.respond = (_) => jsonBody(body);
+      await open(tester, code);
+      expect(find.text('Sertifikat dicabut'), findsOneWidget);
+      expect(find.text('Dicabut 1 Des 2026, 10.00'), findsOneWidget);
+      expect(find.text('SERTIFIKAT KOMPETENSI'), findsNothing);
+      expect(find.textContaining('asli dan valid'), findsNothing);
+      expect(find.textContaining('berakhir'), findsNothing);
     });
   }
 

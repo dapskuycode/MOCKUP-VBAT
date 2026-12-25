@@ -118,7 +118,9 @@ class _CertificateVerificationPageState
                   else ...[
                     _buildStatusBanner(tokens, isDark, certificate),
                     const SizedBox(height: 16),
-                    if (certificate.type == 'course_completion') ...[
+                    // A revoked certificate is not drawn: it would pass as valid.
+                    if (certificate.type == 'course_completion' &&
+                        !certificate.isRevoked) ...[
                       CertificateA4PreviewCard(
                         learnerName: certificate.learnerName,
                         courseTitle: certificate.courseTitle,
@@ -312,8 +314,11 @@ class _CertificateVerificationPageState
 
   Widget _buildDetailCard(SirkuitColors tokens, CertificateCheck certificate) {
     final DateTime? expiresAt = certificate.expiresAt;
+    final DateTime? revokedAt = certificate.revokedAt;
     final String status = certificate.isRevoked
-        ? 'Dicabut'
+        ? revokedAt == null
+              ? 'Dicabut'
+              : 'Dicabut ${formatIssuedDate(revokedAt)}'
         : expiresAt == null
         ? 'Aktif, berlaku selamanya'
         : certificate.isValid

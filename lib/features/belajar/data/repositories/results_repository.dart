@@ -19,7 +19,7 @@ class ResultsPageData {
 class CertificateCheck {
   final String learnerName, courseTitle, number, type;
   final DateTime issuedAt;
-  final DateTime? expiresAt;
+  final DateTime? expiresAt, revokedAt;
   final bool isValid, isRevoked;
   const CertificateCheck({
     required this.learnerName,
@@ -30,6 +30,7 @@ class CertificateCheck {
     required this.expiresAt,
     required this.isValid,
     required this.isRevoked,
+    this.revokedAt,
   });
 }
 
@@ -112,6 +113,8 @@ class ResultsRepository {
       final expires = d['expires_at'] as String?;
       final expiresAt = expires == null ? null : DateTime.parse(expires);
       final isValid = d['is_valid'] as bool;
+      final revoked = d['revoked_at'] as String?;
+      final revokedAt = revoked == null ? null : DateTime.parse(revoked);
       return CertificateCheck(
         learnerName: _text(d[byToken ? 'learner_name' : 'user_name']),
         courseTitle: _text(d['course_title'] ?? d['title']),
@@ -120,9 +123,11 @@ class ResultsRepository {
         issuedAt: DateTime.parse(d['issued_at'] as String),
         expiresAt: expiresAt,
         isValid: isValid,
+        revokedAt: revokedAt,
         // Only the token endpoint sends a status.
         isRevoked:
             d['status'] == 'revoked' ||
+            revokedAt != null ||
             (!isValid &&
                 (expiresAt == null || expiresAt.isAfter(DateTime.now()))),
       );
